@@ -1,6 +1,6 @@
 # Raptor Gym : le guide complet
 
-Version 1.10, décembre 2026. Web app gratuite, sans compte, sans serveur, sans publicité, qui marche hors ligne.
+Version 1.11, décembre 2026. Web app gratuite, sans compte, sans serveur, sans publicité, qui marche hors ligne.
 
 ---
 
@@ -54,7 +54,7 @@ Journal du jour avec **380 aliments et plats** rangés par catégorie (viandes e
 
 **Barre d'onglets** : une bulle en verre glisse d'un onglet à l'autre, et tu peux la faire glisser au doigt comme sur iOS.
 
-**Réglages** (roue en haut à droite) : thème clair / sombre / auto, 11 couleurs + couleur perso, couleur de l'icône (identique à l'appli ou différente), langue (français, anglais, italien), minuteur, échauffement, vibrations, export / import des données.
+**Réglages** (roue en haut à droite) : thème clair / sombre / auto, 11 couleurs + couleur perso (sélecteur Grille / Spectre / Curseurs : la couleur suit le doigt en direct, rien n'est gardé avant « OK »), couleur de l'icône (identique à l'appli ou différente), langue (français, anglais, italien), minuteur, échauffement, vibrations, export / import des données.
 
 ## Ce que l'appli ne peut pas faire (limites d'une web app gratuite)
 - Pas d'Apple Watch, pas de fréquence cardiaque, pas de Live Activity.
