@@ -227,7 +227,29 @@ html.dark .seg button.on { background: #636366; }
 .sw svg { stroke-width: 2.8; width: 18px; height: 18px; }
 .sw-custom { position: relative; background: conic-gradient(#FF3B30, #FFCC00, #30D158, #32ADE6, #5E5CE6, #FF2D55, #FF3B30); cursor: pointer; }
 .sw-custom.on { background: var(--sw); }
-.sw-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; cursor: pointer; }
+/* Sélecteur de couleur maison */
+.sheet.sheet-half { height: auto; max-height: calc(100% - 40px - env(safe-area-inset-top)); }
+.cp { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.cp-seg { margin: 6px 16px 16px; }
+.cp-pane { margin: 0 16px; }
+.cp-drag { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cp-thumb { position: absolute; width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .35); transform: translate(-50%, -50%); pointer-events: none; transition: transform .18s cubic-bezier(.3, 1.6, .5, 1); }
+.cp-drag.active .cp-thumb { transform: translate(-50%, -50%) scale(1.3); }
+.cp-spec { position: relative; height: min(300px, 38vh); border-radius: 14px;
+  background: linear-gradient(to right, #fff, rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0) 50%, #000),
+    linear-gradient(to bottom, #f00, #ff0 16.667%, #0f0 33.333%, #0ff 50%, #00f 66.667%, #f0f 83.333%, #f00); }
+.cp-grid { display: grid; grid-template-columns: repeat(12, 1fr); aspect-ratio: 12 / 10; max-height: 38vh; border-radius: 14px; overflow: hidden; }
+.cp-grid span { position: relative; }
+.cp-grid span.on { z-index: 1; border-radius: 4px; box-shadow: 0 0 0 3px #fff, 0 2px 8px rgba(0, 0, 0, .4); }
+.cp-sl { margin-bottom: 16px; }
+.cp-sl-top { display: flex; justify-content: space-between; margin: 0 6px 6px; font-size: 0.765rem; font-weight: 600; text-transform: uppercase; color: var(--label2); }
+.cp-track { position: relative; height: 36px; border-radius: 999px; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .12); }
+.cp-track .cp-thumb { top: 50%; width: 30px; height: 30px; }
+.cp-foot { display: flex; align-items: center; gap: 14px; margin: 18px 16px 0; }
+.cp-prev { width: 64px; height: 64px; flex: none; border-radius: 16px; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .15); }
+.cp-hex { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 50px; padding: 0 14px; border-radius: 12px; background: var(--card); }
+html.dark .cp-hex { background: #2c2c2e; }
+.cp-hex input { width: 100px; border: 0; background: none; outline: none; text-align: right; font-size: max(16px, 1rem); color: var(--label); text-transform: uppercase; }
 .app-ic { width: 56px; height: 56px; border-radius: 13px; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); }
 .anat-entry { margin-bottom: 10px; }
 button.tag { font: inherit; font-size: 0.765rem; }
@@ -570,3 +592,38 @@ html.dark { --m-p: #FF453A; --m-f: #FFD60A; --m-c: #0A84FF; --m-fib: #30D158; }
 .step-n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 0.824rem; display: grid; place-items: center; margin-top: 1px; }
 .btn-tinted.sm { width: auto; display: inline-flex; padding: 8px 14px; font-size: 0.882rem; margin-top: 8px; }
 .btn-tinted.sm svg { width: 17px; height: 17px; }
+/* ---- Version 1.11 : sélecteur de couleur en Liquid Glass ---- */
+.sheet.cp-glass {
+  left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); max-width: 520px; border-radius: 34px;
+  background: rgba(255, 255, 255, .72); -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%);
+  border: .5px solid rgba(255, 255, 255, .7);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -1px 0 rgba(255, 255, 255, .2);
+  transform: translateY(calc(100% + 40px));
+}
+html.dark .sheet.cp-glass { background: rgba(44, 44, 46, .7); border-color: rgba(255, 255, 255, .12); box-shadow: 0 18px 50px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 -1px 0 rgba(255, 255, 255, .05); }
+.sheet-wrap.open .sheet.cp-glass { transform: none; }
+.cp-glass .sheet-head { padding: 18px 14px 10px; }
+.cp-glass .sheet-head h3 { font-size: 1.06rem; }
+.cp-glass .cp { padding-bottom: 18px; }
+.cp-x, .cp-ok { width: 44px; height: 44px; }
+.cp-x svg, .cp-ok svg { width: 20px; height: 20px; stroke-width: 2.4; }
+.cp-ok { background: var(--accent); color: #fff; box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 40%, transparent), inset 0 1px 0 rgba(255, 255, 255, .35); transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), background .1s; }
+.cp-ok:active { transform: scale(1.12); opacity: 1; }
+.cp-x.glass:active { transform: scale(1.12); }
+/* Onglets : capsule de verre avec une bulle qui glisse */
+.cp-seg { position: relative; border-radius: 999px; padding: 3px; background: color-mix(in srgb, var(--label) 7%, transparent); }
+.cp-seg button { position: relative; z-index: 1; border-radius: 999px; padding: 8px 4px; }
+.cp-seg button.on { background: none; box-shadow: none; font-weight: 600; }
+html.dark .cp-seg button.on { background: none; }
+.cp-lens {
+  position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 999px; pointer-events: none;
+  transform: translateX(calc(100% * var(--i, 1)));
+  background: rgba(255, 255, 255, .85); box-shadow: 0 3px 10px rgba(0, 0, 0, .12), inset 0 1px 0 #fff, inset 0 0 0 .5px rgba(255, 255, 255, .6);
+  transition: transform .5s cubic-bezier(.3, 1.35, .45, 1);
+}
+html.dark .cp-lens { background: rgba(255, 255, 255, .16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 .5px rgba(255, 255, 255, .12); }
+/* Ronds de verre sur le spectre et les curseurs */
+.cp-thumb { border: 3px solid rgba(255, 255, 255, .92); box-shadow: 0 2px 10px rgba(0, 0, 0, .35), inset 0 1px 1px rgba(255, 255, 255, .6), inset 0 -1px 2px rgba(0, 0, 0, .18); }
+.cp-spec, .cp-grid { box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .25); }
+.cp-prev { border-radius: 18px; box-shadow: 0 4px 14px rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 0 0 .5px rgba(255, 255, 255, .25); }
+.cp-hex, html.dark .cp-hex { border-radius: 999px; background: color-mix(in srgb, var(--label) 7%, transparent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
