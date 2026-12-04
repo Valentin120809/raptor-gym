@@ -225,6 +225,8 @@ html.dark .seg button.on { background: #636366; }
 .sw { width: 38px; height: 38px; border-radius: 50%; background: var(--sw); display: grid; place-items: center; color: #fff; }
 .sw.on { outline: 2.5px solid var(--sw); outline-offset: 3px; }
 .sw svg { stroke-width: 2.8; width: 18px; height: 18px; }
+.sw-light { color: #000; box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
+.sw-light.on { outline-color: #c7c7cc; }
 .sw-custom { position: relative; background: conic-gradient(#FF3B30, #FFCC00, #30D158, #32ADE6, #5E5CE6, #FF2D55, #FF3B30); cursor: pointer; }
 .sw-custom.on { background: var(--sw); }
 /* Sélecteur de couleur maison */
