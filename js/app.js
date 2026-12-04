@@ -786,7 +786,7 @@ function editor(id) {
     let h = sheetHead(t('editProgram'), '', doneBtn()) + '<div class="sheet-body">';
     h += `<div class="group top"><input class="cell-input" value="${esc(p.name)}" data-c="progName" data-id="${id}" placeholder="${t('programName')}"></div>`;
     p.days.forEach((day, di) => {
-      h += `<div class="sec-row"><input class="sec-input" value="${esc(day.name)}" data-c="dayName" data-id="${id}" data-di="${di}" aria-label="${t('dayName')}"><button class="icon-btn sm danger" data-a="delDay" data-id="${id}" data-di="${di}" aria-label="${t('delete')}">${ic.trash}</button></div><div class="group">`;
+      h += `<div class="sec-row"><label class="day-title"><span class="day-fit" data-v="${esc(day.name)}"><input class="sec-input" size="1" enterkeyhint="done" value="${esc(day.name)}" data-c="dayName" data-in="dayFit" data-id="${id}" data-di="${di}" aria-label="${t('dayName')}"></span>${ic.edit}</label><button class="icon-btn sm danger" data-a="delDay" data-id="${id}" data-di="${di}" aria-label="${t('delete')}">${ic.trash}</button></div><div class="group">`;
       day.items.forEach((it, ii) => {
         const dd = `data-id="${id}" data-di="${di}" data-ii="${ii}"`;
         const linked = it.ss || (ii > 0 && day.items[ii - 1].ss), last = ii === day.items.length - 1;
@@ -811,7 +811,9 @@ function editor(id) {
   }, { onClose: render });
 }
 C.progName = (d, el) => { P(d.id).name = el.value.trim() || t('newProgramName'); save(); };
-C.dayName = (d, el) => { P(d.id).days[+d.di].name = el.value.trim() || t('dayN', +d.di + 1); save(); };
+C.dayName = (d, el) => { P(d.id).days[+d.di].name = el.value = el.value.trim() || t('dayN', +d.di + 1); I.dayFit(d, el); save(); };
+// Le champ prend la largeur du nom, pour que le crayon reste collé au texte
+I.dayFit = (d, el) => { el.parentNode.dataset.v = el.value; };
 C.piField = (d, el) => {
   const it = P(d.id).days[+d.di].items[+d.ii];
   let v = pn(el.value);
@@ -896,20 +898,21 @@ function vExercises() {
   return h + `<div id="exlist">${exListHtml()}</div>`;
 }
 I.exSearch = (d, el) => { exQ = el.value; $('exlist').innerHTML = exListHtml(); };
-A.exMuscle = d => { exM = d.k === exM ? '' : d.k; render(); };
-A.exEquip = d => { exEq = d.k === exEq ? '' : d.k; render(); };
+const chipIntoView = act => { const c = document.querySelector(`.chips .chip.on[data-a="${act}"]`), p = c && c.parentNode; if (p) p.scrollLeft = c.offsetLeft - (p.clientWidth - c.offsetWidth) / 2; };
+A.exMuscle = d => { exM = d.k === exM ? '' : d.k; render(); chipIntoView('exMuscle'); };
+A.exEquip = d => { exEq = d.k === exEq ? '' : d.k; render(); chipIntoView('exEquip'); };
 
 let exMus = { id: '', k: '', prev: null };
-A.exMuscle = d => {
+A.exMusTap = d => {
   const i = sheets.map(x => !!x.exId).lastIndexOf(true); if (i < 0) return;
   exMus = { ...exMus, id: sheets[i].exId, k: d.k }; haptic(); refreshSheet(i);
 };
 function exMuscleBlock(e, sel) {
   const view = ZOOM_VIEW[sel] || 'front';
-  const tag = (m, prim) => `<button class="tag${m === sel ? ' acc' : ''}${prim ? ' prim' : ''}" data-a="exMuscle" data-k="${m}" aria-pressed="${m === sel}">${esc(L(MUSCLES[m]))}</button>`;
+  const tag = (m, prim) => `<button class="tag${m === sel ? ' acc' : ''}${prim ? ' prim' : ''}" data-a="exMusTap" data-k="${m}" aria-pressed="${m === sel}">${esc(L(MUSCLES[m]))}</button>`;
   let h = `<div class="tags top">${e.primaryMuscles.map(m => tag(m, true)).join('')}${e.secondaryMuscles.map(m => tag(m, false)).join('')}<span class="tag eq">${esc(L(EQUIPMENT[e.equipment]))}</span></div>`;
   h += `<p class="foot">${t('exMusHint')}</p>`;
-  h += `<div class="anat-zoom ex-fig">${bodySvg(view, { sel, cls: 'zoom exfig', act: 'exMuscle', prim: e.primaryMuscles, secd: e.secondaryMuscles })}</div>`;
+  h += `<div class="anat-zoom ex-fig">${bodySvg(view, { sel, cls: 'zoom exfig', act: 'exMusTap', prim: e.primaryMuscles, secd: e.secondaryMuscles })}</div>`;
   const inf = MUSCLE_INFO[sel];
   h += `<div class="group top ex-mus"><div class="row"><div class="row-main"><div class="row-title acc bold">${esc(L(MUSCLES[sel]))}<span class="role-tag">${t(e.primaryMuscles.includes(sel) ? 'roleMain' : e.secondaryMuscles.includes(sel) ? 'roleSec' : 'roleNone')}</span></div><div class="row-sub wrap">${esc(L(inf.fn))}</div></div></div>${row({ title: `<span class="acc">${t('fullMuscle')}</span>`, a: 'openAnat', data: { k: sel, from: 'ex' }, chev: true })}</div>`;
   return h;
@@ -1723,7 +1726,7 @@ A.settings = () => openSheet(() => {
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.9' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.10' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 // Changer l'icône de l'écran d'accueil : iOS la fige à l'ajout, donc on guide pas à pas (sans perdre les données)
