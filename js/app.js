@@ -9,6 +9,8 @@ const KEY = 'raptorgym.v1';
 const ACCENTS = [['#0A84FF', 'accGlacier', 'glacier'], ['#5E5CE6', 'accIndigo', 'indigo'], ['#AF52DE', 'accViolet', 'violet'], ['#FF2D55', 'accPink', 'rose'],
   ['#FF3B30', 'accRed', 'rouge'], ['#32ADE6', 'accCyan', 'cyan'], ['#00C7BE', 'accMint', 'menthe'], ['#30D158', 'accGreen', 'vert'],
   ['#00A86B', 'accEmerald', 'emeraude'], ['#A2845E', 'accBrown', 'brun'], ['#8E8E93', 'accGraphite', 'graphite']];
+// Couleurs en plus pour l'icône seulement (noir et blanc)
+const ICONS = [...ACCENTS, ['#000000', 'iconBlack', 'noir'], ['#FFFFFF', 'iconWhite', 'blanc']];
 const RESTS = [30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300];
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 const defaults = () => ({
@@ -111,35 +113,127 @@ function applyTheme() {
   document.querySelector('link[rel=apple-touch-icon]').href = href;
   document.querySelector('link[rel=icon]').href = href;
   // Manifeste de la même couleur (iOS peut prendre l'icône du manifeste)
-  const pre = ACCENTS.find(a => a[0] === iconColor()), man = document.querySelector('link[rel=manifest]');
+  const pre = ICONS.find(a => a[0] === iconColor()), man = document.querySelector('link[rel=manifest]');
   if (pre && man) man.href = `icons/manifest-${pre[2]}.webmanifest`;
 }
 // Icône assortie à la couleur d'accent : fichier prêt pour les couleurs proposées, dessinée à la volée sinon
 const iconCache = {};
 const iconColor = () => (S.settings.iconColor && S.settings.iconColor !== 'match') ? S.settings.iconColor : S.settings.accent;
 function iconHref() {
-  const c = iconColor(), pre = ACCENTS.find(a => a[0] === c);
+  const c = iconColor(), pre = ICONS.find(a => a[0] === c);
   if (pre) return `icons/icon-${pre[2]}-180.png`;
   return iconCache[c] ||= drawIcon(c);
 }
 function drawIcon(hex) {
-  const N = 180, cv = document.createElement('canvas'); cv.width = cv.height = N;
-  const x = cv.getContext('2d'), rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-  const mix = (t, k) => `rgb(${rgb.map(v => Math.round(v + (t - v) * k)).join(',')})`;
-  const g = x.createLinearGradient(0, 0, N, N); g.addColorStop(0, mix(255, .25)); g.addColorStop(1, mix(0, .2));
-  x.fillStyle = g; x.fillRect(0, 0, N, N);
-  const k = N / 1024; x.fillStyle = '#fff';
-  for (const off of [-150, 0, 150]) {
-    const p0 = [662 + off, 215], p1 = [352 + off, 810], c0 = [622 + off, 560], L = [], R = [];
-    for (let i = 0; i <= 60; i++) {
-      const t = i / 60, px = (1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * c0[0] + t * t * p1[0], py = (1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * c0[1] + t * t * p1[1];
-      const dx = 2 * (1 - t) * (c0[0] - p0[0]) + 2 * t * (p1[0] - c0[0]), dy = 2 * (1 - t) * (c0[1] - p0[1]) + 2 * t * (p1[1] - c0[1]), l = Math.hypot(dx, dy) || 1;
-      const w = 46 * Math.sin(Math.PI * t) ** 0.8;
-      L.push([px - dy / l * w, py + dx / l * w]); R.push([px + dy / l * w, py - dx / l * w]);
-    }
-    x.beginPath(); [...L, ...R.reverse()].forEach(([a, b], i) => i ? x.lineTo(a * k, b * k) : x.moveTo(a * k, b * k)); x.fill();
-  }
+  // Dessin en 1024 px puis réduction en 180 px (bords plus nets)
+  const B = document.createElement('canvas'); B.width = B.height = 1024; drawRaptorIcon(B.getContext('2d'), 1024, hex);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 180; const x = cv.getContext('2d');
+  x.imageSmoothingQuality = 'high'; x.drawImage(B, 0, 0, 180, 180);
   return cv.toDataURL('image/png');
+}
+// Logo : trois coups de griffe en verre (Liquid Glass) teinté de la couleur choisie
+function drawRaptorIcon(x, N, hex, sc = 1, style = 'glass') {
+  const k = N / 1024, rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const mix = (t, a, al = 1) => `rgba(${rgb.map(v => Math.round(v + (t - v) * a)).join(',')},${al})`;
+  const g = x.createLinearGradient(0, 0, N, N); g.addColorStop(0, mix(255, .22)); g.addColorStop(1, mix(0, .22));
+  x.fillStyle = g; x.fillRect(0, 0, N, N);
+
+  x.save(); x.translate(N / 2, N / 2); x.scale(sc, sc); x.translate(-N / 2, -N / 2);
+  const hs = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  const vn = (t, s, f) => { const q = t * f + s * 17, i = Math.floor(q), r = q - i, e = r * r * (3 - 2 * r); return hs(i) * (1 - e) + hs(i + 1) * e - .5; };
+  const saw = (t, s, f) => { const q = t * f + s * 3.1 + 1.5 * vn(t, s + 2, 9), i = Math.floor(q), r = q - i, a = .45 + .75 * hs(i * 3.7 + s); return a * ((r < .75 ? r / .75 : (1 - r) / .25) - .5); };
+  const claws = [
+    { p0: [395, 205], c: [365, 520], p1: [238, 878], W: 56, s: 1.3 },
+    { p0: [585, 140], c: [555, 472], p1: [428, 848], W: 56, s: 4.7 },
+    { p0: [770, 215], c: [740, 537], p1: [613, 903], W: 56, s: 8.1 },
+  ];
+  const pt = (p0, c, p1, t) => { const u = 1 - t; return [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]]; };
+  const shapes = claws.map(({ p0, c, p1, W, s }) => {
+    const L = [], R = [], M = 140;
+    for (let i = 0; i <= M; i++) {
+      const t = i / M, u = 1 - t, [px, py] = pt(p0, c, p1, t);
+      const dx = 2 * u * (c[0] - p0[0]) + 2 * t * (p1[0] - c[0]), dy = 2 * u * (c[1] - p0[1]) + 2 * t * (p1[1] - c[1]), l = Math.hypot(dx, dy);
+      const w = W * Math.pow(4 * t * u, .85);
+      // Bord gauche très déchiré (dents), bord droit plus net
+      const wl = w * (1 + .5 * saw(t, s, 15) + .35 * vn(t, s, 40)), wr = w * (1 + .3 * saw(t, s + 6, 11) + .2 * vn(t, s + 9, 30));
+      L.push([(px - dy / l * wl) * k, (py + dx / l * wl) * k]);
+      R.push([(px + dy / l * wr) * k, (py - dx / l * wr) * k]);
+    }
+    const P = new Path2D();
+    [...L, ...R.reverse()].forEach(([a, b], i) => i ? P.lineTo(a, b) : P.moveTo(a, b));
+    P.closePath();
+    return P;
+  });
+
+  if (style === 'glass') {
+    // Couleur très claire (ex. blanc) : verre fumé foncé pour garder le contraste
+    const lum = (.2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2]) / 255, light = lum > .72, deep = lum < .08;
+    // Liquid Glass : griffes en verre teinté de la couleur, reflets sur les bords, ombre douce
+    // Halo coloré derrière le verre
+    const hg = x.createRadialGradient(N * .5, N * .5, 0, N * .5, N * .5, N * .5);
+    hg.addColorStop(0, light ? 'rgba(255,255,255,.6)' : mix(255, .35, .55)); hg.addColorStop(1, mix(255, .35, 0));
+    x.fillStyle = hg; x.fillRect(-N, -N, 3 * N, 3 * N);
+    // Ombre douce sous le verre
+    x.save(); x.shadowColor = light ? 'rgba(0,0,0,.4)' : mix(0, .7, .7); x.shadowBlur = 30 * k * sc; x.shadowOffsetY = 22 * k * sc; x.shadowOffsetX = 10 * k * sc;
+    x.fillStyle = mix(0, .55, .7); shapes.forEach(P => x.fill(P)); x.restore();
+    const outside = P => { const o = new Path2D(); o.rect(-N, -N, 3 * N, 3 * N); o.addPath(P); return o; };
+    shapes.forEach((P, j) => {
+      const { p0, c, p1 } = claws[j], a0 = pt(p0, c, p1, 0), a1 = pt(p0, c, p1, 1);
+      x.save(); x.clip(P);
+      // Corps du verre : fond éclairci et teinté, plus clair en haut
+      x.fillStyle = light ? mix(0, .78, .92) : mix(255, deep ? .8 : .62, .8); x.fillRect(-N, -N, 3 * N, 3 * N);
+      const bg = x.createLinearGradient(a0[0] * k, a0[1] * k, a1[0] * k, a1[1] * k);
+      bg.addColorStop(0, `rgba(255,255,255,${light ? .4 : .85})`); bg.addColorStop(.5, `rgba(255,255,255,${light ? .12 : .45})`); bg.addColorStop(1, `rgba(255,255,255,${light ? .03 : .2})`);
+      x.fillStyle = bg; x.fillRect(-N, -N, 3 * N, 3 * N);
+      // Ombre intérieure (épaisseur du verre, côté bas-droit)
+      x.save(); x.shadowColor = mix(0, .5, .6); x.shadowBlur = 14 * k * sc; x.shadowOffsetX = -7 * k * sc; x.shadowOffsetY = -9 * k * sc;
+      x.fillStyle = '#000'; x.fill(outside(P), 'evenodd'); x.restore();
+      // Lumière intérieure sur le bord haut-gauche
+      x.save(); x.shadowColor = 'rgba(255,255,255,.95)'; x.shadowBlur = 8 * k * sc; x.shadowOffsetX = 5 * k * sc; x.shadowOffsetY = 4 * k * sc;
+      x.fillStyle = '#000'; x.fill(outside(P), 'evenodd'); x.restore();
+      // Liseré brillant (fort en haut à gauche, rappel en bas à droite)
+      const rg = x.createLinearGradient(0, 0, N, N);
+      rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(.45, 'rgba(255,255,255,.25)'); rg.addColorStop(.75, 'rgba(255,255,255,.15)'); rg.addColorStop(1, 'rgba(255,255,255,.7)');
+      x.strokeStyle = rg; x.lineWidth = 7 * k; x.lineJoin = 'round'; x.stroke(P);
+      // Reflet spéculaire
+      x.beginPath();
+      for (let i = 0; i <= 30; i++) { const [px, py] = pt(p0, c, p1, .12 + .3 * i / 30); i ? x.lineTo((px + 10) * k, py * k) : x.moveTo((px + 10) * k, py * k); }
+      x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 7 * k; x.lineCap = 'round'; x.shadowColor = '#fff'; x.shadowBlur = 12 * k * sc; x.stroke();
+      x.restore();
+      // Fin contour extérieur
+      x.save(); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2 * k; x.stroke(P); x.restore();
+    });
+  } else {
+  // 1. Ombre portée (en bas à droite)
+    x.save(); x.shadowColor = 'rgba(0,0,0,.42)'; x.shadowBlur = 16 * k; x.shadowOffsetX = 22 * k; x.shadowOffsetY = 14 * k;
+    x.fillStyle = mix(0, .6); shapes.forEach(P => x.fill(P)); x.restore();
+
+    shapes.forEach((P, j) => {
+      const { p0, c, p1 } = claws[j];
+      x.save(); x.clip(P);
+      // 2. Bord sombre (côté gauche)
+      x.fillStyle = '#101014'; x.fillRect(0, 0, N, N);
+      // 3. Chair blanche, décalée vers la droite pour laisser le bord sombre
+      x.save(); x.translate(11 * k, 3 * k);
+      const a = pt(p0, c, p1, 0), b = pt(p0, c, p1, 1);
+      const ig = x.createLinearGradient(a[0] * k, a[1] * k, b[0] * k, b[1] * k);
+      ig.addColorStop(0, '#ffffff'); ig.addColorStop(.6, '#eef0f4'); ig.addColorStop(1, '#d3d7df');
+      x.fillStyle = ig; x.fill(P); x.restore();
+      // 4. Stries sombres dans la longueur (relief de la griffure)
+      x.lineCap = 'round';
+      [[-6, .1, .78, .35], [5, .3, .9, .22]].forEach(([o, t0, t1, al]) => {
+        x.beginPath();
+        for (let i = 0; i <= 30; i++) { const [px, py] = pt(p0, c, p1, t0 + (t1 - t0) * i / 30); i ? x.lineTo((px + o) * k, py * k) : x.moveTo((px + o) * k, py * k); }
+        x.strokeStyle = mix(0, .7, al); x.lineWidth = 3 * k; x.stroke();
+      });
+      // 5. Reflet brillant
+      x.beginPath();
+      for (let i = 0; i <= 30; i++) { const [px, py] = pt(p0, c, p1, .14 + .32 * i / 30); i ? x.lineTo((px + 12) * k, py * k) : x.moveTo((px + 12) * k, py * k); }
+      x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 6 * k; x.shadowColor = '#fff'; x.shadowBlur = 10 * k; x.stroke();
+      x.restore();
+    });
+  }
+  x.restore();
 }
 mq.addEventListener ? mq.addEventListener('change', applyTheme) : mq.addListener(applyTheme);
 
@@ -1714,9 +1808,9 @@ A.settings = () => openSheet(() => {
     <div class="frow col-f"><span>${t('accent')}</span><div class="swatches">${ACCENTS.map(([c, l]) => `<button class="sw${st.accent === c ? ' on' : ''}" style="--sw:${c}" data-a="setAccent" data-k="${c}" aria-label="${t(l)}">${st.accent === c ? ic.check : ''}</button>`).join('')}<button class="sw sw-custom${custom ? ' on' : ''}" style="--sw:${custom ? st.accent : '#888'}" data-a="pickColor" data-k="accent" aria-label="${t('accCustom')}">${custom ? ic.check : ic.plus}</button></div><span class="muted small">${t(ACCENTS.find(a => a[0] === st.accent)?.[1] || 'accCustom')}</span></div>
     <div class="frow col-f"><span>${t('preview')}</span><div class="preview"><button class="btn-primary sm">${t('validateSet')}</button><span class="check on">${ic.check}</span><span class="tag acc">${t('superset')}</span></div></div>
     </div>`;
-  const ic2 = st.iconColor || 'match', iCustom = ic2 !== 'match' && !ACCENTS.some(a => a[0] === ic2);
+  const ic2 = st.iconColor || 'match', iCustom = ic2 !== 'match' && !ICONS.some(a => a[0] === ic2);
   h += sec(t('appIcon')) + `<div class="group"><div class="frow icon-row"><img class="app-ic" src="${iconHref()}" alt=""><div class="seg">${[['match', t('iconMatch')], ['own', t('iconOwn')]].map(([k, l]) => `<button class="${(ic2 === 'match') === (k === 'match') ? 'on' : ''}" data-a="setIconMode" data-k="${k}">${l}</button>`).join('')}</div></div>
-    ${ic2 !== 'match' ? `<div class="frow col-f"><div class="swatches">${ACCENTS.map(([c, l]) => `<button class="sw${ic2 === c ? ' on' : ''}" style="--sw:${c}" data-a="setIconColor" data-k="${c}" aria-label="${t(l)}">${ic2 === c ? ic.check : ''}</button>`).join('')}<button class="sw sw-custom${iCustom ? ' on' : ''}" style="--sw:${iCustom ? ic2 : '#888'}" data-a="pickColor" data-k="iconColor" aria-label="${t('accCustom')}">${iCustom ? ic.check : ic.plus}</button></div></div>` : ''}</div><div class="group top">${row({ title: `<span class="acc">${t('iconHome')}</span>`, a: 'iconHelp', chev: true })}</div><p class="foot">${t('iconFoot2')}</p>`;
+    ${ic2 !== 'match' ? `<div class="frow col-f"><div class="swatches">${ICONS.map(([c, l]) => `<button class="sw${ic2 === c ? ' on' : ''}${c === '#FFFFFF' ? ' sw-light' : ''}" style="--sw:${c}" data-a="setIconColor" data-k="${c}" aria-label="${t(l)}">${ic2 === c ? ic.check : ''}</button>`).join('')}<button class="sw sw-custom${iCustom ? ' on' : ''}" style="--sw:${iCustom ? ic2 : '#888'}" data-a="pickColor" data-k="iconColor" aria-label="${t('accCustom')}">${iCustom ? ic.check : ic.plus}</button></div></div>` : ''}</div><div class="group top">${row({ title: `<span class="acc">${t('iconHome')}</span>`, a: 'iconHelp', chev: true })}</div><p class="foot">${t('iconFoot2')}</p>`;
   h += sec(t('language')) + `<div class="group"><div class="frow">${seg('setLang', st.lang, [['fr', 'Français'], ['en', 'English'], ['it', 'Italiano']])}</div></div>`;
   h += sec(t('timer')) + `<div class="group"><label class="frow"><span>${t('defaultRest')}</span><select class="plain mono" data-c="setRest">${restOptions(st.rest)}</select></label>
     <label class="frow"><span>${t('sound')}</span><input type="checkbox" switch class="switch" data-c="setSound"${st.sound ? ' checked' : ''}></label>
@@ -1732,7 +1826,7 @@ A.settings = () => openSheet(() => {
 // Changer l'icône de l'écran d'accueil : iOS la fige à l'ajout, donc on guide pas à pas (sans perdre les données)
 const inApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 A.iconHelp = () => openSheet(() => {
-  const pre = ACCENTS.find(a => a[0] === iconColor());
+  const pre = ICONS.find(a => a[0] === iconColor());
   let h = sheetHead(t('iconHome'), '', doneBtn()) + '<div class="sheet-body">';
   h += `<div class="frow icon-row top"><img class="app-ic" src="${iconHref()}" alt=""><span class="muted small">${pre ? esc(t(pre[1])) : t('accCustom')}</span></div>`;
   if (!pre) return h + `<p class="foot top">${t('iconCustomNo')}</p></div>`;
@@ -1898,7 +1992,7 @@ C.importFile = async (d, el) => {
 
 // ================= Démarrage =================
 (() => {
-  const q = new URLSearchParams(location.search).get('icon'), pre = ACCENTS.find(a => a[2] === q);
+  const q = new URLSearchParams(location.search).get('icon'), pre = ICONS.find(a => a[2] === q);
   if (!pre) return;
   S.settings.iconColor = pre[0]; save();
   history.replaceState(null, '', location.pathname);
