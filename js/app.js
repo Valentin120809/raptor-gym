@@ -228,7 +228,7 @@ const sheets = [];
 function openSheet(render, opts = {}) {
   const wrap = document.createElement('div');
   wrap.className = 'sheet-wrap';
-  wrap.innerHTML = '<div class="sheet-bg" data-a="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true"></div>';
+  wrap.innerHTML = `<div class="sheet-bg" data-a="closeSheet"></div><div class="sheet${opts.cls ? ' ' + opts.cls : ''}" role="dialog" aria-modal="true"></div>`;
   document.body.appendChild(wrap);
   const sh = { wrap, render, ...opts };
   sheets.push(sh);
@@ -245,7 +245,7 @@ function dragToClose(wrap) {
   sheet.addEventListener('touchstart', e => {
     const head = e.target.closest('.sheet-head'), body = sheet.querySelector('.sheet-body');
     if (!head && !(body && body.scrollTop <= 0 && body.contains(e.target))) return;
-    if (e.target.closest('input, select, textarea, .anat-zoom')) return;
+    if (e.target.closest('input, select, textarea, .anat-zoom, .cp-drag')) return;
     y0 = e.touches[0].clientY; dy = 0; t0 = performance.now();
   }, { passive: true });
   sheet.addEventListener('touchmove', e => {
@@ -1711,12 +1711,12 @@ A.settings = () => openSheet(() => {
   const seg = (action, cur, opts) => `<div class="seg">${opts.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-a="${action}" data-k="${k}">${l}</button>`).join('')}</div>`;
   let h = sheetHead(t('settings'), '', doneBtn()) + '<div class="sheet-body">';
   h += sec(t('appearance')) + `<div class="group"><div class="frow col-f"><span>${t('theme')}</span>${seg('setTheme', st.theme, [['auto', t('themeAuto')], ['light', t('themeLight')], ['dark', t('themeDark')]])}</div>
-    <div class="frow col-f"><span>${t('accent')}</span><div class="swatches">${ACCENTS.map(([c, l]) => `<button class="sw${st.accent === c ? ' on' : ''}" style="--sw:${c}" data-a="setAccent" data-k="${c}" aria-label="${t(l)}">${st.accent === c ? ic.check : ''}</button>`).join('')}<label class="sw sw-custom${custom ? ' on' : ''}" style="--sw:${custom ? st.accent : '#888'}" aria-label="${t('accCustom')}">${custom ? ic.check : ic.plus}<input type="color" value="${custom ? st.accent.toLowerCase() : '#0a84ff'}" data-c="setAccentCustom"></label></div><span class="muted small">${t(ACCENTS.find(a => a[0] === st.accent)?.[1] || 'accCustom')}</span></div>
+    <div class="frow col-f"><span>${t('accent')}</span><div class="swatches">${ACCENTS.map(([c, l]) => `<button class="sw${st.accent === c ? ' on' : ''}" style="--sw:${c}" data-a="setAccent" data-k="${c}" aria-label="${t(l)}">${st.accent === c ? ic.check : ''}</button>`).join('')}<button class="sw sw-custom${custom ? ' on' : ''}" style="--sw:${custom ? st.accent : '#888'}" data-a="pickColor" data-k="accent" aria-label="${t('accCustom')}">${custom ? ic.check : ic.plus}</button></div><span class="muted small">${t(ACCENTS.find(a => a[0] === st.accent)?.[1] || 'accCustom')}</span></div>
     <div class="frow col-f"><span>${t('preview')}</span><div class="preview"><button class="btn-primary sm">${t('validateSet')}</button><span class="check on">${ic.check}</span><span class="tag acc">${t('superset')}</span></div></div>
     </div>`;
   const ic2 = st.iconColor || 'match', iCustom = ic2 !== 'match' && !ACCENTS.some(a => a[0] === ic2);
   h += sec(t('appIcon')) + `<div class="group"><div class="frow icon-row"><img class="app-ic" src="${iconHref()}" alt=""><div class="seg">${[['match', t('iconMatch')], ['own', t('iconOwn')]].map(([k, l]) => `<button class="${(ic2 === 'match') === (k === 'match') ? 'on' : ''}" data-a="setIconMode" data-k="${k}">${l}</button>`).join('')}</div></div>
-    ${ic2 !== 'match' ? `<div class="frow col-f"><div class="swatches">${ACCENTS.map(([c, l]) => `<button class="sw${ic2 === c ? ' on' : ''}" style="--sw:${c}" data-a="setIconColor" data-k="${c}" aria-label="${t(l)}">${ic2 === c ? ic.check : ''}</button>`).join('')}<label class="sw sw-custom${iCustom ? ' on' : ''}" style="--sw:${iCustom ? ic2 : '#888'}" aria-label="${t('accCustom')}">${iCustom ? ic.check : ic.plus}<input type="color" value="${iCustom ? ic2.toLowerCase() : '#0a84ff'}" data-c="setIconCustom"></label></div></div>` : ''}</div><div class="group top">${row({ title: `<span class="acc">${t('iconHome')}</span>`, a: 'iconHelp', chev: true })}</div><p class="foot">${t('iconFoot2')}</p>`;
+    ${ic2 !== 'match' ? `<div class="frow col-f"><div class="swatches">${ACCENTS.map(([c, l]) => `<button class="sw${ic2 === c ? ' on' : ''}" style="--sw:${c}" data-a="setIconColor" data-k="${c}" aria-label="${t(l)}">${ic2 === c ? ic.check : ''}</button>`).join('')}<button class="sw sw-custom${iCustom ? ' on' : ''}" style="--sw:${iCustom ? ic2 : '#888'}" data-a="pickColor" data-k="iconColor" aria-label="${t('accCustom')}">${iCustom ? ic.check : ic.plus}</button></div></div>` : ''}</div><div class="group top">${row({ title: `<span class="acc">${t('iconHome')}</span>`, a: 'iconHelp', chev: true })}</div><p class="foot">${t('iconFoot2')}</p>`;
   h += sec(t('language')) + `<div class="group"><div class="frow">${seg('setLang', st.lang, [['fr', 'Français'], ['en', 'English'], ['it', 'Italiano']])}</div></div>`;
   h += sec(t('timer')) + `<div class="group"><label class="frow"><span>${t('defaultRest')}</span><select class="plain mono" data-c="setRest">${restOptions(st.rest)}</select></label>
     <label class="frow"><span>${t('sound')}</span><input type="checkbox" switch class="switch" data-c="setSound"${st.sound ? ' checked' : ''}></label>
@@ -1726,7 +1726,7 @@ A.settings = () => openSheet(() => {
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.10' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.11' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 // Changer l'icône de l'écran d'accueil : iOS la fige à l'ajout, donc on guide pas à pas (sans perdre les données)
@@ -1753,10 +1753,87 @@ A.iconLink = async d => {
 A.setTheme = d => { S.settings.theme = d.k; save(); applyTheme(); refreshSheet(); };
 A.setAccent = d => { S.settings.accent = d.k; save(); applyTheme(); haptic(); refreshSheet(); };
 A.setLang = d => { S.settings.lang = d.k; save(); renderAll(); };
-C.setAccentCustom = (d, el) => { S.settings.accent = el.value.toUpperCase(); save(); applyTheme(); haptic(); refreshSheet(); };
 A.setIconMode = d => { S.settings.iconColor = d.k === 'match' ? 'match' : S.settings.accent; save(); applyTheme(); refreshSheet(); };
 A.setIconColor = d => { S.settings.iconColor = d.k; save(); applyTheme(); haptic(); refreshSheet(); };
-C.setIconCustom = (d, el) => { S.settings.iconColor = el.value.toUpperCase(); save(); applyTheme(); haptic(); refreshSheet(); };
+// Sélecteur de couleur maison : celui d'iOS (<input type="color">) se fermait au premier appui et imposait la pipette.
+// Ici tout bouge en direct sous le doigt ; rien n'est enregistré avant « OK ».
+const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgb2hex = c => '#' + c.map(v => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+function hsl2rgb(h, s, l) { const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return [0, 8, 4].map(n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))))); }
+function rgb2hsl(c) {
+  const [r, g, b] = c.map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  const h = !d ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l];
+}
+// Grille 12 × 10 comme sur iPhone : une ligne de gris, puis 12 teintes du foncé au pastel
+const CP_GRID = (() => {
+  const g = [], hues = [195, 215, 240, 268, 295, 330, 0, 18, 36, 50, 62, 95];
+  for (let c = 0; c < 12; c++) g.push(rgb2hex(Array(3).fill(255 * (1 - c / 11))));
+  for (let r = 0; r < 9; r++) hues.forEach(h => g.push(rgb2hex(hsl2rgb(h, 1, 0.14 + r * 0.095))));
+  return g;
+})();
+let cpMode = 'spectrum';
+A.pickColor = d => {
+  const cp = { key: d.k, rgb: hex2rgb(d.k === 'accent' ? S.settings.accent : iconColor()) };
+  const tabs = [['grid', 'cpGrid'], ['spectrum', 'cpSpectrum'], ['sliders', 'cpSliders']];
+  openSheet(() => {
+    let h = sheetHead(t('colors'), `<button class="icon-btn glass cp-x" data-a="closeSheet" aria-label="${t('cancel')}">${ic.x}</button>`, `<button class="icon-btn cp-ok" data-a="cpOk" aria-label="${t('ok')}">${ic.check}</button>`) + '<div class="sheet-body cp">';
+    h += `<div class="seg cp-seg" style="--i:${tabs.findIndex(x => x[0] === cpMode)}"><span class="cp-lens" aria-hidden="true"></span>${tabs.map(([k, l]) => `<button class="${cpMode === k ? 'on' : ''}" data-a="cpMode" data-k="${k}">${t(l)}</button>`).join('')}</div>`;
+    h += `<div class="cp-pane" data-p="grid"${cpMode !== 'grid' ? ' hidden' : ''}><div class="cp-grid cp-drag">${CP_GRID.map(c => `<span data-hex="${c}" style="background:${c}"></span>`).join('')}</div></div>`;
+    h += `<div class="cp-pane" data-p="spectrum"${cpMode !== 'spectrum' ? ' hidden' : ''}><div class="cp-spec cp-drag"><span class="cp-thumb"></span></div></div>`;
+    h += `<div class="cp-pane" data-p="sliders"${cpMode !== 'sliders' ? ' hidden' : ''}>${['cpRed', 'cpGreen', 'cpBlue'].map((l, i) => `<div class="cp-sl"><div class="cp-sl-top"><span>${t(l)}</span><span class="mono cp-v"></span></div><div class="cp-track cp-drag" data-i="${i}"><span class="cp-thumb"></span></div></div>`).join('')}</div>`;
+    h += `<div class="cp-foot"><span class="cp-prev"></span><label class="cp-hex"><span class="muted">${t('cpHex')}</span><input class="mono" maxlength="7" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="${t('cpHex')}"></label></div>`;
+    return h + '</div>';
+  }, { cls: 'sheet-half cp-glass', after: w => cpBind(w, cp), onClose: () => { applyTheme(); refreshSheet(); } });
+};
+function cpBind(wrap, cp) {
+  const sh = wrap.querySelector('.sheet'), q = s => sh.querySelector(s);
+  if (!q('.cp-spec')) return;
+  sh._cp = cp;
+  let spec = null; // position du doigt sur le spectre, gardée pour que le rond ne saute pas
+  const sync = from => {
+    const hex = rgb2hex(cp.rgb);
+    q('.cp-prev').style.background = hex;
+    if (from !== 'hex') q('.cp-hex input').value = hex;
+    if (cp.key === 'accent') document.documentElement.style.setProperty('--accent', hex);
+    const [hu, , l] = rgb2hsl(cp.rgb), [x, y] = spec || [1 - l, hu / 360];
+    const th = q('.cp-spec .cp-thumb'); th.style.left = x * 100 + '%'; th.style.top = y * 100 + '%'; th.style.background = hex;
+    sh.querySelectorAll('.cp-grid span').forEach(s => s.classList.toggle('on', s.dataset.hex === hex));
+    sh.querySelectorAll('.cp-track').forEach(tr => {
+      const i = +tr.dataset.i, a = [...cp.rgb], b = [...cp.rgb]; a[i] = 0; b[i] = 255;
+      tr.style.background = `linear-gradient(to right, ${rgb2hex(a)}, ${rgb2hex(b)})`;
+      tr.firstElementChild.style.left = `calc(16px + (100% - 32px) * ${cp.rgb[i] / 255})`;
+      tr.firstElementChild.style.background = hex;
+      tr.parentElement.querySelector('.cp-v').textContent = cp.rgb[i];
+    });
+  };
+  const rel = (e, el, inset = 0) => { const r = el.getBoundingClientRect(); const k = (v, a, n) => Math.min(1, Math.max(0, (v - a - inset) / (n - 2 * inset))); return [k(e.clientX, r.left, r.width), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+  const drag = (el, fn) => {
+    el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (er) { /* rien */ } el.classList.add('active'); fn(e); });
+    el.addEventListener('pointermove', e => { if (el.classList.contains('active')) fn(e); });
+    const up = () => el.classList.remove('active');
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+  };
+  const spc = q('.cp-spec'), grid = q('.cp-grid');
+  drag(spc, e => { const [x, y] = rel(e, spc); spec = [x, y]; cp.rgb = hsl2rgb((y * 360) % 360, 1, 1 - x); sync(); });
+  drag(grid, e => { const [x, y] = rel(e, grid); const c = CP_GRID[Math.min(9, Math.floor(y * 10)) * 12 + Math.min(11, Math.floor(x * 12))]; spec = null; cp.rgb = hex2rgb(c); sync(); });
+  sh.querySelectorAll('.cp-track').forEach(tr => drag(tr, e => { const [x] = rel(e, tr, 16); cp.rgb[+tr.dataset.i] = Math.round(x * 255); spec = null; sync(); }));
+  const inp = q('.cp-hex input');
+  inp.addEventListener('input', () => { const v = inp.value.trim().replace(/^#?/, '#'); if (/^#[0-9a-f]{6}$/i.test(v)) { cp.rgb = hex2rgb(v); spec = null; sync('hex'); } });
+  inp.addEventListener('blur', () => sync());
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
+  sh._cpSync = sync;
+  sync();
+}
+A.cpMode = (d, el) => {
+  cpMode = d.k; const sh = el.closest('.sheet');
+  sh.querySelectorAll('.cp-seg button').forEach((b, i) => { b.classList.toggle('on', b === el); if (b === el) b.parentElement.style.setProperty('--i', i); });
+  sh.querySelectorAll('.cp-pane').forEach(p => { p.hidden = p.dataset.p !== cpMode; });
+};
+A.cpOk = (d, el) => {
+  const cp = el.closest('.sheet')._cp; if (!cp) return closeSheet();
+  S.settings[cp.key] = rgb2hex(cp.rgb); save(); haptic(); closeSheet();
+};
 C.setAwake = (d, el) => { S.settings.awake = el.checked; save(); updateWakeLock(); };
 C.setTimerVib = (d, el) => { S.settings.timerVib = el.checked; save(); if (el.checked) timerBuzz(); };
 C.setWarmup = (d, el) => { S.settings.warmup = el.checked; save(); };
