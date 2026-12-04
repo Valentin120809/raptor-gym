@@ -443,3 +443,123 @@ svg.body .dsep { stroke: var(--sheet-bg, var(--bg)); stroke-width: 1.5; vector-e
 .act-check { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 1.5px solid var(--label3); display: grid; place-items: center; color: #fff; }
 .act-check.on { background: var(--accent); border-color: var(--accent); }
 .act-check svg { width: 15px; height: 15px; stroke-width: 3; }
+
+/* ---- Version 1.8 ---- */
+/* Cartes discrètes de l'onglet Séance (bilan, sauvegarde) */
+.sug.home { margin: 0; padding: 10px 10px 10px 12px; }
+.sug.home .sug-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.sug.home .sug-txt b { font-weight: 600; font-size: 0.882rem; }
+.sug.home .sug-txt span { color: var(--label2); font-size: 0.765rem; }
+.pad + .pad { padding-top: 0; }
+/* Notes */
+.last-note { display: flex; align-items: flex-start; gap: 6px; margin: 2px 6px 4px; font-size: 0.765rem; color: var(--label2); line-height: 1.35; }
+.last-note svg { width: 15px; height: 15px; margin-top: 1px; }
+.last-note b { font-weight: 600; }
+.set-note { display: flex; align-items: center; gap: 6px; width: calc(100% - 8px); margin: -2px 4px 4px; padding: 4px 8px 4px calc(2rem + 10px); text-align: left; font-size: 0.765rem; color: var(--label2); }
+.set-note svg { width: 14px; height: 14px; flex: none; }
+.set-note span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-sub { display: flex; align-items: flex-start; gap: 5px; }
+.note-sub svg { width: 14px; height: 14px; margin-top: 1px; }
+.set-note-in { font-size: max(16px, 0.824rem) !important; color: var(--label2); padding-top: 0 !important; }
+.alert-in { display: block; width: 100%; margin-top: 12px; height: 38px; border: .5px solid var(--sep); border-radius: 9px; background: var(--card); padding: 0 10px; font-size: max(16px, 0.941rem); outline: none; color: var(--label); -webkit-user-select: text; user-select: text; }
+.alert-in:focus { border-color: var(--accent); }
+/* Petites icônes devant un titre de ligne */
+.row-ic { display: inline-flex; color: var(--accent); }
+.row-ic svg { width: 20px; height: 20px; }
+.row-title > svg { width: 19px; height: 19px; color: var(--accent); }
+/* Supersets : programme et historique */
+.pi.ss { box-shadow: inset 4px 0 0 var(--accent); }
+.pi .ss-tag { padding: 0 0 2px; }
+.icon-btn.on { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.group.ss { box-shadow: inset 4px 0 0 var(--accent); }
+/* Objectif de force */
+.mbar-track.goal { margin: 8px 0 4px; }
+/* Comparaison de séances */
+.cmp-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.5fr); gap: 8px; align-items: center; }
+.cmp-top { margin: 16px 16px 8px; padding: 0 16px; font-size: 0.824rem; }
+.cmp-top b { display: block; font-weight: 600; }
+.cmp-top small { display: block; color: var(--label2); font-size: 0.706rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-like { padding: 10px 16px; min-height: 44px; font-size: 0.941rem; }
+.cmp-sum { font-size: 0.824rem; color: var(--label2); }
+.cmp-sum .mono { color: var(--label); }
+.dlt { display: inline-block; font-size: 0.706rem; font-weight: 600; padding: 1px 6px; border-radius: 6px; background: var(--fill); color: var(--label2); white-space: nowrap; }
+.dlt.up { background: color-mix(in srgb, var(--green) 18%, transparent); color: var(--green); }
+.dlt.down { background: color-mix(in srgb, var(--red) 15%, transparent); color: var(--red); }
+html:not(.dark) .dlt.up { color: #248A3D; }
+html:not(.dark) .dlt.down { color: #D70015; }
+.sheet .day-nav { margin-top: 10px; }
+.sheet .chips.top { margin-top: 10px !important; }
+div.mrow:active { background: none; }
+/* Photos de progression */
+.ph-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 10px 16px 0; border-radius: 14px; overflow: hidden; }
+.ph { position: relative; aspect-ratio: 3 / 4; background: var(--fill); overflow: hidden; }
+.ph img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s, opacity .2s; }
+.ph:active img { opacity: .7; }
+.ph.on img { transform: scale(.9); border-radius: 10px; }
+.ph-d { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 6px 5px; font-size: 0.647rem; font-weight: 600; color: #fff; text-align: left; background: linear-gradient(transparent, rgba(0, 0, 0, .55)); }
+.ph-k { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 0.765rem; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; }
+.ph-big { margin: 8px 16px 0; border-radius: 16px; overflow: hidden; background: var(--fill); }
+.ph-big img { display: block; width: 100%; max-height: 62vh; object-fit: contain; }
+.ph-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 16px 0; }
+.ph-cmp figure { margin: 0; }
+.ph-frame { aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden; background: var(--fill); }
+.ph-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ph-cmp figcaption { display: flex; justify-content: space-between; gap: 6px; padding: 6px 4px 0; font-size: 0.765rem; color: var(--label2); }
+.ph-cmp figcaption b { color: var(--label); font-weight: 600; }
+label.btn-primary { cursor: pointer; }
+.day-nav.wk { text-transform: none; }
+
+/* ---- Version 1.9 ---- */
+/* Verre « Liquid Glass » : flou, reflet en haut, liseré lumineux */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(190%); backdrop-filter: blur(24px) saturate(190%);
+  border: .5px solid var(--glass-border);
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(255, 255, 255, .12);
+}
+html.dark .glass { box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -1px 0 rgba(255, 255, 255, .04); }
+/* Barre d'onglets : bulle qui glisse avec un léger rebond, et qu'on peut faire glisser au doigt */
+.tabbar { touch-action: none; }
+.tabbar button { position: relative; z-index: 1; touch-action: none; }
+.tabbar button.on { background: none; }
+.tab-lens {
+  position: absolute; left: 0; top: 5px; bottom: 5px; z-index: 0; border-radius: 999px; pointer-events: none;
+  background: color-mix(in srgb, var(--label) 9%, transparent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 0 .5px rgba(255, 255, 255, .35), 0 2px 10px rgba(0, 0, 0, .06);
+  transition: transform .5s cubic-bezier(.3, 1.35, .45, 1), width .5s cubic-bezier(.3, 1.35, .45, 1), scale .25s ease, background .25s;
+}
+html.dark .tab-lens { background: rgba(255, 255, 255, .13); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 0 0 .5px rgba(255, 255, 255, .1); }
+.tabbar.press .tab-lens { scale: 1.08 1.12; }
+.tabbar.drag .tab-lens { transition: width .3s ease, scale .25s ease, background .25s; scale: 1.14 1.18; background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.tabbar button svg { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), stroke-width .2s; }
+.tabbar button.on svg { stroke-width: 2.3; }
+.tabbar button.hover { color: var(--accent); }
+.tabbar button.bump svg { animation: tabbump .45s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes tabbump { 0% { transform: scale(.82); } 55% { transform: scale(1.14); } 100% { transform: scale(1); } }
+.tabbar button:active { transform: none; }
+/* Boutons ronds en verre : ils « gonflent » au toucher, comme sur iOS */
+.icon-btn.glass { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), background .2s; }
+.icon-btn.glass:active { transform: scale(1.12); opacity: 1; background: color-mix(in srgb, var(--glass) 70%, var(--accent) 12%); }
+.timer-pill .tbtn { transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+.timer-pill .tbtn:active { transform: scale(1.1); opacity: 1; }
+/* Nutrition : une couleur par macro */
+:root { --m-p: #FF3B30; --m-f: #FFCC00; --m-c: #0A84FF; --m-fib: #34C759; --m-kcal: color-mix(in srgb, var(--label) 45%, transparent); }
+html.dark { --m-p: #FF453A; --m-f: #FFD60A; --m-c: #0A84FF; --m-fib: #30D158; }
+.kcal-big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; }
+.kcal-big small { font-size: 0.941rem; }
+.kc-bar { padding-top: 2px; padding-bottom: 12px; }
+.kc-bar .mbar-track { height: 10px; border-radius: 5px; }
+.mlab { display: inline-flex; align-items: center; gap: 8px; }
+.mdot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.macros .mbar-track { height: 9px; border-radius: 5px; }
+.macros .mbar-fill { border-radius: 5px; transition: width .5s cubic-bezier(.3, 1.2, .5, 1); }
+.macros .mbar + .mbar { padding-top: 4px; }
+.macros .mbar:last-of-type { padding-bottom: 14px; }
+/* Date de naissance */
+.num.date-in { width: 140px; }
+.num.date-in::placeholder, .num::placeholder { color: var(--label3); }
+/* Aide pour l'icône */
+.step { align-items: flex-start; }
+.step-n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 0.824rem; display: grid; place-items: center; margin-top: 1px; }
+.btn-tinted.sm { width: auto; display: inline-flex; padding: 8px 14px; font-size: 0.882rem; margin-top: 8px; }
+.btn-tinted.sm svg { width: 17px; height: 17px; }
