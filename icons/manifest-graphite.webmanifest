@@ -1,0 +1,19 @@
+{
+  "name": "Raptor Gym",
+  "short_name": "Raptor Gym",
+  "description": "Carnet de musculation",
+  "lang": "fr",
+  "start_url": "../",
+  "scope": "../",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#8E8E93",
+  "icons": [
+    {
+      "src": "icon-graphite-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
