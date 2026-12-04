@@ -238,6 +238,13 @@ input.switch { width: 51px; height: 31px; accent-color: var(--green); margin: 0;
 /* Programmes */
 .sec-input { flex: 1; min-width: 0; font-size: max(16px, 1.176rem); font-weight: 700; border: 0; background: none; outline: none; padding: 4px 0; }
 .sheet .sec-row { margin: 24px 12px 8px 32px; }
+.day-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.day-title svg { flex: none; width: 17px; height: 17px; stroke-width: 2.1; color: var(--label2); transform: translateY(-1.5px); transition: color .2s; }
+.day-fit { display: inline-grid; grid-template-columns: minmax(0, max-content); min-width: 0; overflow: hidden; }
+.day-fit::after { content: attr(data-v); padding-right: 1px; grid-area: 1 / 1; visibility: hidden; white-space: pre; height: 0; font-size: max(16px, 1.176rem); font-weight: 700; }
+.day-fit .sec-input { grid-area: 1 / 1; width: 0; min-width: 100%; color: var(--label2); transition: color .2s; }
+.day-fit .sec-input:focus { color: var(--label); }
+.day-title:focus-within svg { color: var(--accent); }
 .pi { padding: 10px 12px 12px 16px; }
 .pi-top { display: flex; align-items: center; gap: 2px; }
 .pi-name { flex: 1; font-weight: 600; }
