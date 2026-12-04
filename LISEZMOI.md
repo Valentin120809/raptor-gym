@@ -1,6 +1,6 @@
 # Raptor Gym : le guide complet
 
-Version 1.9, décembre 2026. Web app gratuite, sans compte, sans serveur, sans publicité, qui marche hors ligne.
+Version 1.10, décembre 2026. Web app gratuite, sans compte, sans serveur, sans publicité, qui marche hors ligne.
 
 ---
 
