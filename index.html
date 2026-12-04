@@ -14,7 +14,7 @@
     // Icône de l'écran d'accueil : iOS la lit au moment de « Sur l'écran d'accueil ».
     // On écrit tout de suite le bon manifeste et la bonne icône selon la couleur choisie (réglages, ou lien « ?icon=rouge »).
     (function () {
-      var N = { '#0A84FF': 'glacier', '#5E5CE6': 'indigo', '#AF52DE': 'violet', '#FF2D55': 'rose', '#FF3B30': 'rouge', '#32ADE6': 'cyan', '#00C7BE': 'menthe', '#30D158': 'vert', '#00A86B': 'emeraude', '#A2845E': 'brun', '#8E8E93': 'graphite' };
+      var N = { '#0A84FF': 'glacier', '#5E5CE6': 'indigo', '#AF52DE': 'violet', '#FF2D55': 'rose', '#FF3B30': 'rouge', '#32ADE6': 'cyan', '#00C7BE': 'menthe', '#30D158': 'vert', '#00A86B': 'emeraude', '#A2845E': 'brun', '#8E8E93': 'graphite', '#000000': 'noir', '#FFFFFF': 'blanc' };
       var n = 'glacier';
       try {
         var q = new URLSearchParams(location.search).get('icon'), names = Object.keys(N).map(function (k) { return N[k]; });
