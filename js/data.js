@@ -379,14 +379,31 @@ export const FOODS = [
 ];
 
 // Poids moyen d'une unité, pour « 2 œufs », « 1 banane »…
-const UNIT_G = { 'Œuf entier': 55, 'Blanc d’œuf': 33, 'Banane': 120, 'Pomme': 150, 'Avocat': 140, 'Yaourt grec': 150, 'Skyr': 150,
+const UNIT_G = { 'Œuf entier': 55, 'Pomme de terre cuite': 150, 'Soda au cola': 330, 'Blanc d’œuf': 33, 'Banane': 120, 'Pomme': 150, 'Avocat': 140, 'Yaourt grec': 150, 'Skyr': 150,
   'Yaourt nature': 125, 'Yaourt aux fruits': 125, 'Orange': 130, 'Clémentine': 75, 'Poire': 170, 'Kiwi': 75, 'Pêche': 150, 'Dattes': 24,
   'Croissant': 60, 'Pain au chocolat': 70, 'Pain de mie': 25, 'Tortilla de blé': 60, 'Galettes de riz': 9, 'Biscottes': 9, 'Barre protéinée (moyenne)': 60, 'Saucisse de Strasbourg': 35 };
 FOODS.forEach(f => { if (UNIT_G[f.name.fr]) f.u = UNIT_G[f.name.fr]; });
 // Aliment choisi en priorité quand le texte est ambigu (« lait », « riz », « pain »…) et mots-clés en plus
-const DEF = ['Lait demi-écrémé', 'Riz blanc cuit', 'Baguette', 'Œuf entier', 'Blanc de poulet cuit', 'Pâtes cuites', 'Yaourt nature', 'Thon au naturel', 'Pomme de terre cuite'];
+const DEF = ['Lait demi-écrémé', 'Riz blanc cuit', 'Baguette', 'Œuf entier', 'Blanc de poulet cuit', 'Pâtes cuites', 'Yaourt nature', 'Thon au naturel'];
 const KW = { 'Baguette': ['pain'], 'Pomme de terre cuite': ['patate', 'patates'], 'Steak haché 5 % cuit': ['steak'], 'Pâte à tartiner chocolat-noisette': ['nutella'], 'Soda au cola': ['coca'], 'Whey (moyenne)': ['proteine', 'shaker'] };
 FOODS.forEach(f => { if (DEF.includes(f.name.fr)) f.def = true; if (KW[f.name.fr]) f.k = KW[f.name.fr]; });
+// Catégories, fibres et aliments en plus (js/foods-more.js)
+FOODS.forEach(f => {
+  const o = OLD[f.name.fr]; f.cat = o ? o[0] : 'dish'; f.fib = o ? o[1] : 0;
+  // Les premiers aliments venaient de tables où les fibres sont comptées dans les glucides (convention américaine) :
+  // si les calories correspondent à cette convention, on retire les fibres des glucides (convention des étiquettes européennes)
+  if (f.fib > 0) {
+    const us = Math.abs(4 * f.p + 4 * f.c + 9 * f.f - f.kcal), eu = Math.abs(4 * f.p + 4 * f.c + 9 * f.f + 2 * f.fib - f.kcal);
+    if (us < eu) f.c = Math.max(0, Math.round((f.c - f.fib) * 10) / 10);
+  }
+});
+MORE.forEach(([cat, fr, en, it_, kcal, p, c, fat, fib, u, k]) => {
+  const f = { name: { fr, en, it: it_ }, kcal, p, c, f: fat, fib, cat };
+  if (u) f.u = u;
+  if (k) f.k = k;
+  FOODS.push(f);
+});
+export { FOOD_CATS };
 
 // ---- Anatomie : rôle, origine (attache fixe) et insertion (attache mobile) ----
 const M = (fn, origin, insertion, description) => ({ fn: { fr: fn }, origin: { fr: origin }, insertion: { fr: insertion }, description: { fr: description } });
@@ -421,6 +438,7 @@ for (const lang of ['en', 'it']) for (const [k, v] of Object.entries(MUSCLE_TR[l
 
 // Exercices supplémentaires et variantes
 import { addMore, refineMuscles } from './exercises-more.js';
+import { FOOD_CATS, OLD, MORE } from './foods-more.js';
 import { MUSCLES_MORE, MUSCLE_ORDER } from './muscles-more.js';
 for (const [k, v] of Object.entries(MUSCLES_MORE)) {
   MUSCLES[k] = { fr: v.name[0], en: v.name[1], it: v.name[2] };

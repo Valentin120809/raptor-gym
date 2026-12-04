@@ -24,7 +24,7 @@ export function sessionsFor(workouts, exId) {
     for (const e of w.exercises) {
       if (e.exId !== exId) continue;
       const sets = workSets(e);
-      if (sets.length) out.push({ id: w.id, date: w.start, sets });
+      if (sets.length) out.push({ id: w.id, date: w.start, sets, notes: e.notes || '' });
       break;
     }
   }
@@ -107,7 +107,11 @@ export function macros({ sex, age, height, weight, activity, goalPct, protPerKg,
   const f = fatMode === 'auto' ? Math.max(Math.round(kcal * 0.25 / 9), Math.round(0.7 * weight))
     : fatMode === 'pct' ? Math.round(kcal * fatPct / 100 / 9) : Math.round(fatPerKg * weight);
   const c = Math.max(0, Math.round((kcal - 4 * p - 9 * f) / 4));
-  return { bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, p, f, c };
+  return { bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, p, f, c, fib: fiberTarget(kcal) };
+}
+// Fibres : 14 g pour 1 000 kcal (repère des Dietary Guidelines for Americans), soit environ 30 g par jour pour 2 100 kcal
+export function fiberTarget(kcal) {
+  return Math.round(14 * kcal / 1000);
 }
 
 // Lundi 00:00 de la semaine d'une date
@@ -141,27 +145,33 @@ const STOP = new Set(['cuit', 'cuite', 'cuits', 'cuites', 'entier', 'moyenne', '
 
 export function parseMeal(text, foods, lang = 'fr') {
   const out = [];
-  const kws = foods.map(f => [...new Set([f.name.fr, f.name[lang] || '', ...(f.k || [])].flatMap(n => normTxt(n).split(/[^a-z0-9]+/)))]
-    .filter(w => w.length >= 3 && /[a-z]/.test(w) && !STOP.has(w)));
+  const words = list => [...new Set(list.flatMap(n => normTxt(n).split(/[^a-z0-9]+/)))].filter(w => w.length >= 3 && /[a-z]/.test(w) && !STOP.has(w));
+  // Mots du nom et mots-clés à part : un mot-clé trouvé (« patate », « pain ») désigne l'aliment entier
+  const names = foods.map(f => words([f.name.fr, f.name[lang] || ''])), alias = foods.map(f => words(f.k || []));
+  const kws = foods.map((f, i) => [...new Set([...names[i], ...alias[i]])]);
+  // Un mot compte s'il commence un mot du texte (« pommes » contient « pomme », mais « steak » ne contient pas « tea »)
+  const has = (s, w) => s.startsWith(w) || s.includes(' ' + w);
   for (const raw of String(text).split(/[,;\n+]|\s(?:et|and|e)\s/i)) {
-    const s = normTxt(raw).trim();
+    const s = normTxt(raw).replace(/[^a-z0-9.,]+/g, ' ').trim();
     if (!s) continue;
     let best = null;
     foods.forEach((f, i) => {
       const kw = kws[i];
-      const sc = kw.filter(w => s.includes(w)).length;
+      const sc = kw.filter(w => has(s, w)).length;
       if (!sc) return;
-      const c = { i, sc, def: f.def ? 1 : 0, ratio: sc / kw.length, len: f.name.fr.length };
+      const nm = names[i].filter(w => has(s, w)).length, al = alias[i].some(w => has(s, w));
+      const c = { i, sc, def: f.def ? 1 : 0, ratio: al ? 1 : nm / Math.max(1, names[i].length), len: f.name.fr.length };
       const better = !best || c.sc > best.sc || (c.sc === best.sc && (c.def > best.def || (c.def === best.def && (c.ratio > best.ratio || (c.ratio === best.ratio && c.len < best.len)))));
       if (better) best = c;
     });
     if (!best) { out.push({ miss: raw.trim() }); continue; }
     const f = foods[best.i];
-    const m = s.match(/(\d+(?:[.,]\d+)?)\s*(kg|grammes?|grams?|grammi|gr|g)?(?![a-z])/);
+    const m = s.match(/(\d+(?:[.,]\d+)?)\s*(kg|grammes?|grams?|grammi|gr|g|ml|cl|l)?(?![a-z])/);
     const q = m ? parseFloat(m[1].replace(',', '.')) : null, unit = m && m[2];
     let g;
     if (q == null) g = f.u || 100;
-    else if (unit && unit.startsWith('k')) g = q * 1000;
+    else if (unit === 'kg' || unit === 'l') g = q * 1000;
+    else if (unit === 'cl') g = q * 10;
     else if (unit) g = q;
     else if (f.u && q <= 12) g = q * f.u;
     else g = q;
@@ -246,4 +256,108 @@ export function ageFromBirth(birth, now = new Date()) {
   let age = n.getFullYear() - y;
   if (n.getMonth() + 1 < mo || (n.getMonth() + 1 === mo && n.getDate() < d)) age--;
   return age >= 0 && age < 120 ? age : null;
+}
+
+// ---- Notes : rappel de la dernière note laissée sur un exercice (note d'exercice + notes de séries) ----
+export function lastNote(workouts, exId) {
+  const w = [...workouts].sort((a, b) => b.start - a.start).find(x => x.exercises.some(e => e.exId === exId));
+  if (!w) return null;
+  const e = w.exercises.find(x => x.exId === exId);
+  const parts = [e.notes, ...(e.sets || []).map(s => s.note)].map(x => String(x || '').trim()).filter(Boolean);
+  return parts.length ? { date: w.start, text: parts.join(' · ') } : null;
+}
+
+// ---- Rappel de sauvegarde : au moins 3 séances, dernière sauvegarde (ou 1re séance) il y a plus de 30 jours,
+// et pas de rappel ignoré dans les 7 derniers jours
+export function backupDue({ now = Date.now(), last = 0, snooze = 0, count = 0, first = 0 }) {
+  if (count < 3) return false;
+  const ref = last || first;
+  if (!ref || now - ref < 30 * 864e5) return false;
+  return !(snooze && now - snooze < 7 * 864e5);
+}
+
+// ---- Comparaison de deux séances (la plus ancienne en « a ») ----
+const setVol = sets => sets.reduce((v, s) => v + (num(s.w) || 0) * (num(s.r) || 0), 0);
+export function compareWorkouts(w1, w2) {
+  const [a, b] = w1.start <= w2.start ? [w1, w2] : [w2, w1];
+  const ids = [...new Set([...b.exercises.map(e => e.exId), ...a.exercises.map(e => e.exId)])];
+  const exercises = ids.map(exId => {
+    const ea = a.exercises.find(e => e.exId === exId), eb = b.exercises.find(e => e.exId === exId);
+    const sa = ea ? workSets(ea) : [], sb = eb ? workSets(eb) : [];
+    return { exId, a: sa, b: sb, volA: setVol(sa), volB: setVol(sb), e1A: bestE1rm(sa), e1B: bestE1rm(sb) };
+  });
+  const nSets = w => w.exercises.reduce((n, e) => n + workSets(e).length, 0);
+  return { a, b, exercises, volA: volume(a), volB: volume(b), setsA: nSets(a), setsB: nSets(b), durA: a.end - a.start, durB: b.end - b.start };
+}
+
+// ---- Bilan d'une semaine (lundi → dimanche) ----
+export function weekRecap(workouts, exById, ws) {
+  const we = shiftWeek(ws, 1), pws = shiftWeek(ws, -1);
+  const inW = workouts.filter(w => w.start >= ws && w.start < we).sort((a, b) => a.start - b.start);
+  const prevW = workouts.filter(w => w.start >= pws && w.start < ws);
+  const before = workouts.filter(w => w.start < ws);
+  const prs = [];
+  for (const id of new Set(inW.flatMap(w => w.exercises.map(e => e.exId)))) {
+    const ex = exById(id);
+    if (ex.assist || ex.timed) continue;
+    const prev = records(sessionsFor(before, id)).e1rm, now = records(sessionsFor(inW, id)).e1rm;
+    if (prev > 0 && now > prev + 0.01) prs.push({ exId: id, e1rm: now, prev });
+  }
+  prs.sort((a, b) => (b.e1rm - b.prev) - (a.e1rm - a.prev));
+  const sum = (l, f) => l.reduce((a, w) => a + f(w), 0);
+  return {
+    workouts: inW, count: inW.length, duration: sum(inW, w => w.end - w.start),
+    volume: sum(inW, volume), prevVolume: sum(prevW, volume), prevCount: prevW.length,
+    sets: sum(inW, w => w.exercises.reduce((n, e) => n + workSets(e).length, 0)),
+    prs, muscles: muscleSets(inW, exById, ws),
+  };
+}
+
+// ---- Partage d'un programme ou d'une séance : code texte « RG0: » (JSON en base64 compatible URL) ----
+export function b64u(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+export function unb64u(str) {
+  str = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (str.length % 4) str += '=';
+  const s = atob(str), out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+export const encodeShare = obj => 'RG0:' + b64u(new TextEncoder().encode(JSON.stringify(obj)));
+export function decodeShare(text) {
+  const m = /RG0:([A-Za-z0-9_-]+)/.exec(String(text || ''));
+  if (!m) return null;
+  try { return JSON.parse(new TextDecoder().decode(unb64u(m[1]))); } catch (e) { return null; }
+}
+// Programme → contenu à partager (exercices perso utilisés inclus)
+export function programPayload(p, customs = []) {
+  const used = new Set(p.days.flatMap(d => d.items.map(it => it.exId)));
+  return { k: 'p', n: p.name, d: p.days.map(d => ({ n: d.name, i: d.items.map(it => [it.exId, it.sets, it.min, it.max, it.inc, it.rest ?? null, it.ss ? 1 : 0]) })),
+    c: customs.filter(c => used.has(c.id)) };
+}
+// Séance terminée → programme d'un jour (séries de travail, plage de reps réalisée)
+export function workoutPayload(w, customs = [], incFor = () => 2.5) {
+  const items = w.exercises.map(e => {
+    const ws = workSets(e), reps = ws.map(s => num(s.r)).filter(r => r > 0);
+    if (!reps.length) return null;
+    return { exId: e.exId, sets: ws.length, min: Math.min(...reps), max: Math.max(...reps), inc: incFor(e.exId), rest: null, ss: !!e.ss };
+  }).filter(Boolean);
+  return programPayload({ name: w.name, days: [{ name: w.name, items }] }, customs);
+}
+// Contenu reçu → programme prêt à enregistrer (valeurs vérifiées, exercices inconnus retirés)
+export function payloadToProgram(pl, known, newId) {
+  if (!pl || pl.k !== 'p' || !Array.isArray(pl.d)) return null;
+  const n = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+  const days = pl.d.filter(d => d && Array.isArray(d.i)).map((d, k) => {
+    const items = d.i.filter(x => Array.isArray(x) && known(x[0])).map(x => {
+      const min = Math.round(n(x[2], 1, 100, 8)), max = Math.max(min, Math.round(n(x[3], 1, 100, 12)));
+      return { exId: x[0], sets: Math.round(n(x[1], 1, 20, 3)), min, max, inc: n(x[4], 0, 50, 2.5), rest: x[5] == null ? null : Math.round(n(x[5], 15, 600, 90)), ss: !!x[6] };
+    });
+    items.forEach((it, i) => { if (i === items.length - 1) it.ss = false; });
+    return { id: newId(), name: String(d.n || '').slice(0, 60) || String(k + 1), items };
+  }).filter(d => d.items.length);
+  return days.length ? { id: newId(), name: String(pl.n || '').slice(0, 60) || 'Programme', days } : null;
 }

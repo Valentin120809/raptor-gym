@@ -75,6 +75,11 @@ export function addMore(EXERCISES) {
   V('cable_fly_high_low', 'cable_fly', ['de haut en bas', 'high to low', 'dall’alto verso il basso'], {}, ['Poulies en haut : ramène les mains vers le bas, devant le bassin, pour viser le bas des pectoraux.', 'Pulleys high: bring your hands down in front of your hips to target the lower chest.', 'Cavi in alto: porta le mani verso il basso, davanti al bacino, per la parte bassa del petto.']);
   V('cable_fly_uni', 'cable_fly', UA, {}, UNI_ARM);
   V('db_fly_incline', 'db_fly', ['banc incliné', 'incline', 'panca inclinata'], {}, ['Banc incliné à 30° : le haut des pectoraux travaille davantage.', 'Bench inclined at 30°: more upper-chest work.', 'Panca inclinata a 30°: lavora di più la parte alta del petto.']);
+  V('incline_bench_close', 'incline_bench_press', [], { full: ['Développé incliné (barre, prise serrée)', 'Close-grip incline bench press', 'Panca inclinata (bilanciere, presa stretta)'], sm: ['triceps', 'epaules'] }, CLOSE);
+  V('chest_press_decline', 'machine_chest_press', [], { full: ['Développé décliné (à la machine)', 'Decline chest press (machine)', 'Chest press declinata (alla macchina)'] }, ['Version déclinée de la machine : vise le bas des pectoraux.', 'Decline version of the machine: targets the lower chest.', 'Versione declinata della macchina: punta alla parte bassa del petto.']);
+  V('db_fly_decline', 'db_fly', [], { full: ['Écarté (haltères, banc décliné)', 'Decline dumbbell fly', 'Croci con manubri (panca declinata)'] }, ['Banc décliné de 15 à 30°, pieds calés : le bas des pectoraux travaille davantage.', 'Bench declined 15–30°, feet locked in: more lower-chest work.', 'Panca declinata di 15-30°, piedi bloccati: lavora di più la parte bassa del petto.']);
+  V('cable_fly_incline', 'cable_fly', [], { full: ['Écarté (à la poulie, banc incliné)', 'Incline cable fly', 'Croci ai cavi (panca inclinata)'] }, ['Banc incliné à 30° placé entre deux poulies basses : le haut des pectoraux reste sous tension du début à la fin.', 'Bench inclined at 30° between two low pulleys: the upper chest stays under tension all the way.', 'Panca inclinata a 30° tra due cavi bassi: la parte alta del petto resta in tensione per tutto il movimento.']);
+  V('push_up_incline', 'push_up', [], { full: ['Pompes (mains surélevées)', 'Incline push-up (hands elevated)', 'Piegamenti (mani rialzate)'] }, ['Mains posées sur un banc ou une barre : plus facile, vise davantage le bas des pectoraux.', 'Hands on a bench or bar: easier, and more lower-chest work.', 'Mani su una panca o un bilanciere: più facile, più lavoro sulla parte bassa del petto.']);
   V('push_up_decline', 'push_up', ['pieds surélevés', 'feet elevated', 'piedi rialzati'], {}, ['Pieds posés sur un banc : plus difficile, vise le haut des pectoraux.', 'Feet on a bench: harder, and more upper-chest work.', 'Piedi su una panca: più difficile, più lavoro sulla parte alta del petto.']);
   V('push_up_knees', 'push_up', ['sur les genoux', 'on knees', 'sulle ginocchia'], {}, ['Genoux au sol : version plus facile pour débuter ou finir une série.', 'Knees on the floor: an easier version to start out or finish a set.', 'Ginocchia a terra: versione più facile per iniziare o finire una serie.']);
   V('push_up_diamond', 'push_up', ['mains serrées, diamant', 'diamond', 'a diamante'], { pm: ['triceps', 'pecs'] }, ['Mains rapprochées sous la poitrine, pouces et index formant un losange : les triceps travaillent beaucoup plus.', 'Hands together under your chest, thumbs and index fingers forming a diamond: much more triceps work.', 'Mani vicine sotto il petto, pollici e indici a forma di rombo: i tricipiti lavorano molto di più.']);
@@ -462,4 +467,11 @@ export function refineMuscles(EXERCISES) {
     wrist_curl_db: ['Flexion des poignets (haltères)', 'Wrist curl (dumbbells)', 'Flessioni dei polsi (manubri)'],
   };
   EXERCISES.forEach(e => { const r = ren[e.id]; if (r) e.name = { fr: r[0], en: r[1], it: r[2] }; });
+  // Mots-clés de recherche : on cherche souvent « couché incliné » ou « bench incliné »
+  EXERCISES.forEach(e => {
+    const f = e.name.fr;
+    if (/^Développé (incliné|décliné)/.test(f)) e.k = ['développé couché', 'bench', 'banc ' + (f.includes('incliné') ? 'incliné' : 'décliné')];
+    else if (/^Développé couché/.test(f)) e.k = ['bench', 'banc plat'];
+    else if (/banc (incliné|décliné)/.test(f) && e.primaryMuscles.includes('pecs')) e.k = ['bench'];
+  });
 }
