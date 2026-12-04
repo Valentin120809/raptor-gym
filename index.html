@@ -10,8 +10,24 @@
   <meta name="apple-mobile-web-app-title" content="Raptor Gym">
   <meta name="format-detection" content="telephone=no">
   <title>Raptor Gym</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <script>
+    // Icône de l'écran d'accueil : iOS la lit au moment de « Sur l'écran d'accueil ».
+    // On écrit tout de suite le bon manifeste et la bonne icône selon la couleur choisie (réglages, ou lien « ?icon=rouge »).
+    (function () {
+      var N = { '#0A84FF': 'glacier', '#5E5CE6': 'indigo', '#AF52DE': 'violet', '#FF2D55': 'rose', '#FF3B30': 'rouge', '#32ADE6': 'cyan', '#00C7BE': 'menthe', '#30D158': 'vert', '#00A86B': 'emeraude', '#A2845E': 'brun', '#8E8E93': 'graphite' };
+      var n = 'glacier';
+      try {
+        var q = new URLSearchParams(location.search).get('icon'), names = Object.keys(N).map(function (k) { return N[k]; });
+        if (q && names.indexOf(q) >= 0) n = q;
+        else {
+          var s = (JSON.parse(localStorage.getItem('raptorgym.v1') || '{}').settings) || {};
+          var c = String(s.iconColor && s.iconColor !== 'match' ? s.iconColor : s.accent || '').toUpperCase();
+          if (N[c]) n = N[c];
+        }
+      } catch (e) { /* couleur par défaut */ }
+      document.write('<link rel="manifest" href="icons/manifest-' + n + '.webmanifest"><link rel="apple-touch-icon" href="icons/icon-' + n + '-180.png">');
+    })();
+  </script>
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
