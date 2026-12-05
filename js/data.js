@@ -438,6 +438,7 @@ for (const lang of ['en', 'it']) for (const [k, v] of Object.entries(MUSCLE_TR[l
 
 // Exercices supplémentaires et variantes
 import { addMore, refineMuscles } from './exercises-more.js';
+import { FOCUS, applyFocus } from './focus.js';
 import { FOOD_CATS, OLD, MORE } from './foods-more.js';
 import { MUSCLES_MORE, MUSCLE_ORDER } from './muscles-more.js';
 for (const [k, v] of Object.entries(MUSCLES_MORE)) {
@@ -464,3 +465,5 @@ const EN_IT = { bench_press: ['Bench press', 'Panca piana'], incline_bench_press
 EXERCISES.forEach(e => { const r = EN_IT[e.id]; if (r) { e.name.en = r[0]; e.name.it = r[1]; } });
 addMore(EXERCISES);
 refineMuscles(EXERCISES);
+applyFocus(EXERCISES);
+export { FOCUS };

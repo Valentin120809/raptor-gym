@@ -1,8 +1,9 @@
-import { EXERCISES, MUSCLES, EQUIPMENT, SPLITS, FOODS, MUSCLE_INFO, FOOD_CATS } from './data.js';
+import { EXERCISES, MUSCLES, EQUIPMENT, SPLITS, FOODS, MUSCLE_INFO, FOOD_CATS, FOCUS } from './data.js';
 import { T } from './i18n.js';
 import * as E from './engine.js';
 import { BODY } from './anatomy.js';
 import * as PH from './photos.js';
+import { CHAINS } from './fastfood.js';
 
 // ================= État =================
 const KEY = 'raptorgym.v1';
@@ -96,6 +97,9 @@ const ic = {
   save: sv('<path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/>'),
   recap: sv('<rect x="4" y="4.5" width="16" height="16" rx="3.5"/><path d="M4 9.5h16M8.5 3v3M15.5 3v3M8.5 14l2.5 2.5 4.5-4.5"/>'),
   target: sv('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'),
+  burger: sv('<path d="M4 11.5a8 6.5 0 0 1 16 0z"/><path d="M3.5 14.5h17"/><path d="M5 17.5h14l-1 2.5H6z"/>'),
+  chicken: sv('<ellipse cx="15" cy="9" rx="6.2" ry="4.4" transform="rotate(-45 15 9)"/><path d="M10.9 13.1L7.4 16.6"/><circle cx="5.6" cy="16.4" r="1.4"/><circle cx="7.6" cy="18.4" r="1.4"/>'),
+  tacos: sv('<path d="M3 17.5a9 9 0 0 1 18 0z"/><path d="M7 13.5c1-1 2-1 3 0s2 1 3 0 2-1 3 0"/>'),
   compare: sv('<rect x="3.5" y="5" width="7" height="14" rx="2"/><rect x="13.5" y="5" width="7" height="14" rx="2"/>'),
 };
 
@@ -391,6 +395,9 @@ function rpeOptions(v) {
   return h;
 }
 const musclesTxt = e => e.primaryMuscles.map(m => L(MUSCLES[m])).join(', ');
+// Accent (portion du muscle la plus travaillée) : « Pectoraux (haut) » dans les listes
+const focusOf = e => (e && e.focus && FOCUS[e.focus]) || null;
+const exSub = e => { const f = focusOf(e); return e.primaryMuscles.map(m => L(MUSCLES[m]) + (f && f.m === m ? ` (${L(f.short)})` : '')).join(', '); };
 
 function lineChart(pts, fmt = v => nf(v)) {
   if (pts.length < 2) return `<div class="chart-empty">${t('needTwo')}</div>`;
@@ -819,7 +826,7 @@ async function updateWakeLock() {
 let pk = { q: '', m: '' };
 function pkList() {
   const list = filterEx(pk.q, pk.m, '');
-  return list.length ? `<div class="group">${list.map(e => row({ title: esc(L(e.name)), sub: esc(musclesTxt(e)) + ' · ' + esc(L(EQUIPMENT[e.equipment])), a: 'pkPick', data: { id: e.id } })).join('')}</div>` : `<div class="empty center">${t('noResult')}</div>`;
+  return list.length ? `<div class="group">${list.map(e => row({ title: esc(L(e.name)), sub: esc(exSub(e)) + ' · ' + esc(L(EQUIPMENT[e.equipment])), a: 'pkPick', data: { id: e.id } })).join('')}</div>` : `<div class="empty center">${t('noResult')}</div>`;
 }
 function openPicker(onPick) {
   pk = { q: '', m: '' };
@@ -835,7 +842,7 @@ function chips(action, current, dict) {
 function filterEx(q, m, eq) {
   // Recherche par mots, dans n'importe quel ordre, sur les 3 langues et les mots-clés (« bench incliné » trouve « Développé incliné »)
   const words = norm(q).split(/[^a-z0-9]+/).filter(Boolean);
-  const hay = e => norm([e.name.fr, e.name.en, e.name.it, L(e.name), ...(e.k || [])].join(' '));
+  const hay = e => { const f = focusOf(e); return norm([e.name.fr, e.name.en, e.name.it, L(e.name), ...(e.k || []), ...(f ? Object.values(f.label) : [])].join(' ')); };
   return allEx().filter(e => (!m || e.primaryMuscles.includes(m)) && (!eq || e.equipment === eq) && (!words.length || (h => words.every(w => h.includes(w)))(hay(e))))
     .sort((a, b) => L(a.name).localeCompare(L(b.name), loc()));
 }
@@ -982,7 +989,7 @@ A.delProgram = async d => {
 let exQ = '', exM = '', exEq = '';
 const exListHtml = () => {
   const list = filterEx(exQ, exM, exEq);
-  return list.length ? `<div class="group">${list.map(e => row({ title: esc(L(e.name)), sub: esc(musclesTxt(e)) + ' · ' + esc(L(EQUIPMENT[e.equipment])), a: 'exDetail', data: { id: e.id }, chev: true })).join('')}</div><p class="foot">${t('nExercises', list.length)}</p>` : `<div class="empty center">${t('noResult')}</div>`;
+  return list.length ? `<div class="group">${list.map(e => row({ title: esc(L(e.name)), sub: esc(exSub(e)) + ' · ' + esc(L(EQUIPMENT[e.equipment])), a: 'exDetail', data: { id: e.id }, chev: true })).join('')}</div><p class="foot">${t('nExercises', list.length)}</p>` : `<div class="empty center">${t('noResult')}</div>`;
 };
 function vExercises() {
   let h = titleBar(t('tabExercises'), `<button class="icon-btn glass" data-a="newCustomEx" aria-label="${t('newExercise')}">${ic.plus}</button>`);
@@ -1043,6 +1050,8 @@ A.exDetail = d => {
     let h = sheetHead(L(e.name), '', doneBtn()) + '<div class="sheet-body">';
     const sel = exMus.id === id && exMus.k ? exMus.k : e.primaryMuscles[0];
     h += exMuscleBlock(e, sel);
+    const fo = focusOf(e);
+    if (fo) h += sec(t('focus')) + `<div class="group ex-focus"><div class="row"><div class="row-main"><div class="row-title">${esc(L(fo.label))}<span class="role-tag">${t('lvl_' + fo.lvl)}</span></div><div class="row-sub wrap">${esc(L(fo.why))}</div></div></div></div><p class="foot">${t('lvlD_' + fo.lvl)}</p>`;
     if (sess.length && !noRecords(id)) {
       h += sec(t('records')) + `<div class="stats">${stat(rec.e1rm ? nf(rec.e1rm) + ' kg' : '–', t('e1rm'))}${stat(nf(rec.maxW) + ' kg', t('maxLoad'))}${stat(rec.bestSet ? nf(rec.bestSet.w) + '×' + rec.bestSet.r : '–', t('bestSet'))}</div>`;
       h += goalRow(id, rec.e1rm);
@@ -1141,7 +1150,8 @@ function renderAnat() {
     h += `<div class="group top">${line(t('function'), L(inf.fn))}${line(t('origin'), L(inf.origin))}${line(t('insertion'), L(inf.insertion))}</div>`;
     if (anatSel in ZONE) h += `<p class="foot acc">${t(ZONE[anatSel] ? 'zoneNote' : 'deepNote')}</p>`;
     h += `<p class="foot">${esc(L(inf.description))}</p><p class="foot">${t('anatFoot')}</p>`;
-    const list = (arr, title) => arr.length ? sec(title) + `<div class="group">${arr.map(e => row({ title: esc(L(e.name)), sub: esc(L(EQUIPMENT[e.equipment])), a: 'exDetail', data: { id: e.id }, chev: true })).join('')}</div>` : '';
+    const fsub = e => { const f = focusOf(e); return f && f.m === anatSel ? ' · ' + t('focusShort', L(f.short)) : ''; };
+    const list = (arr, title) => arr.length ? sec(title) + `<div class="group">${arr.map(e => row({ title: esc(L(e.name)), sub: esc(L(EQUIPMENT[e.equipment]) + fsub(e)), a: 'exDetail', data: { id: e.id }, chev: true })).join('')}</div>` : '';
     const sort = a => a.sort((x, y) => L(x.name).localeCompare(L(y.name), loc()));
     h += list(sort(allEx().filter(e => e.primaryMuscles.includes(anatSel))), t('targets'));
     h += list(sort(allEx().filter(e => !e.primaryMuscles.includes(anatSel) && e.secondaryMuscles.includes(anatSel))), t('alsoWorks'));
@@ -1449,7 +1459,7 @@ A.foodMenu = async d => {
 let fs = { q: '', cat: '', sel: null, manual: false, quick: false, text: '', parsed: null };
 function foodCalc() {
   const f = FOODS[fs.sel], g = +pn($('fGrams')?.value) || 0, k = g / 100;
-  return { name: L(f.name), ref: f.name.fr, g, kcal: f.kcal * k, p: f.p * k, c: f.c * k, f: f.f * k };
+  return { name: L(f.name), ref: f.name.fr, g, kcal: f.kcal * k, p: f.p * k, c: f.c * k, f: f.f * k, fib: (f.fib || 0) * k };
 }
 A.addFood = () => {
   fs = { q: '', cat: '', sel: null, manual: false, quick: false, text: '', parsed: null };
@@ -1492,8 +1502,10 @@ function foodList() {
     .sort((a, b) => L(a.f.name).localeCompare(L(b.f.name), loc()));
   const rowOf = ({ f, k }) => row({ title: esc(L(f.name)), sub: t('per100', f.kcal, nf(f.p), nf(f.c), nf(f.f)), a: 'foodPick', data: { k } });
   let h = `<div class="group">${row({ title: `<span class="acc">${t('quickEntry')}</span>`, a: 'foodQuick' })}${row({ title: `<span class="acc">${t('manualEntry')}</span>`, a: 'foodManual' })}</div>`;
-  if (!items.length) h += `<div class="empty center">${t('noResult')}</div>`;
-  else if (words.length || fs.cat) h += `<div class="group top">${items.map(rowOf).join('')}</div>`;
+  const chains = fs.cat ? [] : CHAINS.map((c, i) => ({ c, i })).filter(({ c }) => !words.length || words.every(w => norm([c.name, ...(c.k || []), ...['main', 'side', 'dessert'].flatMap(k => c[k].map(ffName))].join(' ')).includes(w)));
+  if (chains.length) h += sec(t('fastFood')) + `<div class="chips ff-chips">${chains.map(({ c, i }) => `<button class="chip ff-chip" data-a="ffOpen" data-k="${i}">${ic[c.icon]}<span>${esc(c.name)}</span></button>`).join('')}</div>`;
+  if (!items.length && !chains.length) h += `<div class="empty center">${t('noResult')}</div>`;
+  else if (words.length || fs.cat) { if (items.length) h += `<div class="group top">${items.map(rowOf).join('')}</div>`; }
   else for (const [c, nm] of Object.entries(FOOD_CATS)) {
     const l = items.filter(x => x.f.cat === c);
     if (l.length) h += sec(nm[LANGS[S.settings.lang]]) + `<div class="group">${l.map(rowOf).join('')}</div>`;
@@ -1501,6 +1513,73 @@ function foodList() {
   return h + `<p class="foot">${t('foodFoot', FOODS.length)}</p>`;
 }
 A.foodCat = d => { fs.cat = d.k; haptic(); refreshSheet(); };
+// ---- Fast-food : menus à composer par enseigne (js/fastfood.js), valeurs par portion ----
+// Produit : [base, nom, taille, kcal, protéines, glucides, lipides, fibres]
+const FF_SLOTS = ['main', 'side', 'drink', 'sauce', 'sauce2', 'dessert'];
+const ffName = x => typeof x[1] === 'string' ? x[1] : L(x[1]);
+const ffList = (ch, slot) => ch[slot === 'sauce2' ? 'sauce' : slot] || [];
+let ff = null; // { c : enseigne, m : formule (-1 = à la carte), s : { emplacement: indice }, pick : emplacement en cours de choix }
+const ffCur = () => ff.m >= 0 ? CHAINS[ff.c].menus[ff.m] : null;
+const ffOk = (slot, x) => { const m = ffCur(); return !m || !(slot in m) || m[slot].includes(x[2]); };
+const ffOpts = slot => ffList(CHAINS[ff.c], slot).map((x, i) => ({ x, i })).filter(o => ffOk(slot, o.x));
+const ffNeeded = slot => !!ffCur() && ['main', 'side', 'drink'].includes(slot) && ffOpts(slot).length > 0;
+const ffChosen = () => FF_SLOTS.filter(s => ff.s[s] != null).map(s => ffList(CHAINS[ff.c], s)[ff.s[s]]);
+const ffTotal = () => ffChosen().reduce((a, x) => ({ kcal: a.kcal + x[3], p: a.p + x[4], c: a.c + x[5], f: a.f + x[6], fib: a.fib + x[7] }), { kcal: 0, p: 0, c: 0, f: 0, fib: 0 });
+const ffSub = x => `${nf(x[3], 0)} kcal · ${macroTxt({ p: x[4], c: x[5], f: x[6] })}`;
+A.ffOpen = d => {
+  ff = { c: +d.k, m: CHAINS[+d.k].menus.length ? 0 : -1, s: {}, pick: null };
+  haptic(); openSheet(ffRender, { onClose: () => { ff = null; } });
+};
+function ffRender() {
+  const ch = CHAINS[ff.c];
+  if (ff.pick) {
+    const slot = ff.pick, cur = ff.s[slot];
+    let h = sheetHead(t('ff_' + slot), `<button class="txt" data-a="ffBack">${t('ffBack')}</button>`, '') + '<div class="sheet-body"><div class="group top">';
+    if (!ffNeeded(slot)) h += row({ title: t('ffNone'), a: 'ffSet', data: { i: -1 }, right: cur == null ? `<span class="acc">${ic.check}</span>` : '' });
+    h += ffOpts(slot).map(({ x, i }) => row({ title: esc(ffName(x)), sub: ffSub(x), a: 'ffSet', data: { i }, right: cur === i ? `<span class="acc">${ic.check}</span>` : '' })).join('');
+    return h + '</div></div>';
+  }
+  let h = sheetHead(ch.name, cancelBtn(), `<button class="txt bold" data-a="ffAdd">${t('add')}</button>`) + '<div class="sheet-body">';
+  const fmts = [...ch.menus.map((m, i) => [i, L(m.name)]), [-1, t('ffCarte')]];
+  h += `<div class="pad"><div class="seg">${fmts.map(([k, l]) => `<button class="${ff.m === k ? 'on' : ''}" data-a="ffFmt" data-k="${k}">${esc(l)}</button>`).join('')}</div></div>`;
+  const slots = FF_SLOTS.filter(s => ffList(ch, s).length && (s !== 'sauce2' || ff.s.sauce != null));
+  h += `<div class="group">${slots.map(s => {
+    const x = ff.s[s] != null ? ffList(ch, s)[ff.s[s]] : null;
+    return row({ title: t('ff_' + s), sub: x ? `${esc(ffName(x))} · ${nf(x[3], 0)} kcal` : ffNeeded(s) ? `<span class="acc">${t('ffChoose')}</span>` : t('ffNone'), a: 'ffPick', data: { k: s }, chev: true });
+  }).join('')}</div>`;
+  const tot = ffTotal();
+  h += sec(t('ffTotal')) + `<div class="group"><div class="row"><div class="row-main"><div class="row-title mono bold">${nf(tot.kcal, 0)} kcal</div><div class="row-sub mono">${macroTxt(tot, ' g')} · ${t('fibShort', nf(tot.fib))} g</div></div></div></div>`;
+  return h + `<p class="foot">${t('ffFoot')}${ch.note ? ' ' + t(ch.note) : ''}</p></div>`;
+}
+A.ffFmt = d => {
+  ff.m = +d.k;
+  // Passage Menu ↔ Maxi : on garde le même produit dans la bonne taille (frites moyennes → grandes)
+  for (const slot of ['side', 'drink']) {
+    const i = ff.s[slot]; if (i == null) continue;
+    const x = ffList(CHAINS[ff.c], slot)[i]; if (ffOk(slot, x)) continue;
+    const alt = ffOpts(slot).find(o => o.x[0] === x[0]);
+    if (alt) ff.s[slot] = alt.i; else delete ff.s[slot];
+  }
+  haptic(); refreshSheet();
+};
+A.ffPick = d => { ff.pick = d.k; refreshSheet(); };
+A.ffBack = () => { ff.pick = null; refreshSheet(); };
+A.ffSet = d => {
+  const i = +d.i;
+  if (i < 0) { delete ff.s[ff.pick]; if (ff.pick === 'sauce') delete ff.s.sauce2; } else ff.s[ff.pick] = i;
+  ff.pick = null; haptic(); refreshSheet();
+};
+A.ffAdd = () => {
+  const ch = CHAINS[ff.c], miss = FF_SLOTS.find(s => ffNeeded(s) && ff.s[s] == null);
+  if (miss) { toast(t('ffMissing', t('ff_' + miss).toLowerCase())); return; }
+  const xs = ffChosen(); if (!xs.length) { toast(t('ffEmpty')); return; }
+  const tot = ffTotal(), fmt = ffCur() ? L(ffCur().name) : t('ffCarte');
+  const item = { name: `${ch.name} · ${fmt} : ${xs.map(ffName).join(', ')}`, g: 0 };
+  ['kcal', 'p', 'c', 'f', 'fib'].forEach(k => { item[k] = Math.round(tot[k] * 10) / 10; });
+  (S.nutri.log[nDay] ||= []).push(item); save();
+  closeSheet(); closeSheet(); render(); haptic(); toast(t('ffAdded'));
+};
+
 I.foodSearch = (d, el) => { fs.q = el.value; $('flist').innerHTML = foodList(); };
 I.foodGrams = () => { const r = foodCalc(), el = $('fRes'); if (el) el.textContent = `${nf(r.kcal, 0)} kcal · ${macroTxt(r, ' g')}`; };
 A.foodPick = d => { fs.sel = +d.k; refreshSheet(); };
