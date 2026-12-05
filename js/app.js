@@ -22,6 +22,7 @@ const defaults = () => ({
   goals: {}, lastBackup: 0, backupSnooze: 0, recapSeen: 0,
 });
 let S = load();
+let inChange = false; // vrai pendant un évènement « change » (voir refreshSheet)
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
@@ -361,12 +362,29 @@ function dragToClose(wrap) {
     if (dy > 120 || (dy > 40 && v > 0.6)) closeSheet();
   });
 }
+// Clé qui retrouve un champ après un nouveau rendu (id ou attributs data-*)
+const focusKey = n => {
+  if (!n || !/^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName)) return null;
+  if (n.id) return '#' + CSS.escape(n.id);
+  const a = [...n.attributes].filter(x => x.name.startsWith('data-')).map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('');
+  return a ? n.tagName.toLowerCase() + a : null;
+};
+const refreshLater = new Set();
 function refreshSheet(i = sheets.length - 1) {
   const sh = sheets[i]; if (!sh) return;
+  // Appelé pendant un « change » (on quitte une case pour en toucher une autre) :
+  // on attend que la nouvelle case ait le focus, pour pouvoir le lui rendre.
+  if (inChange) {
+    if (!refreshLater.has(sh)) { refreshLater.add(sh); setTimeout(() => { refreshLater.delete(sh); const k = sheets.indexOf(sh); if (k >= 0) refreshSheet(k); }); }
+    return;
+  }
   const el = sh.wrap.querySelector('.sheet');
   const st = el.querySelector('.sheet-body')?.scrollTop || 0;
+  const ae = document.activeElement, key = el.contains(ae) ? focusKey(ae) : null;
+  let s0 = null, s1 = null; try { s0 = ae.selectionStart; s1 = ae.selectionEnd; } catch {}
   el.innerHTML = sh.render();
   const nb = el.querySelector('.sheet-body'); if (nb) nb.scrollTop = st;
+  if (key) { const n = el.querySelector(key); if (n) { n.focus({ preventScroll: true }); try { if (s0 != null) n.setSelectionRange(s0, s1); } catch {} } }
   if (sh.after) requestAnimationFrame(() => sh.after(sh.wrap));
 }
 function closeSheet() {
@@ -496,7 +514,7 @@ document.addEventListener('click', e => {
   if (!el || el.disabled) return;
   const f = A[el.dataset.a]; if (f) f(el.dataset, el, e);
 });
-document.addEventListener('change', e => { const el = e.target.closest('[data-c]'); if (el && C[el.dataset.c]) C[el.dataset.c](el.dataset, el); });
+document.addEventListener('change', e => { const el = e.target.closest('[data-c]'); if (el && C[el.dataset.c]) { inChange = true; try { C[el.dataset.c](el.dataset, el); } finally { inChange = false; } } });
 document.addEventListener('input', e => { const el = e.target.closest('[data-in]'); if (el && I[el.dataset.in]) I[el.dataset.in](el.dataset, el); });
 
 A.goTab = d => { if (tab === d.tab) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; } tab = d.tab; window.scrollTo(0, 0); render(true); haptic(); };
@@ -921,7 +939,12 @@ C.piField = (d, el) => {
   if (d.f === 'inc') { it.inc = v === '' ? defInc(it.exId) : Math.max(0, v); }
   else if (d.f === 'rest') it.rest = +el.value;
   else { v = Math.max(1, Math.round(+v || 1)); it[d.f] = v; if (it.min > it.max) { if (d.f === 'min') it.max = it.min; else it.min = it.max; } }
-  save(); refreshSheet();
+  save();
+  // Mise à jour sur place (pas de refreshSheet) : redessiner la feuille détruirait
+  // la case que l'on vient de toucher et iOS fermerait le clavier.
+  const box = el.closest('.pi-fields'); if (!box) return refreshSheet();
+  const put = (f, val) => { const x = box.querySelector(`[data-f="${f}"]`); if (x && x.tagName === 'INPUT') x.value = val; };
+  put('sets', it.sets); put('min', it.min); put('max', it.max); put('inc', nf(it.inc, 2));
 };
 const fixSs = a => { if (a.length) a.at(-1).ss = false; };
 A.piMove = d => { const a = P(d.id).days[+d.di].items, i = +d.ii, j = i + +d.dir; [a[i], a[j]] = [a[j], a[i]]; fixSs(a); save(); refreshSheet(); };
