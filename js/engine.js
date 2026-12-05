@@ -145,9 +145,9 @@ const STOP = new Set(['cuit', 'cuite', 'cuits', 'cuites', 'entier', 'moyenne', '
 
 export function parseMeal(text, foods, lang = 'fr') {
   const out = [];
-  const words = list => [...new Set(list.flatMap(n => normTxt(n).split(/[^a-z0-9]+/)))].filter(w => w.length >= 3 && /[a-z]/.test(w) && !STOP.has(w));
+  const words = (list, min = 3) => [...new Set(list.flatMap(n => normTxt(n).split(/[^a-z0-9]+/)))].filter(w => w.length >= min && /[a-z]/.test(w) && !STOP.has(w));
   // Mots du nom et mots-clés à part : un mot-clé trouvé (« patate », « pain ») désigne l'aliment entier
-  const names = foods.map(f => words([f.name.fr, f.name[lang] || ''])), alias = foods.map(f => words(f.k || []));
+  const names = foods.map(f => words([f.name.fr, f.name[lang] || ''])), alias = foods.map(f => words(f.k || [], 2)); // mots-clés : 2 lettres suffisent (« bn »)
   const kws = foods.map((f, i) => [...new Set([...names[i], ...alias[i]])]);
   // Un mot compte s'il commence un mot du texte (« pommes » contient « pomme », mais « steak » ne contient pas « tea »)
   const has = (s, w) => s.startsWith(w) || s.includes(' ' + w);
