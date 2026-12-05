@@ -3,6 +3,9 @@
 //   McDonald's : mcdonalds.fr ; Burger King : burgerking.fr ; KFC : kfc.fr ; Quick : « Déclaration nutritionnelle » du 6 oct. 2026.
 //   O'Tacos ne publie aucune valeur : tacos M = analyse en laboratoire de la CLCV (dossier du 25 mai 2023, 442 g).
 // Fibres : les enseignes ne les publient pas (sauf l'ancien tableau officiel McDonald's de 2014, repris quand le produit existe encore) ;
+//   McDeal (relevé le 5 déc. 2026) : sandwichs, P'tit Sundae nature, P'tit Milkshake vanille, McPops = fiches mcdonalds.fr ; P'tit Sundae caramel et
+//   P'tit Milkshake fraise = FatSecret (fiches McDonald's France) ; P'tit Sundae chocolat = estimé comme le caramel (les Sundae chocolat et caramel
+//   ont presque les mêmes valeurs) ; boissons 25 cl = 40 cl × 0,625.
 //   les autres fibres sont des estimations d'après des produits comparables (signalé dans l'appli).
 // Nuggets McDonald's 6 et 9 : calculés à partir de la boîte de 4 (même produit). Boissons 50 cl McDonald's : 40 cl × 1,25 (même boisson).
 // Format d'un produit : [base, nom, taille, kcal, protéines, glucides, lipides, fibres]
@@ -13,10 +16,14 @@ const DRINKV = (n, cl) => `${n} ${cl} cl`;
 const FRIES = s => ({ S: N('Frites (petite portion)', 'Small fries', 'Patatine (piccola)'), M: N('Frites (moyenne portion)', 'Medium fries', 'Patatine (media)'), L: N('Frites (grande portion)', 'Large fries', 'Patatine (grande)') })[s];
 
 const MCDO = {
-  id: 'mcdo', name: 'McDonald’s', icon: 'burger', k: ['mcdo', 'macdo', 'mcdonalds'],
+  id: 'mcdo', name: 'McDonald’s', icon: 'burger', k: ['mcdo', 'macdo', 'mcdonalds', 'mcdeal'],
+  // McDeal (depuis le 5 mai 2026, mcdonalds.fr/nos-produits/menus/mcdeal) : sandwich McDeal (taille 'D', vendu seulement dans ce menu)
+  //   + petite frite + petite boisson 25 cl + 1 produit au choix (taille 'd' : P'tit Sundae, espresso, café allongé, donut sucré, P'tit Milkshake, McPops).
+  menuOnly: ['D'],
   menus: [
-    { name: N('Best Of', 'Best Of', 'Best Of'), side: ['M', ''], drink: ['M'] },
-    { name: N('Maxi Best Of', 'Maxi Best Of', 'Maxi Best Of'), side: ['L', ''], drink: ['L'] },
+    { name: N('Best Of', 'Best Of', 'Best Of'), main: [''], side: ['M', ''], drink: ['M'] },
+    { name: N('Maxi Best Of', 'Maxi Best Of', 'Maxi Best Of'), main: [''], side: ['L', ''], drink: ['L'] },
+    { name: N('McDeal', 'McDeal', 'McDeal'), main: ['D'], side: ['S'], drink: ['S'], dessert: ['d'], need: ['main', 'side', 'drink', 'dessert'] },
   ],
   main: [
     ['bigmac', 'Big Mac', '', 530, 27, 42, 27, 3], ['bt1', 'Big Tasty (1 steak)', '', 706, 37, 46, 41, 3], ['bt2', 'Big Tasty (2 steaks)', '', 961, 58, 46, 60, 3],
@@ -27,6 +34,7 @@ const MCDO = {
     ['dcb', 'Double Cheeseburger', '', 442, 27, 31, 23, 2], ['dcbb', 'Double Cheese Bacon', '', 456, 28, 31, 24, 2], ['cb', 'Cheeseburger', '', 300, 16, 30, 13, 2],
     ['hb', 'Hamburger', '', 253, 13, 29, 8.9, 2], ['n6', 'Chicken McNuggets ×6', '', 261, 15, 19.5, 13.5, 1.5], ['n9', 'Chicken McNuggets ×9', '', 391.5, 22.5, 29.3, 20.3, 2],
     ['n20', 'Chicken McNuggets ×20', '', 872, 51, 65, 45, 5], ['vn', 'Veggie McPlant Nuggets', '', 189, 8.8, 14, 10, 2], ['caes', 'Salade Caesar Poulet', '', 402, 25, 27, 21, 3],
+    ['dealb', 'McDeal Bœuf', 'D', 435, 25, 31, 23, 2.1], ['dealp', 'McDeal Poulet', 'D', 445, 19, 50, 18, 3.5], ['dealf', 'McDeal Poisson', 'D', 333, 15, 40, 12, 2.6],
     ['croq', 'Croque McDo', '', 255, 13, 28, 9.7, 2], ['mcfish', 'McFish', '', 284, 14, 38, 7.9, 2], ['ptw', 'P’tit Wrap Ranch', '', 319, 11, 32, 16, 2],
   ],
   side: [
@@ -35,6 +43,10 @@ const MCDO = {
     ['sal', N('P’tite Salade', 'Side salad', 'Insalatina'), '', 7, 0.7, 0.7, 0, 0.6], ['n4', 'Chicken McNuggets ×4', '', 174, 10, 13, 9, 1],
   ],
   drink: [
+    ['coca', DRINKV('Coca-Cola', 25), 'S', 101.3, 0, 25.6, 0, 0], ['zero', DRINKV('Coca-Cola Sans-Sucres', 25), 'S', 1.3, 0, 0, 0, 0],
+    ['fanta', DRINKV('Fanta Orange Sans-Sucres', 25), 'S', 5, 0, 0.8, 0, 0], ['sprite', DRINKV('Sprite Sans-Sucres', 25), 'S', 2.5, 0, 0, 0, 0],
+    ['oasis', DRINKV('Oasis Tropical Sans-Sucres', 25), 'S', 11.9, 0, 3, 0, 0], ['tea', DRINKV('Lipton Ice Tea pêche Sans-Sucres', 25), 'S', 2.5, 0, 0, 0, 0],
+    ['eau', N('Eau', 'Water', 'Acqua'), 'S', 0, 0, 0, 0, 0],
     ['coca', DRINKV('Coca-Cola', 40), 'M', 162, 0, 41, 0, 0], ['coca', DRINKV('Coca-Cola', 50), 'L', 202.5, 0, 51.3, 0, 0],
     ['zero', DRINKV('Coca-Cola Sans-Sucres', 40), 'M', 2, 0, 0, 0, 0], ['zero', DRINKV('Coca-Cola Sans-Sucres', 50), 'L', 2.5, 0, 0, 0, 0],
     ['fanta', DRINKV('Fanta Orange Sans-Sucres', 40), 'M', 8, 0, 1.2, 0, 0], ['fanta', DRINKV('Fanta Orange Sans-Sucres', 50), 'L', 10, 0, 1.5, 0, 0],
@@ -50,8 +62,11 @@ const MCDO = {
     ['cae', 'Sauce Caesar', '', 29, 1, 4, 1, 0],
   ],
   dessert: [
-    ['ps', 'P’tit Sundae', '', 96, 2.5, 16, 2.5, 0], ['ap', 'Apple Pie', '', 242, 2.8, 29, 12, 1.5], ['ck', 'Cookie Fourré Choconuts', '', 380, 5, 50, 18, 2],
-    ['dn', 'Donut Sucré', '', 286, 4, 29, 17, 1], ['dcn', 'Donut Cacao-Noisette', '', 330, 5, 28, 22, 2], ['mf', 'Muffin aux Myrtilles', '', 480, 6.1, 63, 22, 1.5],
+    ['ps', 'P’tit Sundae', 'd', 96, 2.5, 16, 2.5, 0], ['psc', 'P’tit Sundae nappage caramel', 'd', 163, 2.8, 30, 3.5, 0],
+    ['psh', 'P’tit Sundae nappage chocolat', 'd', 163, 2.8, 30, 3.5, 0.3], ['pmv', 'P’tit Milkshake vanille (22,5 cl)', 'd', 257, 5.5, 46, 5.7, 0],
+    ['pmf', 'P’tit Milkshake fraise (22,5 cl)', 'd', 254, 5.6, 45, 5.7, 0], ['pop', 'McPops (×1)', 'd', 121, 1.8, 12, 7, 0.5],
+    ['esp', 'Espresso', 'd', 1, 0.1, 0, 0, 0], ['cal', N('Café allongé', 'Long coffee', 'Caffè lungo'), 'd', 2, 0.2, 0, 0, 0], ['ap', 'Apple Pie', '', 242, 2.8, 29, 12, 1.5], ['ck', 'Cookie Fourré Choconuts', '', 380, 5, 50, 18, 2],
+    ['dn', 'Donut Sucré', 'd', 286, 4, 29, 17, 1], ['dcn', 'Donut Cacao-Noisette', '', 330, 5, 28, 22, 2], ['mf', 'Muffin aux Myrtilles', '', 480, 6.1, 63, 22, 1.5],
     ['chc', 'Cheesecake nappage chocolat', '', 498, 8.6, 52, 28, 1.5], ['pom', 'P’tite Pomme', '', 42, 0.2, 9, 0.2, 2],
   ],
 };
@@ -80,6 +95,10 @@ const BK = {
     ['sal', N('Petite salade', 'Side salad', 'Insalatina'), '', 51, 4, 1.5, 3, 1], ['car', 'King Carotte', '', 22, 0, 3.8, 0.3, 1.5],
   ],
   drink: [
+    ['coca', DRINKV('Coca-Cola', 25), 'S', 101.3, 0, 25.6, 0, 0], ['zero', DRINKV('Coca-Cola Sans-Sucres', 25), 'S', 1.3, 0, 0, 0, 0],
+    ['fanta', DRINKV('Fanta Orange Sans-Sucres', 25), 'S', 5, 0, 0.8, 0, 0], ['sprite', DRINKV('Sprite Sans-Sucres', 25), 'S', 2.5, 0, 0, 0, 0],
+    ['oasis', DRINKV('Oasis Tropical Sans-Sucres', 25), 'S', 11.9, 0, 3, 0, 0], ['tea', DRINKV('Lipton Ice Tea pêche Sans-Sucres', 25), 'S', 2.5, 0, 0, 0, 0],
+    ['eau', N('Eau', 'Water', 'Acqua'), 'S', 0, 0, 0, 0, 0],
     ['coca', DRINKV('Coca-Cola', 40), 'M', 168, 0, 42, 0, 0], ['coca', DRINKV('Coca-Cola', 50), 'L', 210, 0, 53, 0, 0],
     ['zero', DRINKV('Coca-Cola Zéro Sucres', 40), 'M', 1, 0, 0, 0, 0], ['zero', DRINKV('Coca-Cola Zéro Sucres', 50), 'L', 2, 0, 0, 0, 0],
     ['fanta', DRINKV('Fanta sans sucres', 40), 'M', 8, 0, 1.3, 0, 0], ['fanta', DRINKV('Fanta sans sucres', 50), 'L', 10, 0, 1.6, 0, 0],
@@ -122,6 +141,10 @@ const KFC = {
   ],
   // KFC ne publie pas ses boissons : valeurs des étiquettes Coca-Cola France (même boisson que chez Burger King, 42 kcal/100 ml)
   drink: [
+    ['coca', DRINKV('Coca-Cola', 25), 'S', 101.3, 0, 25.6, 0, 0], ['zero', DRINKV('Coca-Cola Sans-Sucres', 25), 'S', 1.3, 0, 0, 0, 0],
+    ['fanta', DRINKV('Fanta Orange Sans-Sucres', 25), 'S', 5, 0, 0.8, 0, 0], ['sprite', DRINKV('Sprite Sans-Sucres', 25), 'S', 2.5, 0, 0, 0, 0],
+    ['oasis', DRINKV('Oasis Tropical Sans-Sucres', 25), 'S', 11.9, 0, 3, 0, 0], ['tea', DRINKV('Lipton Ice Tea pêche Sans-Sucres', 25), 'S', 2.5, 0, 0, 0, 0],
+    ['eau', N('Eau', 'Water', 'Acqua'), 'S', 0, 0, 0, 0, 0],
     ['coca', DRINKV('Coca-Cola', 40), 'M', 168, 0, 42, 0, 0], ['coca', DRINKV('Coca-Cola', 50), 'L', 210, 0, 53, 0, 0],
     ['zero', DRINKV('Coca-Cola Zéro Sucres', 40), 'M', 1, 0, 0, 0, 0], ['zero', DRINKV('Coca-Cola Zéro Sucres', 50), 'L', 2, 0, 0, 0, 0],
     ['eau', N('Eau', 'Water', 'Acqua'), 'M', 0, 0, 0, 0, 0], ['eau', N('Eau', 'Water', 'Acqua'), 'L', 0, 0, 0, 0, 0],

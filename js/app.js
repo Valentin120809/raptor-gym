@@ -1563,9 +1563,10 @@ const ffName = x => typeof x[1] === 'string' ? x[1] : L(x[1]);
 const ffList = (ch, slot) => ch[slot === 'sauce2' ? 'sauce' : slot] || [];
 let ff = null; // { c : enseigne, m : formule (-1 = à la carte), s : { emplacement: indice }, pick : emplacement en cours de choix }
 const ffCur = () => ff.m >= 0 ? CHAINS[ff.c].menus[ff.m] : null;
-const ffOk = (slot, x) => { const m = ffCur(); return !m || !(slot in m) || m[slot].includes(x[2]); };
+// Taille d'un produit : sert au filtre des formules ; chain.menuOnly = tailles vendues seulement en menu (ex. sandwichs McDeal)
+const ffOk = (slot, x) => { const m = ffCur(); if (!m) return !(CHAINS[ff.c].menuOnly || []).includes(x[2]); return !(slot in m) || m[slot].includes(x[2]); };
 const ffOpts = slot => ffList(CHAINS[ff.c], slot).map((x, i) => ({ x, i })).filter(o => ffOk(slot, o.x));
-const ffNeeded = slot => !!ffCur() && ['main', 'side', 'drink'].includes(slot) && ffOpts(slot).length > 0;
+const ffNeeded = slot => !!ffCur() && (ffCur().need || ['main', 'side', 'drink']).includes(slot) && ffOpts(slot).length > 0;
 const ffChosen = () => FF_SLOTS.filter(s => ff.s[s] != null).map(s => ffList(CHAINS[ff.c], s)[ff.s[s]]);
 const ffTotal = () => ffChosen().reduce((a, x) => ({ kcal: a.kcal + x[3], p: a.p + x[4], c: a.c + x[5], f: a.f + x[6], fib: a.fib + x[7] }), { kcal: 0, p: 0, c: 0, f: 0, fib: 0 });
 const ffSub = x => `${nf(x[3], 0)} kcal · ${macroTxt({ p: x[4], c: x[5], f: x[6] })}`;
@@ -1596,8 +1597,8 @@ function ffRender() {
 }
 A.ffFmt = d => {
   ff.m = +d.k;
-  // Passage Menu ↔ Maxi : on garde le même produit dans la bonne taille (frites moyennes → grandes)
-  for (const slot of ['side', 'drink']) {
+  // Changement de formule : on garde le même produit dans la bonne taille (frites moyennes → grandes), sinon on le retire
+  for (const slot of FF_SLOTS) {
     const i = ff.s[slot]; if (i == null) continue;
     const x = ffList(CHAINS[ff.c], slot)[i]; if (ffOk(slot, x)) continue;
     const alt = ffOpts(slot).find(o => o.x[0] === x[0]);
@@ -2076,7 +2077,7 @@ A.settings = () => openSheet(() => {
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.14' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.14.1' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 // Changer l'icône de l'écran d'accueil : iOS la fige à l'ajout, donc on guide pas à pas (sans perdre les données)
