@@ -181,6 +181,8 @@ html:not(.dark) .pr { color: #C9A000; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { flex: none; padding: 7px 14px; border-radius: 999px; background: var(--card); font-size: 0.882rem; white-space: nowrap; transition: background .2s, color .2s; }
 .chip.on { background: var(--accent); color: #fff; }
+.ff-chip { display: inline-flex; align-items: center; gap: 6px; padding-left: 11px; }
+.ff-chip svg { width: 19px; height: 19px; color: var(--accent); }
 .sheet .chip { background: var(--fill); }
 .sheet .chip.on { background: var(--accent); }
 .search { display: flex; align-items: center; gap: 6px; background: var(--fill); border-radius: 12px; padding: 0 10px; height: 38px; color: var(--label2); }
