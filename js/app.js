@@ -1,5 +1,5 @@
 import { EXERCISES, MUSCLES, EQUIPMENT, FOODS, MUSCLE_INFO, FOOD_CATS, FOCUS } from './data.js';
-import { SLOTS, SPLITS, slotLists, defRange, slotRest, quizPlan, weeklySlotSets } from './splits.js';
+import { SLOTS, SPLITS, slotLists, defRange, slotRest, autoRest, quizPlan, weeklySlotSets } from './splits.js';
 import { T } from './i18n.js';
 import * as E from './engine.js';
 import { BODY } from './anatomy.js';
@@ -18,7 +18,7 @@ const RESTS = [30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300];
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 const defaults = () => ({
   v: 1,
-  settings: { theme: 'auto', accent: '#0A84FF', iconColor: 'match', lang: 'fr', rest: 90, sound: true, timerVib: true, vibrate: true, awake: true, warmup: true },
+  settings: { theme: 'auto', accent: '#0A84FF', iconColor: 'match', lang: 'fr', rest: 'auto', restFixed: 90, sound: true, timerVib: true, vibrate: true, awake: true, warmup: true },
   programs: [], workouts: [], active: null, custom: [], body: [],
   nutri: { profile: null, targets: null, log: {} }, timer: null,
   goals: {}, lastBackup: 0, backupSnooze: 0, recapSeen: 0,
@@ -412,6 +412,11 @@ function row({ title, sub = '', right = '', a = '', data = {}, chev = false, cls
 const titleBar = (title, extra = '') => `<header class="lt"><h1>${esc(title)}</h1><div class="lt-btns">${extra}<button class="icon-btn glass" data-a="settings" aria-label="${t('settings')}">${ic.gear}</button></div></header>`;
 const sec = s => `<h2 class="sec">${esc(s)}</h2>`;
 const restOptions = v => RESTS.map(r => `<option value="${r}"${+v === r ? ' selected' : ''}>${mmss(r)}</option>`).join('');
+// v1.16 : repos « auto » = adapté à l'exercice ; un nombre = choix manuel ; null = suit le réglage
+const autoRestOf = o => autoRest(o.exId ? exById(o.exId) : null, o.min, o.slot);
+const restOf = o => o.rest ?? (S.settings.rest === 'auto' ? autoRestOf(o) : S.settings.rest);
+const restAutoLabel = o => S.settings.rest === 'auto' ? t('restAuto', mmss(autoRestOf(o))) : mmss(S.settings.rest) + ' · ' + t('default');
+const restSelect = o => `<option value=""${o.rest == null ? ' selected' : ''}>${restAutoLabel(o)}</option>` + restOptions(o.rest);
 function rpeOptions(v) {
   let h = `<option value=""${v === '' || v == null ? ' selected' : ''}>–</option>`;
   for (let x = 1; x <= 10; x += 0.5) h += `<option value="${x}"${+v === x && v !== '' ? ' selected' : ''}>${nf(x)}</option>`;
@@ -611,7 +616,7 @@ function startPick(pid, did) {
     return h + '</div>';
   }, { onClose: render });
 }
-A.stPick = d => { const it = P(d.p).days.find(x => x.id === d.d).items[+d.ii]; openSlotPicker(it.slot, it.exId, id => { setSlotEx(it, id); save(); refreshSheet(); }); };
+A.stPick = d => { const it = P(d.p).days.find(x => x.id === d.d).items[+d.ii]; openSlotPicker(it.slot, it.exId, id => { setSlotEx(it, id); save(); refreshSheet(); }, P(d.p).eq); };
 A.stGo = d => { const p = P(d.p), day = p?.days.find(x => x.id === d.d); closeSheet(); if (day && day.items.some(x => x.exId)) beginDay(p, day); };
 const elapsed = () => { const s = Math.floor((Date.now() - S.active.start) / 1000), h = Math.floor(s / 3600); return (h ? h + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') : Math.floor(s / 60)) + ':' + String(s % 60).padStart(2, '0'); };
 
@@ -654,7 +659,7 @@ function exCard(ex, i, w) {
   const sess = E.sessionsFor(S.workouts, ex.exId);
   const sug = ex.prog && !ex.sugDone && !exById(ex.exId).timed ? E.suggest(sess, sugOpts(ex)) : null;
   const linkedPrev = i > 0 && w.exercises[i - 1].ss;
-  const rest = ex.rest ?? S.settings.rest;
+  const rest = restOf(ex);
   let h = `<section class="card ex-card${ex.ss || linkedPrev ? ' ss' : ''}">`;
   if (ex.ss || linkedPrev) h += `<div class="ss-tag">${t('superset')}</div>`;
   h += `<div class="ex-head"><button class="ex-name" data-a="exDetail" data-id="${ex.exId}">${esc(exName(ex.exId))}</button><button class="icon-btn sm" data-a="exMenu" data-i="${i}" aria-label="${t('more')}">${ic.more}</button></div>`;
@@ -724,7 +729,7 @@ A.toggleSet = d => {
     if (s.r === '' || !(s.r > 0)) { toast(t('enterReps')); return; }
     if (s.w === '') s.w = 0;
     s.done = true; haptic();
-    if (!ex.ss) startTimer(s.type === 'w' ? Math.min(60, ex.rest ?? S.settings.rest) : (ex.rest ?? S.settings.rest));
+    if (!ex.ss) startTimer(s.type === 'w' ? Math.min(60, restOf(ex)) : restOf(ex), ex.exId);
     save(); renderCard(i, String(j)); return;
   } else s.done = false;
   save(); renderCard(i);
@@ -759,8 +764,8 @@ A.addSet = d => {
 A.delSet = d => { const ex = AX(d); ex.sets.forEach((_, j) => syncRow(+d.i, j)); ex.sets.pop(); save(); renderCard(+d.i); };
 A.restPick = async d => {
   const ex = AX(d);
-  const v = await menu(t('restFor', exName(ex.exId)), RESTS.map(r => ({ label: mmss(r) + (r === S.settings.rest ? ' · ' + t('default') : ''), value: r })));
-  if (v) { ex.rest = v; save(); renderCard(+d.i); }
+  const v = await menu(t('restFor', exName(ex.exId)), [{ label: restAutoLabel(ex), value: 'auto' }, ...RESTS.map(r => ({ label: mmss(r), value: r }))]);
+  if (v) { ex.rest = v === 'auto' ? null : v; save(); renderCard(+d.i); }
 };
 A.applySug = d => {
   const ex = AX(d);
@@ -802,7 +807,7 @@ A.addExToWorkout = () => openPicker(id => { S.active.exercises.push(mkEx(id, nul
 
 A.cancelWorkout = async () => {
   const v = await ask(t('cancelTitle'), t('cancelMsg'), [{ label: t('continue'), value: 0, style: 'cancel' }, { label: t('discard'), value: 1, style: 'destructive' }]);
-  if (v) { S.active = null; S.timer = null; save(); render(); }
+  if (v) { S.active = null; S.timer = null; liveStop(); save(); render(); }
 };
 A.finishWorkout = async () => {
   const w = S.active;
@@ -810,7 +815,7 @@ A.finishWorkout = async () => {
   const done = w.exercises.map(e => ({ ...e, sets: e.sets.filter(s => s.done) })).filter(e => e.sets.length);
   if (!done.length) {
     const v = await ask(t('noSetsTitle'), t('noSetsMsg'), [{ label: t('continue'), value: 0, style: 'cancel' }, { label: t('discard'), value: 1, style: 'destructive' }]);
-    if (v) { S.active = null; S.timer = null; save(); render(); }
+    if (v) { S.active = null; S.timer = null; liveStop(); save(); render(); }
     return;
   }
   if (w.exercises.some(e => e.sets.some(s => !s.done))) {
@@ -831,7 +836,7 @@ A.finishWorkout = async () => {
     id: w.id, start: w.start, end: Date.now(), name: w.name, programId: w.programId, dayId: w.dayId, notes: w.notes,
     exercises: done.map(e => ({ exId: e.exId, notes: e.notes, ...(e.ss ? { ss: true } : {}), sets: e.sets.map(s => ({ w: +s.w || 0, r: +s.r || 0, rpe: s.rpe === '' ? '' : +s.rpe, type: s.type, done: true, ...(s.note ? { note: s.note } : {}) })) })),
   };
-  S.workouts.push(rec); S.active = null; S.timer = null; save(); render(); haptic();
+  S.workouts.push(rec); S.active = null; S.timer = null; liveStop(); save(); render(); haptic();
   const nSets = rec.exercises.reduce((a, e) => a + e.sets.length, 0);
   openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="done-hero"><div class="done-ic">${ic.check}</div><h2>${t('wellDone')}</h2><p>${esc(rec.name)}</p></div>
     <div class="stats">${stat(dur(rec.end - rec.start), t('duration'))}${stat(nf(E.volume(rec), 0) + ' kg', t('volume'))}${stat(nSets, t('sets'))}</div>
@@ -841,7 +846,75 @@ A.finishWorkout = async () => {
 const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${esc(l)}</span></div>`;
 
 // ================= Minuteur de repos =================
-function startTimer(sec) { S.timer = { end: Date.now() + sec * 1000, total: sec }; save(); renderTimer(); }
+// ---- Bêta (v1.16) : repos en direct dans l'île dynamique / sur l'écran verrouillé, notification de fin ----
+// Principe : un son presque muet joué en boucle fait apparaître l'appli dans « En cours de lecture » d'iOS
+// (île dynamique, écran verrouillé) et l'empêche de s'endormir ; Media Session y affiche le décompte.
+const ISLANDS = [[393, 852], [430, 932], [402, 874], [440, 956], [420, 912]];
+const hasIsland = () => { const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height); return ISLANDS.some(([w, h]) => w === a && h === b); };
+const canNotif = () => 'Notification' in window && 'serviceWorker' in navigator;
+const liveOn = () => !!(S.settings.beta && S.settings.liveRest);
+function wavUrl(hz, amp, secs, fade) {
+  const sr = 22050, n = Math.round(sr * secs), b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+  const w = (o, x) => { for (let i = 0; i < x.length; i++) v.setUint8(o + i, x.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) {
+    const x = i / sr, env = fade ? Math.max(0, 1 - (x % 0.25) / 0.18) * (x % 0.25 < 0.18 ? 1 : 0) : 1;
+    v.setInt16(44 + i * 2, Math.round(Math.sin(2 * Math.PI * hz * x) * amp * env * 32767), true);
+  }
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+let live = null, liveEnding = false, liveGen = 0, liveSec = -1, quietUrl = null, bipUrl = null;
+function liveMeta(left) {
+  const ms = navigator.mediaSession; if (!ms || !live) return;
+  const sec = Math.max(0, Math.ceil(left));
+  if (sec === liveSec) return; liveSec = sec;
+  try {
+    ms.metadata = new MediaMetadata({ title: t('liveTitle', mmss(sec)), artist: 'Raptor Gym', album: live.ex ? exName(live.ex) : '', artwork: [{ src: appIcon(), sizes: '180x180', type: 'image/png' }] });
+    if (ms.setPositionState && S.timer) ms.setPositionState({ duration: Math.max(1, S.timer.total), playbackRate: 1, position: Math.min(S.timer.total, Math.max(0, S.timer.total - left)) });
+  } catch (e) { /* rien */ }
+}
+function liveStart(exId) {
+  if (!liveOn() || !S.timer) return;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = S.settings.liveMix !== false ? 'ambient' : 'playback';
+    if (!quietUrl) { quietUrl = wavUrl(40, 0.0008, 1, false); bipUrl = wavUrl(880, 0.35, 0.75, true); }
+    if (!live) live = { a: new Audio() };
+    liveEnding = false; liveGen++; live.ex = exId; liveSec = -1;
+    const a = live.a; a.loop = true;
+    if (a.src !== quietUrl) a.src = quietUrl;
+    a.play().catch(() => {});
+    const ms = navigator.mediaSession;
+    if (ms) {
+      ms.playbackState = 'playing';
+      ['pause', 'stop'].forEach(k => { try { ms.setActionHandler(k, () => A.timerStop()); } catch (e) { /* rien */ } });
+    }
+    liveMeta((S.timer.end - Date.now()) / 1000);
+  } catch (e) { /* rien */ }
+}
+function liveStop() {
+  if (!live || liveEnding) return;
+  try { live.a.pause(); } catch (e) { /* rien */ }
+  const ms = navigator.mediaSession;
+  if (ms) { try { ms.metadata = null; ms.playbackState = 'none'; } catch (e) { /* rien */ } }
+  liveSec = -1;
+}
+// Fin réelle du repos : bip par l'élément audio déjà débloqué (marche iPhone verrouillé), puis arrêt
+function liveEnd() {
+  if (!live || live.a.paused) return false;
+  liveEnding = true;
+  let ok = false;
+  if (S.settings.sound) { try { live.a.loop = false; live.a.src = bipUrl; live.a.play().catch(() => beep()); ok = true; } catch (e) { ok = false; } }
+  const g = ++liveGen;
+  setTimeout(() => { if (g !== liveGen) return; liveEnding = false; liveStop(); }, 1200);
+  return ok;
+}
+function restNotify(late, exId) {
+  if (!S.settings.beta || !S.settings.restNotif || !canNotif() || Notification.permission !== 'granted' || late > 15000) return;
+  if (document.visibilityState === 'visible') return; // appli ouverte : le bip et le message suffisent
+  navigator.serviceWorker.ready.then(r => r.showNotification(t('restDone'), { body: exId ? exName(exId) : '', tag: 'rest', renotify: true, icon: appIcon(), badge: appIcon() })).catch(() => {});
+}
+function startTimer(sec, exId) { S.timer = { end: Date.now() + sec * 1000, total: sec, ex: exId || null }; save(); renderTimer(); liveStart(exId); }
 function renderTimer() {
   const el = $('timer');
   if (!S.timer) { el.hidden = true; el.innerHTML = ''; document.body.classList.remove('has-timer'); return; }
@@ -856,13 +929,17 @@ function updateTimer() {
   if (v) v.textContent = mmss(left);
   if (f) f.style.width = Math.max(0, Math.min(100, 100 * left / S.timer.total)) + '%';
 }
-A.timerAdd = d => { if (!S.timer) return; S.timer.end += +d.s * 1000; S.timer.total = Math.max(S.timer.total, (S.timer.end - Date.now()) / 1000); if (S.timer.end <= Date.now()) S.timer = null; save(); renderTimer(); };
-A.timerStop = () => { S.timer = null; save(); renderTimer(); };
+A.timerAdd = d => { if (!S.timer) return; S.timer.end += +d.s * 1000; S.timer.total = Math.max(S.timer.total, (S.timer.end - Date.now()) / 1000); if (S.timer.end <= Date.now()) { S.timer = null; liveStop(); } else liveSec = -1; save(); renderTimer(); };
+A.timerStop = () => { S.timer = null; liveStop(); save(); renderTimer(); };
 function tick() {
   if (S.active) { const e = $('elapsed'); if (e) e.textContent = elapsed(); }
   if (S.timer) {
-    if (Date.now() >= S.timer.end) { S.timer = null; save(); renderTimer(); beep(); timerBuzz(); toast(t('restDone')); }
-    else updateTimer();
+    if (Date.now() >= S.timer.end) {
+      const late = Date.now() - S.timer.end, ex = S.timer.ex;
+      S.timer = null; save(); renderTimer();
+      if (!liveEnd()) beep();
+      timerBuzz(); toast(t('restDone')); restNotify(late, ex);
+    } else { updateTimer(); if (live && !live.a.paused) liveMeta((S.timer.end - Date.now()) / 1000); }
   }
 }
 setInterval(tick, 500);
@@ -904,7 +981,7 @@ function filterEx(q, m, eq) {
 // ================= Programmes (rangés dans l'onglet Séance depuis la v1.15) =================
 const slotInc = sl => ['quads', 'ischios', 'fessiers', 'mollets'].includes(SLOTS[sl]?.m) ? 5 : 2.5;
 // Jour de split → jour de programme : un créneau par muscle, exercice à choisir
-const slotItems = items => items.map(x => ({ slot: x.slot, exId: null, sets: x.sets, min: x.min, max: x.max, inc: slotInc(x.slot), rest: slotRest(x.slot, x.min), ss: false }));
+const slotItems = items => items.map(x => ({ slot: x.slot, exId: null, sets: x.sets, min: x.min, max: x.max, inc: slotInc(x.slot), rest: null, ss: false }));
 const closeAll = () => { while (sheets.length) closeSheet(); };
 function addProgram(p) {
   S.programs.push(p); save(); closeAll(); tab = 'workout'; render(); haptic(); toast(t('programAdded'));
@@ -933,6 +1010,9 @@ const QZ = [
   { k: 'days', q: 'qzDays', o: [2, 3, 4, 5, 6].map(n => [n, () => t('nDays', n)]) },
   { k: 'lvl', q: 'qzLvl', o: [['b', 'qzLvlB'], ['i', 'qzLvlI'], ['a', 'qzLvlA']] },
   { k: 'dur', q: 'qzDur', o: [[45, 'qzDur45'], [60, 'qzDur60'], [90, 'qzDur90']] },
+  // v1.16 : objectif et matériel (3e élément = sous-titre de la ligne)
+  { k: 'goal', q: 'qzGoal', o: [['m', 'qzGoalM', 'qzGoalMSub'], ['f', 'qzGoalF', 'qzGoalFSub'], ['t', 'qzGoalT', 'qzGoalTSub']] },
+  { k: 'equip', q: 'qzEquip', o: [['gym', 'qzEqGym', 'qzEqGymSub'], ['home', 'qzEqHome', 'qzEqHomeSub'], ['body', 'qzEqBody', 'qzEqBodySub']] },
   { k: 'prio', q: 'qzPrio', multi: 3, o: [['pecs', 'qzPrioPecs'], ['dos', 'qzPrioDos'], ['epaules', 'qzPrioEp'], ['biceps', 'qzPrioBi'], ['triceps', 'qzPrioTri'], ['quads', 'qzPrioQuads'], ['ischios', 'qzPrioIschios'], ['fessiers', 'qzPrioFess'], ['mollets', 'qzPrioMollets'], ['abdos', 'qzPrioAbdos']] },
 ];
 let qz = { step: 0, a: {} };
@@ -947,7 +1027,7 @@ function quizView() {
     h += `<p class="qz-step">${t('qzStep', qz.step + 1, QZ.length)}</p><h2 class="qz-q">${t(q.q)}</h2>`;
     const on = o => q.multi ? qz.a[q.k].includes(o[0]) : qz.a[q.k] === o[0];
     if (q.multi) h += `<p class="qz-sub">${t('qzPrioSub', q.multi)}</p>`;
-    h += `<div class="group">${q.o.map(o => row({ title: esc(qzLabel(o)), right: q.multi ? `<span class="qz-box${on(o) ? ' on' : ''}">${on(o) ? ic.check : ''}</span>` : on(o) ? `<span class="acc">${ic.check}</span>` : '', a: 'qzPick', data: { v: o[0] }, cls: on(o) ? 'qz-on' : '' })).join('')}</div>`;
+    h += `<div class="group">${q.o.map(o => row({ title: esc(qzLabel(o)), sub: o[2] ? esc(t(o[2])) : '', right: q.multi ? `<span class="qz-box${on(o) ? ' on' : ''}">${on(o) ? ic.check : ''}</span>` : on(o) ? `<span class="acc">${ic.check}</span>` : '', a: 'qzPick', data: { v: o[0] }, cls: on(o) ? 'qz-on' : '' })).join('')}</div>`;
     if (q.multi) h += `<p class="foot">${t('qzPrioFoot')}</p><div class="pad top"><button class="btn-primary" data-a="qzNext">${t(qz.a[q.k].length ? 'qzSee' : 'qzSeeNone')}</button></div>`;
     return h + '</div>';
   }
@@ -956,7 +1036,10 @@ function quizView() {
   const notes = [];
   if (qz.a.lvl === 'b' && qz.a.days >= 5) notes.push(t('qzBeginnerNote'));
   if (qz.a.dur <= 45) notes.push(t('qzShortNote')); else if (qz.a.dur >= 90) notes.push(t('qzLongNote'));
-  if (qz.a.prio.length) notes.push(t('qzPrioNote', qz.a.prio.map(k => qzLabel(QZ[3].o.find(o => o[0] === k)).toLowerCase()).join(', ')));
+  if (qz.a.goal === 'f') notes.push(t(qz.a.lvl === 'b' ? 'qzForceBeg' : 'qzForceNote'));
+  else if (qz.a.goal === 't') notes.push(t('qzToneNote'));
+  if (qz.a.equip && qz.a.equip !== 'gym') notes.push(t('qzEqNote'));
+  if (qz.a.prio.length) notes.push(t('qzPrioNote', qz.a.prio.map(k => qzLabel(QZ.find(x => x.k === 'prio').o.find(o => o[0] === k)).toLowerCase()).join(', ')));
   if (notes.length) h += `<p class="foot">${notes.map(esc).join(' ')}</p>`;
   h += daysPreview(plan.days);
   h += `<p class="foot">${t('slotsFoot')}</p><div class="pad top"><button class="btn-primary" data-a="qzCreate">${ic.plus}<span>${t('qzCreate')}</span></button></div>`;
@@ -981,6 +1064,7 @@ A.qzRestart = () => { qz = { ...qz, step: 0, a: { prio: [] } }; refreshSheet(); 
 A.qzCreate = () => {
   const plan = quizPlan(qz.a);
   const p = { id: uid(), name: qzName(plan), days: plan.days.map(day => ({ id: uid(), name: L(day.name), items: slotItems(day.items) })) };
+  if (qz.a.equip === 'home' || qz.a.equip === 'body') p.eq = qz.a.equip; // exercices conseillés selon le matériel
   // Depuis l'accueil : on revient à la page de bienvenue (les exercices se choisissent plus tard)
   if (qz.onb) { S.programs.push(p); save(); closeSheet(); render(); haptic(); toast(t('programAdded')); return; }
   addProgram(p);
@@ -1013,7 +1097,7 @@ function editor(id) {
             <label><span>${t('sets')}</span><input class="mono" inputmode="numeric" value="${it.sets}" data-c="piField" data-f="sets" ${dd}></label>
             <label><span>${t(exById(it.exId).timed ? 'secs' : 'reps')}</span><span class="range"><input class="mono" inputmode="numeric" value="${it.min}" data-c="piField" data-f="min" ${dd}>–<input class="mono" inputmode="numeric" value="${it.max}" data-c="piField" data-f="max" ${dd}></span></label>
             <label><span>${t('increment')}</span><input class="mono" inputmode="decimal" value="${nf(it.inc, 2)}" data-c="piField" data-f="inc" ${dd}></label>
-            <label><span>${t('rest')}</span><select class="mono" data-c="piField" data-f="rest" ${dd}>${restOptions(it.rest)}</select></label>
+            <label><span>${t('rest')}</span><select class="mono" data-c="piField" data-f="rest" ${dd}>${restSelect(it)}</select></label>
           </div></div>`;
       });
       h += `<button class="row add" data-a="piAdd" data-id="${id}" data-di="${di}">${ic.plus}<span>${t('addExercise')}</span></button></div>`;
@@ -1032,7 +1116,7 @@ C.piField = (d, el) => {
   const it = P(d.id).days[+d.di].items[+d.ii];
   let v = pn(el.value);
   if (d.f === 'inc') { it.inc = v === '' ? defInc(it.exId) : Math.max(0, v); }
-  else if (d.f === 'rest') it.rest = +el.value;
+  else if (d.f === 'rest') it.rest = el.value === '' ? null : +el.value;
   else { v = Math.max(1, Math.round(+v || 1)); it[d.f] = v; if (it.min > it.max) { if (d.f === 'min') it.max = it.min; else it.min = it.max; } }
   save();
   // Mise à jour sur place (pas de refreshSheet) : redessiner la feuille détruirait
@@ -1040,6 +1124,8 @@ C.piField = (d, el) => {
   const box = el.closest('.pi-fields'); if (!box) return refreshSheet();
   const put = (f, val) => { const x = box.querySelector(`[data-f="${f}"]`); if (x && x.tagName === 'INPUT') x.value = val; };
   put('sets', it.sets); put('min', it.min); put('max', it.max); put('inc', nf(it.inc, 2));
+  // Le repos auto dépend de la fourchette (6 reps ou moins = plus long) : libellé mis à jour en direct
+  const o = box.querySelector('select[data-f="rest"] option[value=""]'); if (o) o.textContent = restAutoLabel(it);
 };
 const fixSs = a => { if (a.length) a.at(-1).ss = false; };
 A.piMove = d => { const a = P(d.id).days[+d.di].items, i = +d.ii, j = i + +d.dir; [a[i], a[j]] = [a[j], a[i]]; fixSs(a); save(); refreshSheet(); };
@@ -1084,34 +1170,33 @@ A.doImport = () => {
 };
 A.piAdd = d => openPicker(exId => {
   const r = defRange(exById(exId)); // fourchette logique selon l'exercice (v1.15)
-  P(d.id).days[+d.di].items.push({ exId, sets: r.sets, min: r.min, max: r.max, inc: defInc(exId), rest: r.rest });
+  P(d.id).days[+d.di].items.push({ exId, sets: r.sets, min: r.min, max: r.max, inc: defInc(exId), rest: null });
   save(); refreshSheet();
 });
 A.addDay = d => { const p = P(d.id); p.days.push({ id: uid(), name: t('sessionN', p.days.length + 1), items: [] }); save(); refreshSheet(); };
-A.piPick = d => { const it = P(d.id).days[+d.di].items[+d.ii]; openSlotPicker(it.slot, it.exId, id => { setSlotEx(it, id); save(); refreshSheet(); }); };
+A.piPick = d => { const it = P(d.id).days[+d.di].items[+d.ii]; openSlotPicker(it.slot, it.exId, id => { setSlotEx(it, id); save(); refreshSheet(); }, P(d.id).eq); };
 // Choix de l'exercice d'un créneau : fourchette en secondes si l'exercice est chronométré (gainage…)
 function setSlotEx(it, exId) {
   const e = exById(exId), was = it.exId ? exById(it.exId) : null, sl = SLOTS[it.slot];
   if (e.timed && !(was && was.timed)) { it.min = 30; it.max = 60; }
   else if (!e.timed && was && was.timed && sl) { it.min = sl.min; it.max = sl.max; }
-  if (!it.exId) it.rest = defRange(e).rest;
   it.exId = exId; it.inc = defInc(exId);
 }
 // Liste d'exercices d'un créneau : conseillés (les classiques d'abord), puis les autres du même muscle
-let spk = { q: '', slot: '', cur: null };
+let spk = { q: '', slot: '', cur: null, eq: null };
 const BASE_N = EXERCISES.findIndex(e => e.id === 'hanging_leg_raise') + 1;
-function openSlotPicker(slot, cur, onPick) {
-  spk = { q: '', slot, cur };
+function openSlotPicker(slot, cur, onPick, eq) {
+  spk = { q: '', slot, cur, eq: eq || null };
   openSheet(() => sheetHead(L(SLOTS[slot].name), cancelBtn()) + `<div class="pad"><div class="search">${ic.search}<input type="search" placeholder="${t('search')}" value="${esc(spk.q)}" data-in="spkSearch"></div></div><div class="sheet-body" id="spklist">${spkList()}</div>`, { onPick });
 }
 function spkList() {
-  const { slot, cur, q } = spk, sl = SLOTS[slot];
+  const { slot, cur, q, eq } = spk, sl = SLOTS[slot];
   const prow = e => row({ title: esc(L(e.name)), sub: esc(exSub(e)) + ' · ' + esc(L(EQUIPMENT[e.equipment])), right: e.id === cur ? `<span class="acc">${ic.check}</span>` : '', a: 'pkPick', data: { id: e.id } });
   if (q.trim()) { const l = filterEx(q, '', ''); return l.length ? `<div class="group top">${l.map(prow).join('')}</div>` : `<div class="empty center">${t('noResult')}</div>`; }
   const rank = e => { const k = EXERCISES.indexOf(e); return k >= 0 && k < BASE_N ? 0 : 1; };
   const sort = l => [...l].sort((a, b) => rank(a) - rank(b) || L(a.name).localeCompare(L(b.name), loc()));
-  const { rec, other } = slotLists(slot, allEx());
-  let h = `<p class="foot top">${esc(L(sl.hint))}</p>` + sec(t('slotRec')) + `<div class="group">${sort(rec).map(prow).join('')}</div>`;
+  const { rec, other } = slotLists(slot, allEx(), eq);
+  let h = `<p class="foot top">${esc(L(sl.hint))}${eq ? ' ' + esc(t('slotEqNote', t(eq === 'home' ? 'qzEqHome' : 'qzEqBody').toLowerCase())) : ''}</p>` + sec(t('slotRec')) + `<div class="group">${sort(rec).map(prow).join('')}</div>`;
   if (other.length) h += sec(t('slotOther', L(MUSCLES[sl.m]))) + `<div class="group">${sort(other).map(prow).join('')}</div>`;
   return h;
 }
@@ -1547,7 +1632,7 @@ A.repeatWorkout = async d => {
       ex.sets = e.sets.map(s => ({ w: '', r: '', rpe: '', type: s.type, done: false }));
       return ex;
     }) };
-  S.timer = null; save();
+  S.timer = null; liveStop(); save();
   while (sheets.length) closeSheet();
   tab = 'workout'; window.scrollTo(0, 0); render(true); haptic();
 };
@@ -2190,15 +2275,26 @@ A.settings = () => openSheet(() => {
   h += sec(t('appIcon')) + `<div class="group"><div class="frow icon-row"><img class="app-ic" src="${iconHref()}" alt=""><div class="seg">${[['match', t('iconMatch')], ['own', t('iconOwn')]].map(([k, l]) => `<button class="${(ic2 === 'match') === (k === 'match') ? 'on' : ''}" data-a="setIconMode" data-k="${k}">${l}</button>`).join('')}</div></div>
     ${ic2 !== 'match' ? `<div class="frow col-f"><div class="swatches">${ICONS.map(([c, l]) => `<button class="sw${ic2 === c ? ' on' : ''}${c === '#FFFFFF' ? ' sw-light' : ''}" style="--sw:${c}" data-a="setIconColor" data-k="${c}" aria-label="${t(l)}">${ic2 === c ? ic.check : ''}</button>`).join('')}<button class="sw sw-custom${iCustom ? ' on' : ''}" style="--sw:${iCustom ? ic2 : '#888'}" data-a="pickColor" data-k="iconColor" aria-label="${t('accCustom')}">${iCustom ? ic.check : ic.plus}</button></div></div>` : ''}</div><div class="group top">${row({ title: `<span class="acc">${t('iconHome')}</span>`, a: 'iconHelp', chev: true })}</div><p class="foot">${t('iconFoot2')}</p>`;
   h += sec(t('language')) + `<div class="group"><div class="frow">${seg('setLang', st.lang, [['fr', 'Français'], ['en', 'English'], ['it', 'Italiano']])}</div></div>`;
-  h += sec(t('timer')) + `<div class="group"><label class="frow"><span>${t('defaultRest')}</span><select class="plain mono" data-c="setRest">${restOptions(st.rest)}</select></label>
-    <label class="frow"><span>${t('sound')}</span><input type="checkbox" switch class="switch" data-c="setSound"${st.sound ? ' checked' : ''}></label>
+  const fixed = st.rest !== 'auto';
+  h += sec(t('timer')) + `<div class="group"><label class="frow"><span>${t('defaultRest')}</span><input type="checkbox" switch class="switch" data-c="setRestOn"${fixed ? ' checked' : ''}></label>
+    ${fixed ? `<label class="frow"><span>${t('restDuration')}</span><select class="plain mono" data-c="setRest">${restOptions(st.rest)}</select></label>` : ''}</div><p class="foot">${t('restFoot')}</p>
+    <div class="group top"><label class="frow"><span>${t('sound')}</span><input type="checkbox" switch class="switch" data-c="setSound"${st.sound ? ' checked' : ''}></label>
     <label class="frow"><span>${t('timerVib')}</span><input type="checkbox" switch class="switch" data-c="setTimerVib"${st.timerVib !== false ? ' checked' : ''}></label>
     <label class="frow"><span>${t('awake')}</span><input type="checkbox" switch class="switch" data-c="setAwake"${st.awake !== false ? ' checked' : ''}></label></div><p class="foot">${t('timerFoot')}</p>`;
   h += sec(t('workoutSec')) + `<div class="group"><label class="frow"><span>${t('warmupSetting')}</span><input type="checkbox" switch class="switch" data-c="setWarmup"${st.warmup !== false ? ' checked' : ''}></label>
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
+  // Bêta (v1.16) : désactivé de base ; désactivé = rien ne change
+  h += sec(t('betaSec')) + `<div class="group"><label class="frow"><span>${t('betaMode')}</span><input type="checkbox" switch class="switch" data-c="setBeta"${st.beta ? ' checked' : ''}></label></div><p class="foot">${t('betaFoot')}</p>`;
+  if (st.beta) {
+    h += `<div class="group top"><label class="frow"><span>${t(hasIsland() ? 'liveIsland' : 'liveLock')}</span><input type="checkbox" switch class="switch" data-c="setLiveRest"${st.liveRest ? ' checked' : ''}></label>`;
+    if (st.liveRest) h += `<label class="frow"><span>${t('liveMix')}</span><input type="checkbox" switch class="switch" data-c="setLiveMix"${st.liveMix !== false ? ' checked' : ''}></label>`;
+    if (canNotif()) h += `<label class="frow"><span>${t('restNotif')}</span><input type="checkbox" switch class="switch" data-c="setRestNotif"${st.restNotif && Notification.permission === 'granted' ? ' checked' : ''}></label>`;
+    h += `</div><p class="foot">${t(hasIsland() ? 'liveFootIsland' : 'liveFootLock')}</p>`;
+    if (!canNotif()) h += `<p class="foot">${t('notifNeedHome')}</p>`;
+  }
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.15' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.16' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 // Changer l'icône de l'écran d'accueil : iOS la fige à l'ajout, donc on guide pas à pas (sans perdre les données)
@@ -2310,7 +2406,19 @@ C.setAwake = (d, el) => { S.settings.awake = el.checked; save(); updateWakeLock(
 C.setTimerVib = (d, el) => { S.settings.timerVib = el.checked; save(); if (el.checked) timerBuzz(); };
 C.setWarmup = (d, el) => { S.settings.warmup = el.checked; save(); };
 C.setVib = (d, el) => { S.settings.vibrate = el.checked; save(); haptic(); };
-C.setRest = (d, el) => { S.settings.rest = +el.value; save(); };
+C.setRest = (d, el) => { S.settings.rest = S.settings.restFixed = +el.value; save(); };
+C.setBeta = (d, el) => { S.settings.beta = el.checked; if (!el.checked) liveStop(); save(); refreshSheet(); };
+C.setLiveRest = (d, el) => { S.settings.liveRest = el.checked; if (el.checked) { if (S.timer) liveStart(S.timer.ex); } else liveStop(); save(); refreshSheet(); };
+C.setLiveMix = (d, el) => { S.settings.liveMix = el.checked; try { if (navigator.audioSession) navigator.audioSession.type = el.checked ? 'ambient' : 'playback'; } catch (e) { /* rien */ } save(); };
+C.setRestNotif = async (d, el) => {
+  if (!el.checked) { S.settings.restNotif = false; save(); return; }
+  let p = 'denied';
+  try { p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission(); } catch (e) { /* rien */ }
+  S.settings.restNotif = p === 'granted';
+  if (p !== 'granted') { el.checked = false; toast(t('notifDenied')); }
+  save();
+};
+C.setRestOn = (d, el) => { S.settings.rest = el.checked ? (+S.settings.restFixed || 90) : 'auto'; save(); refreshSheet(); };
 C.setSound = (d, el) => { S.settings.sound = el.checked; save(); if (el.checked) { unlockAudio(); beep(); } };
 // Sauvegarde : un fichier JSON (photos comprises si on le choisit) à ranger dans Fichiers ou iCloud Drive
 const mo = b => b < 1048576 ? '< 1 Mo' : nf(b / 1048576, 1) + ' Mo';
@@ -2353,8 +2461,8 @@ C.importFile = async (d, el) => {
     if (!v) return;
     const b = defaults();
     const { photos: _p, ...rest } = data;
-    S = { ...b, ...rest, settings: { ...b.settings, ...data.settings }, nutri: { ...b.nutri, ...data.nutri } };
-    save();
+    S = { ...b, ...rest, welcome: rest.welcome ?? S.welcome, settings: { ...b.settings, ...data.settings }, nutri: { ...b.nutri, ...data.nutri } };
+    migrateRest(); save();
     // Photos : remplacées seulement si la sauvegarde en contient
     if (phs) {
       try {
@@ -2389,7 +2497,23 @@ A.welcomeLater = () => { S.welcome = 'later'; closeSheet(); };
 A.welcomeDone = () => { S.welcome = 'done'; closeSheet(); haptic(); };
 A.welcomeLang = d => { S.settings.lang = d.k; save(); render(); refreshSheet(); };
 
+// v1.16 : migration unique du repos. Réglage 1:30 d'origine → auto ; repos de programme égaux au calcul
+// de la v1.15 → null (suivent le réglage). Après exById (pas pendant load()), et aussi après un import.
+function migrateRest() {
+  const st = S.settings; if (st.restV2) return;
+  if (typeof st.rest === 'number') { st.restFixed = st.rest; if (st.rest === 90) st.rest = 'auto'; }
+  else if (st.rest !== 'auto') st.rest = 'auto';
+  const was = it => [it.exId && defRange(exById(it.exId)).rest, it.slot && slotRest(it.slot, it.min)];
+  const fix = it => { if (it && it.rest != null && was(it).includes(it.rest)) it.rest = null; };
+  (S.programs || []).forEach(p => (p.days || []).forEach(d => (d.items || []).forEach(fix)));
+  (S.active?.exercises || []).forEach(fix);
+  st.restV2 = true; save();
+}
+
 // ================= Démarrage =================
+migrateRest();
+// v1.16 : la page de bienvenue s'affiche aussi pour les anciens utilisateurs qui ne l'ont jamais eue
+if (S.welcome == null && S.programs.length && S.nutri.targets) { S.welcome = 'done'; save(); }
 (() => {
   const q = new URLSearchParams(location.search).get('icon'), pre = ICONS.find(a => a[2] === q);
   if (!pre) return;
@@ -2399,6 +2523,6 @@ A.welcomeLang = d => { S.settings.lang = d.k; save(); render(); refreshSheet(); 
 })();
 applyTheme();
 render();
-if (S.welcome === 'todo') setTimeout(A.welcomeOpen, 350);
+if ((S.welcome === 'todo' || S.welcome == null) && !S.active) setTimeout(A.welcomeOpen, 350);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

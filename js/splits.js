@@ -55,10 +55,17 @@ export function slotMatch(slot, e) {
   if (s.excl && s.excl.some(x => e.primaryMuscles.includes(x))) return false;
   return !(s.not || []).includes(e.id);
 }
-export function slotLists(slot, list) {
+export function slotLists(slot, list, eq) {
   const s = SLOTS[slot]; if (!s) return { rec: [], other: [] };
   const all = list.filter(e => e.primaryMuscles.includes(s.m));
-  return { rec: all.filter(e => slotMatch(slot, e)), other: all.filter(e => !slotMatch(slot, e)) };
+  let rec = all.filter(e => slotMatch(slot, e)), other = all.filter(e => !slotMatch(slot, e));
+  if (EQ_OK[eq]) {
+    // Matériel limité : les conseillés infaisables passent dans « Autres » ; si aucun n'est faisable, on prend les autres faisables
+    const ok = rec.filter(e => eqOk(eq, e));
+    if (ok.length) { other = [...other, ...rec.filter(e => !eqOk(eq, e))]; rec = ok; }
+    else { rec = other.filter(e => eqOk(eq, e)); other = all.filter(e => !rec.includes(e)); }
+  }
+  return { rec, other };
 }
 
 // ---- Fourchette de reps, séries et repos par défaut selon l'exercice ----
@@ -80,6 +87,19 @@ export function defRange(e) {
 }
 // Repos par défaut d'un créneau encore vide
 export const slotRest = (slot, min) => { const s = SLOTS[slot]; return min <= 6 ? 150 : s && s.c === 'compound' ? 120 : s && s.max >= 20 ? 60 : 75; };
+// v1.16 : repos adapté à l'exercice (comme la fourchette de reps), rallongé quand on travaille lourd (6 reps ou moins)
+export function autoRest(e, min, slot) {
+  if (!e) return slotRest(slot, min ?? 8);
+  let r = defRange(e).rest;
+  if (!e.timed && min != null && min <= 6) r = Math.max(r, e.category === 'compound' ? 150 : 120);
+  return r;
+}
+// v1.16 : matériel accepté selon la réponse du questionnaire (salle complète = tout)
+export const EQ_OK = {
+  home: ['barbell', 'dumbbell', 'bodyweight', 'ezbar', 'kettlebell', 'band', 'plate'],
+  body: ['bodyweight', 'band'],
+};
+export const eqOk = (eq, e) => !EQ_OK[eq] || EQ_OK[eq].includes(e.equipment);
 
 // ---- Splits proposés ----
 const I = (slot, sets, min, max) => ({ slot, sets, min: min ?? SLOTS[slot].min, max: max ?? SLOTS[slot].max });
@@ -141,7 +161,8 @@ export const SPLITS = [
 ];
 
 // ---- Questionnaire : programme conseillé ----
-// a = { days: 2-6, lvl: 'b' | 'i' | 'a', dur: 45 | 60 | 90, prio: [muscles à faire progresser, 3 au plus] }
+// a = { days: 2-6, lvl: 'b' | 'i' | 'a', dur: 45 | 60 | 90, goal: 'm' | 'f' | 't', equip: 'gym' | 'home' | 'body',
+//       prio: [muscles à faire progresser, 3 au plus] }
 // Pour chaque priorité : muscles qui font « travailler ce jour-là » (m) et créneau ajouté (add)
 export const PRIO = {
   pecs: { m: ['pecs'], add: 'pec_i' }, dos: { m: ['dos'], add: 'lats' }, epaules: { m: ['delt_ant', 'delt_lat', 'delt_post'], add: 'delt_lat' },
@@ -170,8 +191,9 @@ export function quizPlan(a) {
     const suf = k => n => Object.fromEntries(Object.entries(n).map(([l, v]) => [l, v + ' ' + k]));
     days = [...days.map(x => ({ name: suf('A')(x.name), items: x.items })), ...days.map(x => ({ name: suf('B')(x.name), items: x.items.map(y => ({ ...y })) }))];
   }
+  // Objectif (v1.16) : force = charges lourdes sur les gros mouvements ; tonus = séries plus longues
+  const GOAL = { f: [[4, 6], [8, 12], [10, 15]], t: [[10, 15], [12, 20], [15, 20]] }[a.goal];
   for (const day of days) {
-    if (a.lvl === 'b') day.items.forEach(x => { if (x.min < 6) { x.min = 6; x.max = Math.max(x.max, 10); } });
     if (+a.dur <= 45) { day.items = day.items.slice(0, 5); day.items.forEach(x => { x.sets = Math.min(x.sets, 3); }); }
     else if (+a.dur >= 90) day.items.slice(0, 2).forEach(x => { x.sets = Math.min(5, x.sets + 1); });
     for (const k of prioList(a.prio)) {
@@ -180,6 +202,12 @@ export function quizPlan(a) {
       const has = day.items.find(x => x.slot === pr.add);
       if (has) has.sets = Math.min(5, has.sets + 1); else day.items.push(I(pr.add, 2));
     }
+    // Objectif avant la règle débutant : un débutant en « force » garde 6-10 reps le temps d'apprendre les gestes
+    if (GOAL) day.items.forEach(x => {
+      const s = SLOTS[x.slot], k = s.max >= 20 || SMALL.includes(s.m) ? 2 : s.c === 'compound' || (!s.c && BIG.includes(s.m)) ? 0 : 1;
+      [x.min, x.max] = GOAL[k];
+    });
+    if (a.lvl === 'b') day.items.forEach(x => { if (x.min < 6) { x.min = 6; x.max = Math.max(x.max, 10); } });
   }
   return { id, split: sp, days };
 }
