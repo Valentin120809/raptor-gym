@@ -1,6 +1,6 @@
 // Garde l'appli en cache pour qu'elle marche sans réseau.
 // Stratégie : réponse immédiate depuis le cache, mise à jour en arrière-plan.
-const CACHE = 'raptor-gym-v20';
+const CACHE = 'raptor-gym-v21';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/engine.js', 'js/data.js', 'js/i18n.js', 'js/anatomy.js', 'js/content-tr.js', 'js/exercises-more.js', 'js/muscles-more.js', 'js/photos.js', 'js/foods-more.js', 'js/focus.js', 'js/fastfood.js', 'js/splits.js', 'js/scan.js', 'js/zxing.js', 'js/zxing_reader.wasm',
@@ -27,5 +27,14 @@ self.addEventListener('fetch', e => {
       return res;
     }).catch(() => cached || cache.match('index.html'));
     return cached || network;
+  }));
+});
+
+// v1.16 (bêta) : toucher la notification de fin de repos rouvre l'appli
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
+    const c = l.find(x => 'focus' in x);
+    return c ? c.focus() : self.clients.openWindow('./');
   }));
 });
