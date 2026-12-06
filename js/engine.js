@@ -16,6 +16,11 @@ export function workSets(ex) {
   return (ex.sets || []).filter(s => s.done && s.type !== 'w' && num(s.r) > 0);
 }
 
+// Séries comptées (v1.17) : validées hors échauffement, même sans reps ni poids notés (séries par muscle, bilans)
+export function countSets(ex) {
+  return (ex.sets || []).filter(s => s.done && s.type !== 'w').length;
+}
+
 // Séances terminées contenant l'exercice, de la plus récente à la plus ancienne
 export function sessionsFor(workouts, exId) {
   const out = [];
@@ -186,7 +191,7 @@ export function muscleSets(workouts, exById, since) {
   for (const w of workouts) {
     if (w.start < since) continue;
     for (const e of w.exercises) {
-      const ex = exById(e.exId), n = workSets(e).length;
+      const ex = exById(e.exId), n = countSets(e);
       if (!n) continue;
       ex.primaryMuscles.forEach(m => { c[m] = (c[m] || 0) + n; });
       ex.secondaryMuscles.forEach(m => { c[m] = (c[m] || 0) + n / 2; });
@@ -286,7 +291,7 @@ export function compareWorkouts(w1, w2) {
     const sa = ea ? workSets(ea) : [], sb = eb ? workSets(eb) : [];
     return { exId, a: sa, b: sb, volA: setVol(sa), volB: setVol(sb), e1A: bestE1rm(sa), e1B: bestE1rm(sb) };
   });
-  const nSets = w => w.exercises.reduce((n, e) => n + workSets(e).length, 0);
+  const nSets = w => w.exercises.reduce((n, e) => n + countSets(e), 0);
   return { a, b, exercises, volA: volume(a), volB: volume(b), setsA: nSets(a), setsB: nSets(b), durA: a.end - a.start, durB: b.end - b.start };
 }
 
@@ -308,7 +313,7 @@ export function weekRecap(workouts, exById, ws) {
   return {
     workouts: inW, count: inW.length, duration: sum(inW, w => w.end - w.start),
     volume: sum(inW, volume), prevVolume: sum(prevW, volume), prevCount: prevW.length,
-    sets: sum(inW, w => w.exercises.reduce((n, e) => n + workSets(e).length, 0)),
+    sets: sum(inW, w => w.exercises.reduce((n, e) => n + countSets(e), 0)),
     prs, muscles: muscleSets(inW, exById, ws),
   };
 }

@@ -674,7 +674,7 @@ function exCard(ex, i, w) {
   ex.sets.forEach((s, j) => {
     const label = s.type === 'n' ? String(++n) : t('type_' + s.type + '_s');
     const p = prevFor(ex, j, sess);
-    h += `<div class="set-row${s.done ? ' done' : ''}">
+    h += `<div class="set-row${s.done ? ' done' : ''}${setMissing(ex, s) ? ' miss' : ''}">
       <button class="set-type t-${s.type}" data-a="setType" data-i="${i}" data-j="${j}" aria-label="${t('setType')}">${label}</button>
       <button class="prev mono" data-a="usePrev" data-i="${i}" data-j="${j}">${p ? nf(p.w) + '×' + p.r : '–'}</button>
       <input class="mono" inputmode="decimal" enterkeyhint="next" placeholder="${p ? esc(nf(p.w)) : ''}" value="${esc(s.w === '' ? '' : nf(s.w, 2))}" data-c="setW" data-i="${i}" data-j="${j}" aria-label="kg">
@@ -726,14 +726,17 @@ A.toggleSet = d => {
     const p = prevFor(ex, j);
     if (s.w === '' && p) s.w = +p.w;
     if (s.r === '' && p) s.r = +p.r;
-    if (s.r === '' || !(s.r > 0)) { toast(t('enterReps')); return; }
-    if (s.w === '') s.w = 0;
+    // v1.17 : on peut valider sans reps ni poids (oubli) ; prévenu à la fin de la séance
+    if (s.w === '' && !needW(ex.exId)) s.w = 0;
     s.done = true; haptic();
     if (!ex.ss) startTimer(s.type === 'w' ? Math.min(60, restOf(ex)) : restOf(ex), ex.exId);
     save(); renderCard(i, String(j)); return;
   } else s.done = false;
   save(); renderCard(i);
 };
+// Poids à noter ? (pas pour le poids du corps, l'élastique ou les exercices chronométrés)
+const needW = id => { const e = exById(id); return !(e.timed || e.equipment === 'bodyweight' || e.equipment === 'band'); };
+const setMissing = (ex, s) => s.done && (!(+s.r > 0) || (s.w === '' && needW(ex.exId)));
 const TYPES = ['n', 'w', 'd', 'f'];
 A.setType = async d => {
   const s = AX(d).sets[+d.j];
@@ -818,6 +821,11 @@ A.finishWorkout = async () => {
     if (v) { S.active = null; S.timer = null; liveStop(); save(); render(); }
     return;
   }
+  const miss = w.exercises.reduce((n, e) => n + e.sets.filter(s => setMissing(e, s)).length, 0);
+  if (miss) {
+    const v = await ask(t('missTitle'), tn('missMsg', miss), [{ label: t('backToWorkout'), value: 0, style: 'cancel' }, { label: t('finishAnyway'), value: 1 }]);
+    if (!v) { const k = document.querySelector('#main .set-row.miss'); if (k) k.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  }
   if (w.exercises.some(e => e.sets.some(s => !s.done))) {
     const v = await ask(t('pendingTitle'), t('pendingMsg'), [{ label: t('continue'), value: 0, style: 'cancel' }, { label: t('finish'), value: 1 }]);
     if (!v) return;
@@ -846,13 +854,11 @@ A.finishWorkout = async () => {
 const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${esc(l)}</span></div>`;
 
 // ================= Minuteur de repos =================
-// ---- Bêta (v1.16) : repos en direct dans l'île dynamique / sur l'écran verrouillé, notification de fin ----
-// Principe : un son presque muet joué en boucle fait apparaître l'appli dans « En cours de lecture » d'iOS
-// (île dynamique, écran verrouillé) et l'empêche de s'endormir ; Media Session y affiche le décompte.
-const ISLANDS = [[393, 852], [430, 932], [402, 874], [440, 956], [420, 912]];
-const hasIsland = () => { const a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height); return ISLANDS.some(([w, h]) => w === a && h === b); };
+// ---- Notification de fin de repos (de base depuis la v1.17) ----
+// Un son inaudible joué en boucle (mode « ambient » : la musique continue) garde l'appli éveillée
+// iPhone verrouillé, pour que la notification parte à l'heure. L'affichage dans l'île dynamique a été retiré.
 const canNotif = () => 'Notification' in window && 'serviceWorker' in navigator;
-const liveOn = () => !!(S.settings.beta && S.settings.liveRest);
+const notifOn = () => S.settings.restNotif !== false && canNotif() && Notification.permission === 'granted';
 function wavUrl(hz, amp, secs, fade) {
   const sr = 22050, n = Math.round(sr * secs), b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
   const w = (o, x) => { for (let i = 0; i < x.length; i++) v.setUint8(o + i, x.charCodeAt(i)); };
@@ -864,40 +870,22 @@ function wavUrl(hz, amp, secs, fade) {
   }
   return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
 }
-let live = null, liveEnding = false, liveGen = 0, liveSec = -1, quietUrl = null, bipUrl = null;
-function liveMeta(left) {
-  const ms = navigator.mediaSession; if (!ms || !live) return;
-  const sec = Math.max(0, Math.ceil(left));
-  if (sec === liveSec) return; liveSec = sec;
+let live = null, liveEnding = false, liveGen = 0, quietUrl = null, bipUrl = null;
+function liveStart() {
+  if (!notifOn() || !S.timer) return;
   try {
-    ms.metadata = new MediaMetadata({ title: t('liveTitle', mmss(sec)), artist: 'Raptor Gym', album: live.ex ? exName(live.ex) : '', artwork: [{ src: appIcon(), sizes: '180x180', type: 'image/png' }] });
-    if (ms.setPositionState && S.timer) ms.setPositionState({ duration: Math.max(1, S.timer.total), playbackRate: 1, position: Math.min(S.timer.total, Math.max(0, S.timer.total - left)) });
-  } catch (e) { /* rien */ }
-}
-function liveStart(exId) {
-  if (!liveOn() || !S.timer) return;
-  try {
-    if (navigator.audioSession) navigator.audioSession.type = S.settings.liveMix !== false ? 'ambient' : 'playback';
+    if (navigator.audioSession) navigator.audioSession.type = 'ambient';
     if (!quietUrl) { quietUrl = wavUrl(40, 0.0008, 1, false); bipUrl = wavUrl(880, 0.35, 0.75, true); }
     if (!live) live = { a: new Audio() };
-    liveEnding = false; liveGen++; live.ex = exId; liveSec = -1;
+    liveEnding = false; liveGen++;
     const a = live.a; a.loop = true;
     if (a.src !== quietUrl) a.src = quietUrl;
     a.play().catch(() => {});
-    const ms = navigator.mediaSession;
-    if (ms) {
-      ms.playbackState = 'playing';
-      ['pause', 'stop'].forEach(k => { try { ms.setActionHandler(k, () => A.timerStop()); } catch (e) { /* rien */ } });
-    }
-    liveMeta((S.timer.end - Date.now()) / 1000);
   } catch (e) { /* rien */ }
 }
 function liveStop() {
   if (!live || liveEnding) return;
   try { live.a.pause(); } catch (e) { /* rien */ }
-  const ms = navigator.mediaSession;
-  if (ms) { try { ms.metadata = null; ms.playbackState = 'none'; } catch (e) { /* rien */ } }
-  liveSec = -1;
 }
 // Fin réelle du repos : bip par l'élément audio déjà débloqué (marche iPhone verrouillé), puis arrêt
 function liveEnd() {
@@ -910,11 +898,19 @@ function liveEnd() {
   return ok;
 }
 function restNotify(late, exId) {
-  if (!S.settings.beta || !S.settings.restNotif || !canNotif() || Notification.permission !== 'granted' || late > 15000) return;
+  if (!notifOn() || late > 15000) return;
   if (document.visibilityState === 'visible') return; // appli ouverte : le bip et le message suffisent
   navigator.serviceWorker.ready.then(r => r.showNotification(t('restDone'), { body: exId ? exName(exId) : '', tag: 'rest', renotify: true, icon: appIcon(), badge: appIcon() })).catch(() => {});
 }
-function startTimer(sec, exId) { S.timer = { end: Date.now() + sec * 1000, total: sec, ex: exId || null }; save(); renderTimer(); liveStart(exId); }
+function startTimer(sec, exId) {
+  S.timer = { end: Date.now() + sec * 1000, total: sec, ex: exId || null }; save(); renderTimer();
+  // 1er repos : demande l'autorisation des notifications (pendant le toucher, comme l'exige iOS)
+  if (S.settings.restNotif !== false && canNotif() && Notification.permission === 'default' && !S.settings.notifAsked) {
+    S.settings.notifAsked = true; save();
+    try { Promise.resolve(Notification.requestPermission()).then(p => { if (p === 'granted') liveStart(); else S.settings.restNotif = false; save(); }).catch(() => {}); } catch (e) { /* rien */ }
+  }
+  liveStart();
+}
 function renderTimer() {
   const el = $('timer');
   if (!S.timer) { el.hidden = true; el.innerHTML = ''; document.body.classList.remove('has-timer'); return; }
@@ -929,7 +925,7 @@ function updateTimer() {
   if (v) v.textContent = mmss(left);
   if (f) f.style.width = Math.max(0, Math.min(100, 100 * left / S.timer.total)) + '%';
 }
-A.timerAdd = d => { if (!S.timer) return; S.timer.end += +d.s * 1000; S.timer.total = Math.max(S.timer.total, (S.timer.end - Date.now()) / 1000); if (S.timer.end <= Date.now()) { S.timer = null; liveStop(); } else liveSec = -1; save(); renderTimer(); };
+A.timerAdd = d => { if (!S.timer) return; S.timer.end += +d.s * 1000; S.timer.total = Math.max(S.timer.total, (S.timer.end - Date.now()) / 1000); if (S.timer.end <= Date.now()) { S.timer = null; liveStop(); } save(); renderTimer(); };
 A.timerStop = () => { S.timer = null; liveStop(); save(); renderTimer(); };
 function tick() {
   if (S.active) { const e = $('elapsed'); if (e) e.textContent = elapsed(); }
@@ -939,7 +935,7 @@ function tick() {
       S.timer = null; save(); renderTimer();
       if (!liveEnd()) beep();
       timerBuzz(); toast(t('restDone')); restNotify(late, ex);
-    } else { updateTimer(); if (live && !live.a.paused) liveMeta((S.timer.end - Date.now()) / 1000); }
+    } else updateTimer();
   }
 }
 setInterval(tick, 500);
@@ -1546,7 +1542,7 @@ A.openWorkout = d => {
     w.exercises.forEach((e, i) => {
       let n = 0;
       const linked = e.ss || (i > 0 && w.exercises[i - 1].ss);
-      h += `<h2 class="sec">${linked ? `<span class="acc">${t('superset')} · </span>` : ''}${esc(exName(e.exId))}</h2><div class="group${linked ? ' ss' : ''}">${e.sets.map(s => row({ title: `<span class="set-badge t-${s.type}">${s.type === 'n' ? ++n : t('type_' + s.type + '_s')}</span><span class="mono">${nf(s.w)} kg × ${s.r}</span>`, sub: s.note ? esc(s.note) : '', right: s.rpe !== '' && s.rpe != null ? `<span class="mono">RPE ${nf(s.rpe)}</span>` : '' })).join('')}${e.notes ? `<div class="row"><div class="row-sub wrap">${esc(e.notes)}</div></div>` : ''}</div>`;
+      h += `<h2 class="sec">${linked ? `<span class="acc">${t('superset')} · </span>` : ''}${esc(exName(e.exId))}</h2><div class="group${linked ? ' ss' : ''}">${e.sets.map(s => row({ title: `<span class="set-badge t-${s.type}">${s.type === 'n' ? ++n : t('type_' + s.type + '_s')}</span><span class="mono">${+s.w || !needW(e.exId) ? nf(s.w) : '–'} kg × ${+s.r > 0 ? s.r : '–'}</span>`, sub: s.note ? esc(s.note) : '', right: s.rpe !== '' && s.rpe != null ? `<span class="mono">RPE ${nf(s.rpe)}</span>` : '' })).join('')}${e.notes ? `<div class="row"><div class="row-sub wrap">${esc(e.notes)}</div></div>` : ''}</div>`;
     });
     if (w.notes) h += sec(t('workoutNotes')) + `<div class="group"><div class="row"><div class="row-main wrap">${esc(w.notes)}</div></div></div>`;
     h += `<div class="pad top"><button class="btn-primary" data-a="repeatWorkout" data-id="${id}">${ic.play}<span>${t('repeatWorkout')}</span></button></div>`;
@@ -1577,7 +1573,7 @@ function renderEdit() {
       const dd = `data-i="${i}" data-j="${j}"`;
       h += `<div class="ed-row"><select data-c="edSet" data-f="type" ${dd}>${typeOpts(st.type)}</select>
         <input class="mono" inputmode="decimal" value="${st.w === '' ? '' : nf(st.w, 2)}" data-c="edSet" data-f="w" ${dd}>
-        <input class="mono" inputmode="numeric" value="${st.r}" data-c="edSet" data-f="r" ${dd}>
+        <input class="mono" inputmode="numeric" value="${+st.r > 0 ? st.r : ''}" placeholder="–" data-c="edSet" data-f="r" ${dd}>
         <select class="mono" data-c="edSet" data-f="rpe" ${dd}>${rpeOptions(st.rpe)}</select>
         <button class="icon-btn sm danger" data-a="edDelSet" ${dd} aria-label="${t('delete')}">${ic.x}</button></div>`;
       if (st.note != null) h += `<input class="ex-note in-group set-note-in" placeholder="${t('setNotePh')}" value="${esc(st.note)}" data-c="edSetNote" ${dd}>`;
@@ -1610,7 +1606,7 @@ A.edMove = d => { const a = ed.exercises, i = +d.i, j = i + +d.dir; [a[i], a[j]]
 A.edAddEx = () => openPicker(exId => { ed.exercises.push({ exId, notes: '', sets: [{ w: '', r: '', rpe: '', type: 'n', done: true }] }); edRefresh(); });
 A.saveEdit = () => {
   document.activeElement?.blur?.();
-  const exs = ed.exercises.map(e => ({ ...e, sets: e.sets.filter(st => +st.r > 0).map(st => ({ w: +st.w || 0, r: +st.r, rpe: st.rpe === '' || st.rpe == null ? '' : +st.rpe, type: st.type, done: true, ...(st.note ? { note: st.note } : {}) })) })).filter(e => e.sets.length);
+  const exs = ed.exercises.map(e => ({ ...e, sets: e.sets.map(st => ({ w: +st.w || 0, r: +st.r || 0, rpe: st.rpe === '' || st.rpe == null ? '' : +st.rpe, type: st.type, done: true, ...(st.note ? { note: st.note } : {}) })) })).filter(e => e.sets.length);
   if (exs.length) exs.at(-1).ss = false;
   if (!exs.length) { toast(t('needOneSet')); return; }
   const i = S.workouts.findIndex(x => x.id === ed.id); if (i < 0) return;
@@ -2280,21 +2276,13 @@ A.settings = () => openSheet(() => {
     ${fixed ? `<label class="frow"><span>${t('restDuration')}</span><select class="plain mono" data-c="setRest">${restOptions(st.rest)}</select></label>` : ''}</div><p class="foot">${t('restFoot')}</p>
     <div class="group top"><label class="frow"><span>${t('sound')}</span><input type="checkbox" switch class="switch" data-c="setSound"${st.sound ? ' checked' : ''}></label>
     <label class="frow"><span>${t('timerVib')}</span><input type="checkbox" switch class="switch" data-c="setTimerVib"${st.timerVib !== false ? ' checked' : ''}></label>
-    <label class="frow"><span>${t('awake')}</span><input type="checkbox" switch class="switch" data-c="setAwake"${st.awake !== false ? ' checked' : ''}></label></div><p class="foot">${t('timerFoot')}</p>`;
+    <label class="frow"><span>${t('awake')}</span><input type="checkbox" switch class="switch" data-c="setAwake"${st.awake !== false ? ' checked' : ''}></label>
+    ${canNotif() ? `<label class="frow"><span>${t('restNotif')}</span><input type="checkbox" switch class="switch" data-c="setRestNotif"${st.restNotif !== false && Notification.permission !== 'denied' ? ' checked' : ''}></label>` : ''}</div><p class="foot">${t('timerFoot')}</p>${canNotif() ? '' : `<p class="foot">${t('notifNeedHome')}</p>`}`;
   h += sec(t('workoutSec')) + `<div class="group"><label class="frow"><span>${t('warmupSetting')}</span><input type="checkbox" switch class="switch" data-c="setWarmup"${st.warmup !== false ? ' checked' : ''}></label>
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
-  // Bêta (v1.16) : désactivé de base ; désactivé = rien ne change
-  h += sec(t('betaSec')) + `<div class="group"><label class="frow"><span>${t('betaMode')}</span><input type="checkbox" switch class="switch" data-c="setBeta"${st.beta ? ' checked' : ''}></label></div><p class="foot">${t('betaFoot')}</p>`;
-  if (st.beta) {
-    h += `<div class="group top"><label class="frow"><span>${t(hasIsland() ? 'liveIsland' : 'liveLock')}</span><input type="checkbox" switch class="switch" data-c="setLiveRest"${st.liveRest ? ' checked' : ''}></label>`;
-    if (st.liveRest) h += `<label class="frow"><span>${t('liveMix')}</span><input type="checkbox" switch class="switch" data-c="setLiveMix"${st.liveMix !== false ? ' checked' : ''}></label>`;
-    if (canNotif()) h += `<label class="frow"><span>${t('restNotif')}</span><input type="checkbox" switch class="switch" data-c="setRestNotif"${st.restNotif && Notification.permission === 'granted' ? ' checked' : ''}></label>`;
-    h += `</div><p class="foot">${t(hasIsland() ? 'liveFootIsland' : 'liveFootLock')}</p>`;
-    if (!canNotif()) h += `<p class="foot">${t('notifNeedHome')}</p>`;
-  }
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.16' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.17' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 // Changer l'icône de l'écran d'accueil : iOS la fige à l'ajout, donc on guide pas à pas (sans perdre les données)
@@ -2407,16 +2395,13 @@ C.setTimerVib = (d, el) => { S.settings.timerVib = el.checked; save(); if (el.ch
 C.setWarmup = (d, el) => { S.settings.warmup = el.checked; save(); };
 C.setVib = (d, el) => { S.settings.vibrate = el.checked; save(); haptic(); };
 C.setRest = (d, el) => { S.settings.rest = S.settings.restFixed = +el.value; save(); };
-C.setBeta = (d, el) => { S.settings.beta = el.checked; if (!el.checked) liveStop(); save(); refreshSheet(); };
-C.setLiveRest = (d, el) => { S.settings.liveRest = el.checked; if (el.checked) { if (S.timer) liveStart(S.timer.ex); } else liveStop(); save(); refreshSheet(); };
-C.setLiveMix = (d, el) => { S.settings.liveMix = el.checked; try { if (navigator.audioSession) navigator.audioSession.type = el.checked ? 'ambient' : 'playback'; } catch (e) { /* rien */ } save(); };
 C.setRestNotif = async (d, el) => {
-  if (!el.checked) { S.settings.restNotif = false; save(); return; }
+  if (!el.checked) { S.settings.restNotif = false; liveStop(); save(); return; }
   let p = 'denied';
   try { p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission(); } catch (e) { /* rien */ }
   S.settings.restNotif = p === 'granted';
   if (p !== 'granted') { el.checked = false; toast(t('notifDenied')); }
-  save();
+  save(); if (S.settings.restNotif && S.timer) liveStart();
 };
 C.setRestOn = (d, el) => { S.settings.rest = el.checked ? (+S.settings.restFixed || 90) : 'auto'; save(); refreshSheet(); };
 C.setSound = (d, el) => { S.settings.sound = el.checked; save(); if (el.checked) { unlockAudio(); beep(); } };
