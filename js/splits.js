@@ -1,0 +1,191 @@
+// v1.15 : splits proposés en « créneaux » par muscle (l'utilisateur choisit l'exercice de chaque créneau),
+// fourchettes de reps par défaut selon l'exercice, et programme conseillé à partir d'un questionnaire.
+// Repères : 10 à 20 séries difficiles par muscle et par semaine (Schoenfeld 2017), chaque muscle
+// 2 fois par semaine plutôt qu'une (Schoenfeld 2016) ; 6-10 reps sur les mouvements de base lourds,
+// 10-20 sur l'isolation (même prise de muscle de 6 à 30 reps si on va près de l'échec, Schoenfeld 2017).
+
+const T3 = (fr, en, it) => ({ fr, en, it });
+
+// Créneau : muscle principal (m), catégorie conseillée (c), accents conseillés (f, null = sans accent),
+// muscles qui excluent un exercice (excl), exercices exclus (not), fourchette par défaut (min, max)
+export const SLOTS = {
+  pec_c: { m: 'pecs', c: 'compound', f: ['pec_mid', 'pec_low'], min: 6, max: 10,
+    name: T3('Pectoraux', 'Chest', 'Pettorali'), hint: T3('Développé (mouvement de base)', 'Press (main lift)', 'Distensioni (esercizio base)') },
+  pec_up_c: { m: 'pecs', c: 'compound', f: ['pec_upper'], min: 8, max: 12,
+    name: T3('Haut des pectoraux', 'Upper chest', 'Pettorali alti'), hint: T3('Développé incliné', 'Incline press', 'Distensioni inclinate') },
+  pec_i: { m: 'pecs', c: 'isolation', min: 10, max: 15,
+    name: T3('Pectoraux', 'Chest', 'Pettorali'), hint: T3('Écarté (isolation)', 'Fly (isolation)', 'Croci (isolamento)') },
+  lats: { m: 'dos', f: ['back_lats'], min: 8, max: 12,
+    name: T3('Grand dorsal', 'Lats', 'Gran dorsale'), hint: T3('Traction ou tirage, coudes le long du corps', 'Pull-up or pulldown, elbows close to your body', 'Trazioni o lat machine, gomiti vicini al corpo') },
+  back_row: { m: 'dos', c: 'compound', f: [null, 'back_upper'], not: ['rack_pull'], min: 8, max: 12,
+    name: T3('Dos (épaisseur)', 'Back (thickness)', 'Dorso (spessore)'), hint: T3('Rowing', 'Row', 'Rematore') },
+  delt_ant_c: { m: 'delt_ant', c: 'compound', min: 6, max: 10,
+    name: T3('Épaules (avant)', 'Front delts', 'Deltoidi anteriori'), hint: T3('Développé militaire ou épaules', 'Overhead press', 'Distensioni sopra la testa') },
+  delt_lat: { m: 'delt_lat', c: 'isolation', min: 12, max: 20,
+    name: T3('Épaules (côté)', 'Side delts', 'Deltoidi laterali'), hint: T3('Élévations latérales', 'Lateral raises', 'Alzate laterali') },
+  delt_post: { m: 'delt_post', min: 12, max: 20,
+    name: T3('Épaules (arrière)', 'Rear delts', 'Deltoidi posteriori'), hint: T3('Oiseau ou face pull', 'Reverse fly or face pull', 'Alzate posteriori o face pull') },
+  bi: { m: 'biceps', c: 'isolation', min: 10, max: 15,
+    name: T3('Biceps', 'Biceps', 'Bicipiti'), hint: T3('Curl', 'Curl', 'Curl') },
+  tri: { m: 'triceps', c: 'isolation', min: 10, max: 15,
+    name: T3('Triceps', 'Triceps', 'Tricipiti'), hint: T3('Extension ou barre au front', 'Extension or skull crusher', 'Estensioni o french press') },
+  quad_c: { m: 'quads', c: 'compound', min: 6, max: 10,
+    name: T3('Quadriceps', 'Quads', 'Quadricipiti'), hint: T3('Squat, presse ou fente (mouvement de base)', 'Squat, leg press or lunge (main lift)', 'Squat, pressa o affondi (esercizio base)') },
+  quad_i: { m: 'quads', c: 'isolation', min: 10, max: 15,
+    name: T3('Quadriceps', 'Quads', 'Quadricipiti'), hint: T3('Leg extension (isolation)', 'Leg extension (isolation)', 'Leg extension (isolamento)') },
+  hinge: { m: 'ischios', c: 'compound', not: ['leg_press_high'], min: 6, max: 10,
+    name: T3('Ischios et fessiers', 'Hamstrings and glutes', 'Femorali e glutei'), hint: T3('Soulevé de terre ou jambes tendues', 'Deadlift or Romanian deadlift', 'Stacco o stacco rumeno') },
+  ham_curl: { m: 'ischios', c: 'isolation', min: 10, max: 15,
+    name: T3('Ischio-jambiers', 'Hamstrings', 'Femorali'), hint: T3('Leg curl (isolation)', 'Leg curl (isolation)', 'Leg curl (isolamento)') },
+  glutes: { m: 'fessiers', excl: ['quads', 'ischios'], min: 8, max: 12,
+    name: T3('Fessiers', 'Glutes', 'Glutei'), hint: T3('Hip thrust ou pont', 'Hip thrust or bridge', 'Hip thrust o ponte') },
+  calves: { m: 'mollets', min: 10, max: 15,
+    name: T3('Mollets', 'Calves', 'Polpacci'), hint: T3('Mollets debout ou assis', 'Standing or seated calf raise', 'Calf in piedi o seduto') },
+  abs: { m: 'abdos', min: 10, max: 15,
+    name: T3('Abdominaux', 'Abs', 'Addominali'), hint: T3('Crunch, relevé de jambes ou gainage', 'Crunch, leg raise or plank', 'Crunch, sollevamento gambe o plank') },
+  traps: { m: 'traps', min: 10, max: 15,
+    name: T3('Trapèzes', 'Traps', 'Trapezi'), hint: T3('Shrug', 'Shrug', 'Scrollate') },
+};
+
+// Exercices conseillés pour un créneau (dans l'ordre de la liste fournie)
+export function slotMatch(slot, e) {
+  const s = SLOTS[slot]; if (!s || !e.primaryMuscles.includes(s.m)) return false;
+  if (s.c && e.category !== s.c) return false;
+  if (s.f && !s.f.includes(e.focus || null)) return false;
+  if (s.excl && s.excl.some(x => e.primaryMuscles.includes(x))) return false;
+  return !(s.not || []).includes(e.id);
+}
+export function slotLists(slot, list) {
+  const s = SLOTS[slot]; if (!s) return { rec: [], other: [] };
+  const all = list.filter(e => e.primaryMuscles.includes(s.m));
+  return { rec: all.filter(e => slotMatch(slot, e)), other: all.filter(e => !slotMatch(slot, e)) };
+}
+
+// ---- Fourchette de reps, séries et repos par défaut selon l'exercice ----
+const SMALL = ['delt_lat', 'delt_post', 'coiffe', 'mollets', 'abdos', 'obliques', 'avantbras', 'cou', 'moyen_fessier', 'adducteurs', 'tibial', 'dentele', 'flechisseurs', 'traps', 'rhomboides'];
+const BIG = ['quads', 'pecs', 'dos', 'delt_ant', 'ischios', 'triceps'];
+export function defRange(e) {
+  if (!e) return { sets: 3, min: 8, max: 12, rest: 90 };
+  if (e.timed) return { sets: 3, min: 30, max: 60, rest: 60 };
+  const pm = e.primaryMuscles || [];
+  if (e.category === 'compound') {
+    if (/^(deadlift|rack_pull)/.test(e.id)) return { sets: 3, min: 5, max: 8, rest: 180 };
+    if (pm.every(m => SMALL.includes(m))) return { sets: 3, min: 10, max: 15, rest: 90 };
+    const heavy = ['barbell', 'smith'].includes(e.equipment) && pm.some(m => BIG.includes(m)) && !/lunge|bulgarian|step_up|upright/.test(e.id);
+    if (heavy || (/^(pull_up|chin_up|dips)/.test(e.id) && !e.assist)) return { sets: 3, min: 6, max: 10, rest: 150 };
+    return { sets: 3, min: 8, max: 12, rest: 120 };
+  }
+  if (pm.some(m => SMALL.includes(m))) return { sets: 3, min: 12, max: 20, rest: 60 };
+  return { sets: 3, min: 10, max: 15, rest: 75 };
+}
+// Repos par défaut d'un créneau encore vide
+export const slotRest = (slot, min) => { const s = SLOTS[slot]; return min <= 6 ? 150 : s && s.c === 'compound' ? 120 : s && s.max >= 20 ? 60 : 75; };
+
+// ---- Splits proposés ----
+const I = (slot, sets, min, max) => ({ slot, sets, min: min ?? SLOTS[slot].min, max: max ?? SLOTS[slot].max });
+const D = (fr, en, it, items) => ({ name: T3(fr, en, it), items });
+export const SPLITS = [
+  { id: 'fb2', name: T3('Full body 2 jours', 'Full body 2 days', 'Full body 2 giorni'),
+    desc: T3('Tout le corps à chaque séance, 2 fois par semaine', 'Whole body each session, twice a week', 'Tutto il corpo, 2 volte a settimana'), days: [
+      D('Séance A', 'Day A', 'Giorno A', [I('quad_c', 3), I('pec_c', 3), I('lats', 3), I('ham_curl', 2), I('delt_lat', 3), I('bi', 2), I('tri', 2)]),
+      D('Séance B', 'Day B', 'Giorno B', [I('hinge', 3), I('pec_up_c', 3), I('back_row', 3), I('quad_c', 3, 8, 12), I('delt_lat', 3), I('calves', 3), I('abs', 2)]),
+    ] },
+  { id: 'fb3', name: T3('Full body 3 jours', 'Full body 3 days', 'Full body 3 giorni'),
+    desc: T3('Tout le corps, 3 fois par semaine : idéal pour débuter', 'Whole body, 3 times a week: ideal to start', 'Tutto il corpo, 3 volte a settimana: ideale per iniziare'), days: [
+      D('Séance A', 'Day A', 'Giorno A', [I('quad_c', 3), I('pec_c', 3), I('back_row', 3), I('ham_curl', 2), I('delt_lat', 3), I('bi', 2)]),
+      D('Séance B', 'Day B', 'Giorno B', [I('hinge', 3), I('delt_ant_c', 3), I('lats', 3), I('quad_i', 2), I('tri', 2), I('calves', 3)]),
+      D('Séance C', 'Day C', 'Giorno C', [I('quad_c', 3, 8, 12), I('pec_up_c', 3), I('lats', 3), I('glutes', 3), I('delt_lat', 3), I('abs', 3)]),
+    ] },
+  { id: 'ul', name: T3('Haut / Bas', 'Upper / Lower', 'Parte alta / bassa'),
+    desc: T3('4 jours par semaine, chaque muscle 2 fois', '4 days a week, each muscle twice', '4 giorni a settimana, ogni muscolo 2 volte'), days: [
+      D('Haut A', 'Upper A', 'Parte alta A', [I('pec_c', 4), I('back_row', 3, 6, 10), I('delt_ant_c', 3, 8, 12), I('lats', 3), I('delt_lat', 3), I('tri', 2), I('bi', 2)]),
+      D('Bas A', 'Lower A', 'Parte bassa A', [I('quad_c', 3), I('hinge', 3, 8, 10), I('quad_i', 3), I('ham_curl', 3), I('calves', 3), I('abs', 3)]),
+      D('Haut B', 'Upper B', 'Parte alta B', [I('pec_up_c', 4), I('lats', 3, 6, 10), I('back_row', 3), I('delt_lat', 3), I('delt_post', 2), I('tri', 2), I('bi', 2)]),
+      D('Bas B', 'Lower B', 'Parte bassa B', [I('hinge', 3), I('quad_c', 3, 8, 12), I('glutes', 3), I('ham_curl', 3), I('quad_i', 2), I('calves', 3)]),
+    ] },
+  { id: 'ppl', name: T3('Push / Pull / Legs', 'Push / Pull / Legs', 'Push / Pull / Legs'),
+    desc: T3('3 jours à faire 1 fois (3 séances) ou 2 fois par semaine (6 séances)', '3 days, once (3 sessions) or twice a week (6 sessions)', '3 giorni, 1 volta (3 sedute) o 2 volte a settimana (6 sedute)'), days: [
+      D('Push', 'Push', 'Push', [I('pec_c', 3), I('delt_ant_c', 3, 8, 12), I('pec_up_c', 3), I('delt_lat', 3), I('tri', 3)]),
+      D('Pull', 'Pull', 'Pull', [I('lats', 3, 6, 10), I('back_row', 3), I('lats', 2, 10, 15), I('delt_post', 3), I('bi', 3)]),
+      D('Legs', 'Legs', 'Legs', [I('quad_c', 3), I('hinge', 3, 8, 10), I('quad_i', 3), I('ham_curl', 3), I('calves', 3), I('abs', 3)]),
+    ] },
+  { id: 'ulppl', name: T3('Haut / Bas + Push / Pull / Legs', 'Upper / Lower + Push / Pull / Legs', 'Alta / Bassa + Push / Pull / Legs'),
+    desc: T3('5 jours par semaine, chaque muscle 2 fois', '5 days a week, each muscle twice', '5 giorni a settimana, ogni muscolo 2 volte'), days: [
+      D('Haut', 'Upper', 'Parte alta', [I('pec_c', 3), I('back_row', 3, 6, 10), I('lats', 3), I('delt_lat', 3), I('bi', 2), I('tri', 2)]),
+      D('Bas', 'Lower', 'Parte bassa', [I('quad_c', 3), I('hinge', 3), I('quad_i', 2), I('ham_curl', 2), I('calves', 3)]),
+      D('Push', 'Push', 'Push', [I('pec_up_c', 3), I('delt_ant_c', 3, 8, 12), I('pec_i', 2), I('delt_lat', 3), I('tri', 3)]),
+      D('Pull', 'Pull', 'Pull', [I('lats', 3), I('back_row', 3), I('delt_post', 3), I('bi', 3)]),
+      D('Legs', 'Legs', 'Legs', [I('quad_c', 3, 8, 12), I('glutes', 3), I('ham_curl', 3), I('quad_i', 2), I('calves', 3), I('abs', 3)]),
+    ] },
+  { id: 'arnold', name: T3('Arnold split', 'Arnold split', 'Arnold split'),
+    desc: T3('3 jours à faire 2 fois par semaine (6 séances), accent sur le haut du corps', '3 days run twice a week (6 sessions), upper-body focus', '3 giorni, 2 volte a settimana (6 sedute), parte alta'), days: [
+      D('Pectoraux + Dos', 'Chest + Back', 'Pettorali + Dorso', [I('pec_c', 3), I('lats', 3), I('pec_up_c', 3), I('back_row', 3), I('pec_i', 2), I('abs', 3)]),
+      D('Épaules + Bras', 'Shoulders + Arms', 'Spalle + Braccia', [I('delt_ant_c', 3), I('delt_lat', 3), I('delt_post', 2), I('bi', 3), I('tri', 3)]),
+      D('Jambes', 'Legs', 'Gambe', [I('quad_c', 3), I('hinge', 3), I('quad_i', 2), I('ham_curl', 3), I('calves', 3)]),
+    ] },
+  { id: 'phul', name: T3('PHUL', 'PHUL', 'PHUL'),
+    desc: T3('Force + volume, haut / bas, 4 jours (pour les confirmés)', 'Power + hypertrophy, upper / lower, 4 days (experienced)', 'Forza + ipertrofia, alta / bassa, 4 giorni (esperti)'), days: [
+      D('Haut force', 'Upper power', 'Alta forza', [I('pec_c', 3, 4, 6), I('back_row', 3, 4, 6), I('delt_ant_c', 3, 6, 8), I('lats', 3, 6, 10), I('bi', 2, 6, 10), I('tri', 2, 6, 10)]),
+      D('Bas force', 'Lower power', 'Bassa forza', [I('quad_c', 3, 4, 6), I('hinge', 3, 4, 6), I('quad_c', 3, 10, 15), I('ham_curl', 3, 6, 10), I('calves', 3, 6, 10)]),
+      D('Haut volume', 'Upper hypertrophy', 'Alta ipertrofia', [I('pec_up_c', 3), I('pec_i', 3), I('back_row', 3), I('lats', 3, 10, 12), I('delt_lat', 3), I('bi', 2), I('tri', 2)]),
+      D('Bas volume', 'Lower hypertrophy', 'Bassa ipertrofia', [I('quad_c', 3, 8, 12), I('glutes', 3), I('quad_i', 3, 12, 15), I('ham_curl', 3, 12, 15), I('calves', 3, 12, 15), I('abs', 3)]),
+    ] },
+  { id: 'bro', name: T3('Bro split 5 jours', 'Bro split 5 days', 'Bro split 5 giorni'),
+    desc: T3('Un groupe musculaire par jour (chaque muscle 1 fois par semaine)', 'One muscle group per day (each muscle once a week)', 'Un gruppo muscolare al giorno (ogni muscolo 1 volta a settimana)'), days: [
+      D('Pectoraux', 'Chest', 'Pettorali', [I('pec_c', 4), I('pec_up_c', 3), I('pec_c', 3, 8, 12), I('pec_i', 3)]),
+      D('Dos', 'Back', 'Dorso', [I('lats', 4, 6, 10), I('back_row', 3), I('lats', 3, 10, 12), I('back_row', 3, 10, 12), I('traps', 3)]),
+      D('Épaules', 'Shoulders', 'Spalle', [I('delt_ant_c', 4), I('delt_lat', 4), I('delt_post', 3), I('delt_lat', 3)]),
+      D('Jambes', 'Legs', 'Gambe', [I('quad_c', 4), I('hinge', 3, 8, 10), I('quad_c', 3, 10, 12), I('quad_i', 3, 12, 15), I('ham_curl', 3), I('calves', 4)]),
+      D('Bras', 'Arms', 'Braccia', [I('bi', 3, 8, 12), I('tri', 3, 8, 12), I('bi', 3), I('tri', 3), I('abs', 3)]),
+    ] },
+];
+
+// ---- Questionnaire : programme conseillé ----
+// a = { days: 2-6, lvl: 'b' | 'i' | 'a', dur: 45 | 60 | 90, prio: [muscles à faire progresser, 3 au plus] }
+// Pour chaque priorité : muscles qui font « travailler ce jour-là » (m) et créneau ajouté (add)
+export const PRIO = {
+  pecs: { m: ['pecs'], add: 'pec_i' }, dos: { m: ['dos'], add: 'lats' }, epaules: { m: ['delt_ant', 'delt_lat', 'delt_post'], add: 'delt_lat' },
+  biceps: { m: ['biceps', 'dos'], add: 'bi' }, triceps: { m: ['triceps', 'pecs'], add: 'tri' },
+  quads: { m: ['quads'], add: 'quad_i' }, ischios: { m: ['ischios'], add: 'ham_curl' }, fessiers: { m: ['fessiers', 'quads', 'ischios'], add: 'glutes' },
+  mollets: { m: ['mollets', 'quads', 'ischios'], add: 'calves' }, abdos: { m: ['abdos', 'quads', 'ischios'], add: 'abs' },
+};
+const UPPER = ['pecs', 'dos', 'epaules', 'biceps', 'triceps'], LOWER = ['quads', 'ischios', 'fessiers', 'mollets'];
+const prioList = p => (Array.isArray(p) ? p : p ? [p] : []).filter(k => PRIO[k]);
+export function quizSplit(a) {
+  const d = +a.days, pr = prioList(a.prio);
+  if (d <= 2) return 'fb2';
+  if (d === 3) return 'fb3';
+  if (d === 4) return a.lvl === 'a' && a.dur >= 60 ? 'phul' : 'ul';
+  if (d === 5) return 'ulppl';
+  const up = pr.filter(k => UPPER.includes(k)).length, lo = pr.filter(k => LOWER.includes(k)).length;
+  return up && up > lo && a.lvl !== 'b' ? 'arnold' : 'ppl6';
+}
+// Renvoie { id, split, days: [{ name: {fr,en,it}, items: [I] }] } prêt à copier
+export function quizPlan(a) {
+  const id = quizSplit(a);
+  const sp = SPLITS.find(s => s.id === (id === 'ppl6' ? 'ppl' : id));
+  let days = sp.days.map(day => ({ name: { ...day.name }, items: day.items.map(x => ({ ...x })) }));
+  // 6 jours : chaque jour du split est fait 2 fois (A puis B, pour varier les exercices)
+  if (id === 'ppl6' || id === 'arnold') {
+    const suf = k => n => Object.fromEntries(Object.entries(n).map(([l, v]) => [l, v + ' ' + k]));
+    days = [...days.map(x => ({ name: suf('A')(x.name), items: x.items })), ...days.map(x => ({ name: suf('B')(x.name), items: x.items.map(y => ({ ...y })) }))];
+  }
+  for (const day of days) {
+    if (a.lvl === 'b') day.items.forEach(x => { if (x.min < 6) { x.min = 6; x.max = Math.max(x.max, 10); } });
+    if (+a.dur <= 45) { day.items = day.items.slice(0, 5); day.items.forEach(x => { x.sets = Math.min(x.sets, 3); }); }
+    else if (+a.dur >= 90) day.items.slice(0, 2).forEach(x => { x.sets = Math.min(5, x.sets + 1); });
+    for (const k of prioList(a.prio)) {
+      const pr = PRIO[k];
+      if (!day.items.some(x => pr.m.includes(SLOTS[x.slot].m))) continue;
+      const has = day.items.find(x => x.slot === pr.add);
+      if (has) has.sets = Math.min(5, has.sets + 1); else day.items.push(I(pr.add, 2));
+    }
+  }
+  return { id, split: sp, days };
+}
+// Séries par semaine et par muscle principal d'un créneau (pour l'écran de résultat)
+export function weeklySlotSets(days) {
+  const out = {};
+  for (const d of days) for (const x of d.items) { const m = SLOTS[x.slot]?.m; if (m) out[m] = (out[m] || 0) + x.sets; }
+  return out;
+}

@@ -335,7 +335,7 @@ export function decodeShare(text) {
 // Programme → contenu à partager (exercices perso utilisés inclus)
 export function programPayload(p, customs = []) {
   const used = new Set(p.days.flatMap(d => d.items.map(it => it.exId)));
-  return { k: 'p', n: p.name, d: p.days.map(d => ({ n: d.name, i: d.items.map(it => [it.exId, it.sets, it.min, it.max, it.inc, it.rest ?? null, it.ss ? 1 : 0]) })),
+  return { k: 'p', n: p.name, d: p.days.map(d => ({ n: d.name, i: d.items.map(it => { const x = [it.exId || null, it.sets, it.min, it.max, it.inc, it.rest ?? null, it.ss ? 1 : 0]; if (it.slot) x.push(it.slot); return x; }) })),
     c: customs.filter(c => used.has(c.id)) };
 }
 // Séance terminée → programme d'un jour (séries de travail, plage de reps réalisée)
@@ -348,13 +348,18 @@ export function workoutPayload(w, customs = [], incFor = () => 2.5) {
   return programPayload({ name: w.name, days: [{ name: w.name, items }] }, customs);
 }
 // Contenu reçu → programme prêt à enregistrer (valeurs vérifiées, exercices inconnus retirés)
-export function payloadToProgram(pl, known, newId) {
+// Créneau par muscle (v1.15) : x[7] = créneau ; x[0] peut être vide tant que l'exercice n'est pas choisi
+export function payloadToProgram(pl, known, newId, slotOk = () => false) {
   if (!pl || pl.k !== 'p' || !Array.isArray(pl.d)) return null;
   const n = (v, lo, hi, d) => { v = +v; return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
   const days = pl.d.filter(d => d && Array.isArray(d.i)).map((d, k) => {
-    const items = d.i.filter(x => Array.isArray(x) && known(x[0])).map(x => {
+    const items = d.i.filter(x => Array.isArray(x)).map(x => {
+      const slot = typeof x[7] === 'string' && slotOk(x[7]) ? x[7] : null;
+      const exId = x[0] != null && known(x[0]) ? x[0] : null;
+      return exId || slot ? { x, slot, exId } : null;
+    }).filter(Boolean).map(({ x, slot, exId }) => {
       const min = Math.round(n(x[2], 1, 100, 8)), max = Math.max(min, Math.round(n(x[3], 1, 100, 12)));
-      return { exId: x[0], sets: Math.round(n(x[1], 1, 20, 3)), min, max, inc: n(x[4], 0, 50, 2.5), rest: x[5] == null ? null : Math.round(n(x[5], 15, 600, 90)), ss: !!x[6] };
+      return { ...(slot ? { slot } : {}), exId, sets: Math.round(n(x[1], 1, 20, 3)), min, max, inc: n(x[4], 0, 50, 2.5), rest: x[5] == null ? null : Math.round(n(x[5], 15, 600, 90)), ss: !!x[6] };
     });
     items.forEach((it, i) => { if (i === items.length - 1) it.ss = false; });
     return { id: newId(), name: String(d.n || '').slice(0, 60) || String(k + 1), items };
