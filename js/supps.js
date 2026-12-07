@@ -253,7 +253,10 @@ export function suppAdvice(a) {
         put(a.diet === 'vegan' ? maybe : no, id, a.diet === 'vegan' ? 'whyZinc' : 'whyZincOk');
         break;
       case 'electrolytes':
-        put(g('endu') ? maybe : no, id, g('endu') ? 'whyElec' : 'whyWater');
+        // v1.29 : a.sweat = efforts de plus d'1 h ou grosse transpiration (absent dans les anciennes réponses)
+        if (!g('endu')) put(no, id, 'whyWater');
+        else if (a.sweat === false) put(no, id, 'whyElecShort');
+        else put(maybe, id, 'whyElec');
         break;
       case 'vitd':
         if (!a.sun) put(a.minor ? maybe : yes, id, 'whySun', 'whyTest');
@@ -272,7 +275,15 @@ export function suppAdvice(a) {
         put(g('joint') ? maybe : no, id, g('joint') ? 'whyJoint' : 'whyNotGoal');
         break;
       case 'melatonin':
-        put(g('sleep') ? maybe : no, id, g('sleep') ? 'whyMelat' : 'whyNotGoal');
+        // v1.29 : a.sleepIss = 'onset' (s'endormir), 'wake' (réveils la nuit), 'jet' (décalage horaire, horaires décalés)
+        if (!g('sleep')) put(no, id, 'whyNotGoal');
+        else if (a.sleepIss === 'wake') put(no, id, 'whyMelatWake');
+        else put(maybe, id, a.sleepIss === 'onset' ? 'whyMelatOnset' : 'whyMelat');
+        break;
+      case 'gainer':
+        // v1.29 : seulement si on n'arrive pas à manger assez pour prendre du poids
+        if (a.appetite === true && (g('muscle') || g('force'))) put(maybe, id, 'whyGainer');
+        else put(no, id, 'whyWeak');
         break;
       case 'multivit':
         put(a.diet === 'vegan' || (a.prot === 'no' && g('fat')) ? maybe : no, id, 'whyMulti');

@@ -613,7 +613,7 @@ const lastWeekStart = () => E.shiftWeek(E.weekStart(Date.now()), -1);
 function homeCards() {
   let h = '';
   if (S.welcome === 'later') {
-    const left = [!gearSet() && t('stepGear'), !S.programs.length && t('stepProgram'), !S.nutri.targets && t('stepMacros')].filter(Boolean);
+    const left = [!gearSet() && t('stepGear'), !S.programs.length && t('stepProgram'), !S.nutri.targets && t('stepMacros'), !S.suppA && t('stepSupps')].filter(Boolean);
     if (left.length) h += homeCard(ic.spark, t('setupTitle'), left.join(' · '), t('continue'), 'welcomeOpen', 'welcomeSkip');
   } else if (!gearSet() && !S.settings.gearAsked && S.welcome === 'done') {
     // v1.18 : les anciens utilisateurs n'ont jamais indiqué leur matériel
@@ -2477,12 +2477,17 @@ const SQ = [
   { k: 'minor', q: 'sqAge', age: true, o: [[1, 'sqAgeMinor', '', 'spark'], [0, 'sqAgeAdult', '', 'body']] },
   { k: 'sex', q: 'sqSex', ask: () => !S.nutri.profile?.sex, o: [['m', 'male', '', 'body'], ['f', 'female', '', 'body']] },
   { k: 'prot', q: 'sqProt', ask: a => (a.goals || []).some(k => ['muscle', 'force', 'fat'].includes(k)), o: [['yes', 'sqProtYes', 'sqProtYesSub', 'check'], ['some', 'sqProtSome', '', 'equal'], ['no', 'sqProtNo', 'sqProtNoSub', 'down2'], ['unk', 'sqProtUnk', 'sqProtUnkSub', 'info']] },
+  // v1.29 : appétit (gainer), sauté si l'objectif des macros est de perdre du poids
+  { k: 'appetite', q: 'sqApp', ask: a => (a.goals || []).some(k => ['muscle', 'force'].includes(k)) && S.nutri.profile?.goal !== 'lose', o: [[0, 'sqAppNo', '', 'check'], [1, 'sqAppYes', 'sqAppYesSub', 'nutrition']] },
   { k: 'diet', q: 'sqDiet', o: [['omni', 'sqDietOmni', 'sqDietOmniSub', 'nutrition'], ['veg', 'sqDietVeg', 'sqDietVegSub', 'drop'], ['vegan', 'sqDietVegan', 'sqDietVeganSub', 'drop']] },
   { k: 'lactose', q: 'sqLact', sub: 'sqLactSub', ask: a => a.diet !== 'vegan' && a.prot !== 'yes' && (a.goals || []).some(k => ['muscle', 'force', 'fat'].includes(k)), o: [[0, 'sqLactOk', '', 'check'], [1, 'sqLactBad', 'sqLactBadSub', 'x']] },
   { k: 'fish', q: 'sqFish', ask: a => a.diet === 'omni', o: [[1, 'sqYesWeek', '', 'check'], [0, 'sqRarely', '', 'x']] },
   { k: 'mg', q: 'sqMg', sub: 'sqMgSub', o: [[1, 'sqMgYes', '', 'check'], [0, 'sqRarely', '', 'x']] },
   { k: 'sun', q: 'sqSun', sub: 'sqSunSub', o: [[1, 'sqSunYes', '', 'sun'], [0, 'sqSunNo', '', 'moon']] },
   { k: 'caf', q: 'sqCaf', ask: a => (a.goals || []).some(k => ['muscle', 'force', 'endu'].includes(k)), o: [['ok', 'sqCafOk', '', 'check'], ['sens', 'sqCafSens', 'sqCafSensSub', 'bolt'], ['none', 'sqCafNone', '', 'x']] },
+  // v1.29 : durée des efforts (électrolytes) et type de souci de sommeil (mélatonine)
+  { k: 'sweat', q: 'sqSweat', sub: 'sqSweatSub', ask: a => (a.goals || []).includes('endu'), o: [[1, 'sqSweatYes', '', 'wave'], [0, 'sqSweatNo', '', 'clock']] },
+  { k: 'sleepIss', q: 'sqSleep', ask: a => (a.goals || []).includes('sleep') && +a.minor !== 1, o: [['onset', 'sqSleepOnset', '', 'moon'], ['wake', 'sqSleepWake', '', 'clock'], ['jet', 'sqSleepJet', 'sqSleepJetSub', 'sun']] },
   { k: 'health', q: 'sqHealth', multi: 5, none: true, sub: 'sqHealthSub', o: [['kidney', 'sqKidney'], ['heart', 'sqHeart'], ['preg', 'sqPreg'], ['meds', 'sqMeds'], ['thyroid', 'sqThyroid']] },
   { k: 'budget', q: 'sqBudget', o: [[10, 'sqB10', '', '10'], [30, 'sqB30', '', '30'], [60, 'sqB60', '', '60'], [0, 'sqB0', '', 'spark']] },
 ];
@@ -2490,16 +2495,17 @@ let sq = null;
 const sqSteps = () => SQ.filter(q => (!q.age || sq.askAge) && (!q.ask || q.ask(sq.a)));
 // Grossesse : proposée seulement aux femmes (ou si le sexe est inconnu)
 const sqOpts = q => q.o.filter(o => o[0] !== 'preg' || (S.nutri.profile?.sex || sq.a.sex) !== 'm');
-A.suppQuiz = () => {
+A.suppQuiz = d => {
   const age = E.ageFromBirth(S.nutri.profile?.birth);
-  sq = { step: 0, anim: true, askAge: age == null, a: { goals: [], health: [], ...(age != null ? { minor: age < 18 ? 1 : 0 } : {}) } };
+  sq = { step: 0, anim: true, onb: !!d?.onb, askAge: age == null, a: { goals: [], health: [], ...(age != null ? { minor: age < 18 ? 1 : 0 } : {}) } };
   openSheet(sqView, { sq: true, onClose: render });
 };
 function sqView() {
   const steps = sqSteps(), anim = sq.anim ? ' anim' : ''; sq.anim = false;
   const back = sq.step ? `<button class="txt" data-a="sqBack">${ic.left}${t('goBack')}</button>` : cancelBtn();
-  let h = sheetHead(t('suppQuizShort'), back) + '<div class="sheet-body">';
-  if (sq.step >= steps.length) return h + qzBar(1, 1) + `<div class="qz-body${anim}">${suppResultHtml(sqAnswers())}</div></div>`;
+  const end = sq.step >= steps.length;
+  let h = sheetHead(t('suppQuizShort'), back, end ? doneBtn() : '') + '<div class="sheet-body">';
+  if (end) return h + qzBar(1, 1) + `<div class="qz-body${anim}">${suppResultHtml(sqAnswers())}</div></div>`;
   const q = steps[sq.step], cur = sq.a[q.k];
   h += qzBar(sq.step, steps.length) + `<div class="qz-body${anim}"><div class="qz-head"><p class="qz-step">${t('qzStep', sq.step + 1, steps.length)}</p><h2 class="qz-q">${t(q.q)}</h2>${q.sub ? `<p class="qz-sub">${t(q.sub)}</p>` : q.multi && !q.none ? `<p class="qz-sub">${t('qzPrioSub', q.multi)}</p>` : ''}</div>`;
   const on = o => q.multi ? cur.includes(o[0]) : String(cur) === String(o[0]);
@@ -2507,7 +2513,7 @@ function sqView() {
   if (q.multi) h += `<div class="pad top"><button class="btn-primary" data-a="sqNext"${!q.none && !cur.length ? ' disabled' : ''}>${t(q.none && !cur.length ? 'sqNone' : 'continue')}</button></div>`;
   return h + '</div></div>';
 }
-const sqAnswers = () => { const a = sq.a; return { ...a, minor: !!+a.minor, fish: !!+a.fish, sun: !!+a.sun, mg: a.mg == null ? undefined : !!+a.mg, lactose: a.lactose == null ? false : !!+a.lactose, budget: +a.budget || 0, prot: a.prot === 'unk' ? 'some' : a.prot === undefined ? 'yes' : a.prot, sex: S.nutri.profile?.sex || a.sex }; };
+const sqAnswers = () => { const a = sq.a; return { ...a, minor: !!+a.minor, fish: !!+a.fish, sun: !!+a.sun, mg: a.mg == null ? undefined : !!+a.mg, lactose: a.lactose == null ? false : !!+a.lactose, appetite: a.appetite == null ? undefined : !!+a.appetite, sweat: a.sweat == null ? undefined : !!+a.sweat, budget: +a.budget || 0, prot: a.prot === 'unk' ? 'some' : a.prot === undefined ? 'yes' : a.prot, sex: S.nutri.profile?.sex || a.sex }; };
 const sqGo = () => { sq.step++; sq.anim = true; refreshSheet(); qzTop(); };
 A.sqPick = d => {
   const q = sqSteps()[sq.step], o = q.o.find(x => String(x[0]) === d.v);
@@ -2533,7 +2539,9 @@ function suppResultHtml(a) {
   h += list(t('suppForYou'), r.yes) + list(t('suppMaybe'), r.maybe);
   h += `<div class="pad top"><button class="disc" data-a="sqToggleNo" aria-expanded="${sqShowNo}">${tn(sqShowNo ? 'suppHideNo' : 'suppShowNo', r.no.length)}${sqShowNo ? ic.up : ic.down}</button></div>`;
   if (sqShowNo) h += list(t('suppNo'), r.no, ' dim');
-  h += `<p class="foot">${t('suppGuideFoot')}</p><div class="pad top"><button class="btn-tinted" data-a="suppGuide">${ic.pill}<span>${t('suppGuide')}</span></button></div>`;
+  h += `<p class="foot">${t('suppGuideFoot')}</p>`;
+  if (sq?.onb) h += `<div class="pad top"><button class="btn-primary" data-a="closeSheet">${t('continue')}</button></div>`; // v1.29 : retour à la page de bienvenue
+  h += `<div class="pad top"><button class="btn-tinted" data-a="suppGuide">${ic.pill}<span>${t('suppGuide')}</span></button></div>`;
   h += `<div class="pad top"><button class="btn-tinted danger-t" data-a="suppReset">${ic.trash}<span>${t('qzReset')}</span></button></div>`;
   return h;
 }
@@ -3109,7 +3117,7 @@ A.settings = () => openSheet(() => {
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('effortFoot')}</p><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.28' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.29' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 A.setEffort = d => { S.settings.effort = d.k; save(); refreshSheet(); render(); haptic(); };
@@ -3292,21 +3300,47 @@ C.importFile = async (d, el) => {
 // ================= Bienvenue (premier lancement, v1.15) =================
 // Page d'accueil : 2 étapes facultatives (programme conseillé, macros), « Plus tard » possible
 const appIcon = () => document.querySelector('link[rel="apple-touch-icon"]')?.href || 'icons/icon-180.png';
+// v1.29 : 2 pages. Page 1 (premier lancement seulement) = réglages de base : langue, repos, fin du repos, écran.
+// Chaque choix s'applique tout de suite (mêmes réglages que Réglages → Minuteur) ; « Passer » garde ceux de base.
+let wlPage = 'steps';
+function setupView() {
+  const st = S.settings, fixed = st.rest !== 'auto';
+  const sw = (k, on, c) => `<label class="frow"><span>${t(k)}</span><input type="checkbox" switch class="switch" data-c="${c}"${on ? ' checked' : ''}></label>`;
+  let h = '<div class="sheet-body wl wl-setup">';
+  h += `<img class="wl-logo sm" src="${appIcon()}" alt=""><h1 class="wl-title">${t('welcomeTitle')}</h1><p class="wl-txt">${t('setupTxt')}</p>`;
+  h += sec(t('language')) + `<div class="group"><div class="frow"><div class="seg">${[['fr', 'Français'], ['en', 'English'], ['it', 'Italiano']].map(([k, l]) => `<button class="${st.lang === k ? 'on' : ''}" data-a="welcomeLang" data-k="${k}">${l}</button>`).join('')}</div></div></div>`;
+  h += sec(t('setupRest')) + `<div class="group"><div class="frow"><div class="seg">${[['auto', t('restAutoOpt')], ['fixed', t('restFixedOpt')]].map(([k, l]) => `<button class="${(k === 'fixed') === fixed ? 'on' : ''}" data-a="wlRest" data-k="${k}">${l}</button>`).join('')}</div></div>
+    ${fixed ? `<label class="frow"><span>${t('restDuration')}</span><select class="plain mono" data-c="setRest">${restOptions(st.rest)}</select></label>` : ''}</div><p class="foot">${t(fixed ? 'restFixedFoot' : 'restAutoFoot')}</p>`;
+  h += sec(t('setupEnd')) + `<div class="group">${sw('setupSound', st.sound, 'setSound')}${sw('setupVib', st.timerVib !== false, 'setTimerVib')}${canNotif() ? sw('setupNotif', st.restNotif !== false && Notification.permission !== 'denied', 'setRestNotif') : ''}</div><p class="foot">${t(canNotif() ? 'setupEndFoot' : 'notifNeedHome')}</p>`;
+  h += sec(t('setupDuring')) + `<div class="group">${sw('awake', st.awake !== false, 'setAwake')}</div><p class="foot">${t('setupAwakeFoot')}</p>`;
+  h += `<p class="foot">${t('setupFoot')}</p><div class="pad top"><button class="btn-primary" data-a="wlSetupNext">${t('continue')}</button></div><div class="pad"><button class="btn-tinted" data-a="wlSetupNext">${t('skip')}</button></div>`;
+  return h + '</div>';
+}
 function welcomeView() {
-  const gd = gearSet(), pd = S.programs.length > 0, md = !!S.nutri.targets, all = gd && pd && md;
+  if (wlPage === 'setup') return setupView();
+  const gd = gearSet(), pd = S.programs.length > 0, md = !!S.nutri.targets, sd = !!S.suppA, all = gd && pd && md && sd;
   // v1.25 : une étape faite reste touchable (refaire le QCM des macros ou du programme, changer le matériel)
   const step = (n, done, title, sub, a, data = {}) => row({ title: `<span class="wl-n${done ? ' done' : ''}">${done ? ic.check : n}</span><span${done ? '' : ' class="acc"'}>${title}</span>`, sub, a, data, chev: true, right: done ? `<span class="wl-ok">${t('stepRedo')}</span>` : '' });
   let h = '<div class="sheet-body wl">';
+  h += `<div class="wl-top"><button class="txt" data-a="wlSetupBack">${ic.left}${t('setupShort')}</button></div>`;
   h += `<img class="wl-logo" src="${appIcon()}" alt=""><h1 class="wl-title">${t('welcomeTitle')}</h1><p class="wl-txt">${t('welcomeTxt')}</p>`;
-  h += `<div class="pad"><div class="seg wl-lang">${[['fr', 'Français'], ['en', 'English'], ['it', 'Italiano']].map(([k, l]) => `<button class="${S.settings.lang === k ? 'on' : ''}" data-a="welcomeLang" data-k="${k}">${l}</button>`).join('')}</div></div>`;
-  h += sec(t('welcomeSteps')) + `<div class="group">${step(1, gd, t('stepGear'), gd ? esc(gearSummary()) : t('stepGearSub'), 'gearOpen')}${step(2, pd, t('stepProgram'), t('stepProgramSub'), 'quizOpen', { onb: 1 })}${step(3, md, t('stepMacros'), t('stepMacrosSub'), 'macroQuiz', { onb: 1 })}</div>`;
+  h += sec(t('welcomeSteps')) + `<div class="group">${step(1, gd, t('stepGear'), gd ? esc(gearSummary()) : t('stepGearSub'), 'gearOpen')}${step(2, pd, t('stepProgram'), t('stepProgramSub'), 'quizOpen', { onb: 1 })}${step(3, md, t('stepMacros'), t('stepMacrosSub'), 'macroQuiz', { onb: 1 })}${step(4, sd, t('stepSupps'), sd ? suppMineSub() : t('stepSuppsSub'), 'suppQuiz', { onb: 1 })}</div>`;
   h += `<p class="foot">${t('welcomeFoot')}</p>`;
   if (all) h += `<div class="pad top"><button class="btn-primary" data-a="welcomeDone">${t('letsGo')}</button></div>`;
-  else h += `<div class="pad top"><button class="btn-primary" data-a="welcomeNext">${t(gd || pd || md ? 'continue' : 'start')}</button></div><div class="pad"><button class="btn-tinted" data-a="welcomeLater">${t('later')}</button></div>`;
+  else h += `<div class="pad top"><button class="btn-primary" data-a="welcomeNext">${t(gd || pd || md || sd ? 'continue' : 'start')}</button></div><div class="pad"><button class="btn-tinted" data-a="welcomeLater">${t('later')}</button></div>`;
   return h + '</div>';
 }
-A.welcomeOpen = () => { if (!sheets.some(x => x.hub)) openSheet(welcomeView, { hub: true, cls: 'wl-sheet', onClose: () => { if (S.welcome !== 'done') S.welcome = gearSet() && S.programs.length && S.nutri.targets ? 'done' : 'later'; save(); render(); } }); };
-A.welcomeNext = () => { if (!gearSet()) A.gearOpen(); else if (!S.programs.length) A.quizOpen({ onb: 1 }); else A.macroQuiz({ onb: 1 }); };
+const wlAll = () => gearSet() && S.programs.length && S.nutri.targets && S.suppA;
+A.welcomeOpen = () => {
+  if (sheets.some(x => x.hub)) return;
+  wlPage = S.welcome === 'todo' && !S.settings.setupDone ? 'setup' : 'steps';
+  openSheet(welcomeView, { hub: true, cls: 'wl-sheet', onClose: () => { if (S.welcome !== 'done') S.welcome = wlAll() ? 'done' : 'later'; S.settings.setupDone = true; save(); render(); } });
+};
+const wlGo = p => { wlPage = p; refreshSheet(); const b = sheets.at(-1)?.wrap.querySelector('.sheet-body'); if (b) { b.scrollTop = 0; b.classList.add(p === 'setup' ? 'wl-in-l' : 'wl-in-r'); } };
+A.wlSetupNext = () => { S.settings.setupDone = true; save(); haptic(); wlGo('steps'); };
+A.wlSetupBack = () => wlGo('setup');
+A.wlRest = d => { S.settings.rest = d.k === 'fixed' ? (+S.settings.restFixed || 90) : 'auto'; save(); haptic(); refreshSheet(); };
+A.welcomeNext = () => { if (!gearSet()) A.gearOpen(); else if (!S.programs.length) A.quizOpen({ onb: 1 }); else if (!S.nutri.targets) A.macroQuiz({ onb: 1 }); else A.suppQuiz({ onb: 1 }); };
 A.welcomeLater = () => { S.welcome = 'later'; closeSheet(); };
 A.welcomeDone = () => { S.welcome = 'done'; closeSheet(); haptic(); };
 A.welcomeLang = d => { S.settings.lang = d.k; save(); render(); refreshSheet(); };
