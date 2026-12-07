@@ -9,9 +9,9 @@ Version 1.25, décembre 2026. Web app gratuite, sans compte, sans publicité, qu
 ## Au premier lancement
 La page « Bienvenue dans Raptor Gym » propose trois étapes, toutes facultatives : ton matériel (salle de sport, ou ce que tu as chez toi), un QCM qui crée ton programme, et un QCM qui calcule tes macros. Une étape déjà faite reste touchable pour la refaire. Tu peux revoir cette page dans Réglages → À propos.
 
-L'appli a 4 onglets : **Séance**, **Progrès**, **Nutrition** et **Avatar**. Les réglages sont dans la roue en haut à droite.
+L'appli a 4 onglets : **Accueil**, **Corps**, **Nutrition** et **Avatar**. Les réglages sont dans la roue en haut à droite.
 
-## Séance
+## Accueil
 - Démarrer une séance vide, depuis un de tes programmes, ou refaire une séance passée. Une séance en cours est reprise même si tu fermes l'appli.
 - **Ajouter des exercices** : coche-en autant que tu veux (un numéro montre l'ordre), puis « Ajouter N exercices ». Les filtres par muscle et par matériel, et la recherche, gardent ta sélection.
 - Pour chaque série : poids, reps (ou secondes pour le gainage), effort en **RIR** (répétitions en réserve ; le RPE reste possible dans les réglages), type (normale, échauffement, dégressive, échec). Tu peux valider une série sans tout remplir : l'appli te prévient en fin de séance.
@@ -23,11 +23,11 @@ L'appli a 4 onglets : **Séance**, **Progrès**, **Nutrition** et **Avatar**. Le
 
 **Surcharge progressive** : une suggestion discrète (+ charge, + 1 rep, garder ou −5 %) selon tes séries précédentes. Rien ne change sans que tu touches « Appliquer ». Pour les exercices assistés, c'est inversé : moins d'assistance = progrès.
 
-**Quand ça stagne** : si un exercice ne fait pas mieux que ton record pendant 3 séances, une carte « Ça stagne un peu » apparaît en haut de Séance. « Semaine légère » te propose pendant 7 jours 10 % de charge en moins et une série de moins, pour récupérer puis repartir. Ce n'est jamais obligatoire.
+**Quand ça stagne** : si un exercice ne fait pas mieux que ton record pendant 3 séances, une carte « Ça stagne un peu » apparaît en haut d’Accueil. « Semaine légère » te propose pendant 7 jours 10 % de charge en moins et une série de moins, pour récupérer puis repartir. Ce n'est jamais obligatoire.
 
-**Cartes en haut de Séance**, seulement quand c'est utile : bilan de la semaine (le lundi), stagnation, rappel de sauvegarde (plus de 30 jours). La croix les fait disparaître.
+**Cartes en haut d’Accueil**, seulement quand c'est utile : bilan de la semaine (le lundi), stagnation, rappel de sauvegarde (après ta 1re séance, puis toutes les 2 semaines ; enregistre-la dans Fichiers → iCloud Drive). La croix les fait disparaître.
 
-## Programmes (dans Séance)
+## Programmes (dans Accueil)
 « Créer un programme » : programme perso (Séance 1, Séance 2… renommables et réordonnables), splits proposés où tu choisis l'exercice de chaque muscle, ou **QCM** (objectif, jours, matériel, muscles prioritaires) qui crée un programme adapté. Fourchettes de reps et repos logiques par défaut. « Partager » envoie un code à un ami, qui l'importe avec « Importer un programme reçu ».
 
 ## Exercices
@@ -40,11 +40,11 @@ L'appli a 4 onglets : **Séance**, **Progrès**, **Nutrition** et **Avatar**. Le
 
 Tu peux créer tes propres exercices. La recherche marche par mots, dans n'importe quel ordre, en français, anglais ou italien.
 
-**Anatomie** (Séance → Anatomie) : un corps de face et de dos, 24 muscles. Touche un muscle pour voir son rôle, ses attaches et les exercices qui le travaillent.
+**Anatomie** (Accueil → Anatomie) : un corps de face et de dos, 24 muscles. Touche un muscle pour voir son rôle, ses attaches et les exercices qui le travaillent.
 
 **Outils** : calculateur de disques et calculateur de 1RM.
 
-## Progrès
+## Corps
 Le bonhomme de la semaine montre, muscle par muscle, le pourcentage de séries faites par rapport à ton programme. Puis : bilan de la semaine, jours d'affilée, calendrier, volume, séries par muscle, records, poids et mensurations, photos de progression (rangées sur ton iPhone), historique. Ouvre une séance passée pour la modifier, la refaire, la comparer ou la partager.
 
 ## Nutrition
@@ -71,7 +71,7 @@ Thème clair / sombre / auto, couleur de l'appli (11 couleurs ou couleur perso),
 ## Tes données
 - Tout est enregistré **uniquement sur ton iPhone**. Seul le scanner contacte internet (Open Food Facts, juste le code-barres).
 - **Si tu supprimes l'icône de l'écran d'accueil, tes données sont effacées.**
-- Fais de temps en temps Réglages → « Exporter mes données », et range le fichier dans Fichiers ou iCloud Drive (une fois par mois, et avant de changer de téléphone). « Importer une sauvegarde » remet tout, photos comprises.
+- Fais de temps en temps Réglages → « Exporter mes données », et range le fichier dans Fichiers ou iCloud Drive (toutes les 2 semaines, et toujours avant de changer de téléphone ou de réinstaller l’appli). « Importer une sauvegarde » remet tout, photos comprises.
 - Utilise toujours l'icône de l'écran d'accueil, pas Safari : les deux ont des données séparées.
 - Tes amis peuvent installer l'appli avec le même lien : chacun a ses propres données.
 
