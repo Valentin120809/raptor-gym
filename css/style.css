@@ -1104,3 +1104,26 @@ html.dark .av-step:not(.done):not(.on) .spr.body, html.dark .spr.shadow { filter
 @keyframes turnIn { from { transform: scaleX(.06); filter: brightness(.82); } to { transform: none; filter: none; } }
 @media (prefers-reduced-motion: reduce) { .rig > canvas.wear.turn-out, .rig > canvas.wear.turn-in { animation: none; } }
 .av-ground .pet.back { scale: -1 1; } /* le dino compagnon se retourne avec l'avatar */
+
+/* v1.24 : bonhomme animé (mouvement de l'exercice) */
+.mv-card { position: relative; padding: 6px 10px 2px; }
+.mv-fig { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; overflow: visible; }
+.mv-fig line { stroke-linecap: round; }
+.mv-body { stroke: color-mix(in srgb, var(--label) 46%, var(--card)); }
+.mv-far { stroke: color-mix(in srgb, var(--label) 20%, var(--card)); }
+.mv-hl { stroke: var(--accent); }
+.mv-head { fill: color-mix(in srgb, var(--label) 46%, var(--card)); }
+.mv-headhl { fill: var(--accent); }
+.mv-hand { fill: color-mix(in srgb, var(--label) 60%, var(--card)); }
+.mv-ground { stroke: var(--sep); stroke-width: 1.5; }
+.mv-bench { fill: color-mix(in srgb, var(--label) 14%, var(--card)); }
+.mv-rail { stroke: color-mix(in srgb, var(--label) 24%, var(--card)); }
+.mv-pad { stroke: color-mix(in srgb, var(--label) 18%, var(--card)); }
+.mv-padc { fill: color-mix(in srgb, var(--label) 22%, var(--card)); }
+.mv-plate { fill: color-mix(in srgb, var(--label) 72%, var(--card)); }
+.mv-hub { fill: var(--card); }
+.mv-cable { stroke: color-mix(in srgb, var(--label) 40%, var(--card)); }
+.mv-band { stroke: color-mix(in srgb, var(--accent) 55%, var(--card)); }
+.mv-pulley { fill: var(--card); stroke: color-mix(in srgb, var(--label) 40%, var(--card)); stroke-width: 2; }
+.mv-ph { position: absolute; top: 10px; left: 14px; font-size: 0.78rem; font-weight: 600; color: var(--label2); padding: 3px 9px; border-radius: 999px; background: var(--fill); transition: color .2s, background .2s; }
+.mv-ph.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
