@@ -3,7 +3,7 @@
 // v1.20 : « Mon perso » en pixel art (dessins générés avec Gemini, recadrés dans img/av/).
 // Un gars de la muscu qui se transforme au fil des séances (5 formes), des dinos à collectionner
 // en battant ses propres records (exploits personnalisés), des accessoires, des décors et des coffres.
-import { PX as WPX, PT as WPT } from './wear.js';
+import { PX as WPX, PT as WPT, RIG_W, viewOf } from './wear.js';
 const T3 = (fr, en, it) => ({ fr, en, it });
 
 // ---- Formes : selon le nombre de séances terminées ----
@@ -35,28 +35,14 @@ export const UNLOCKS = [
 ];
 export const unlocked = (lvl, id) => lvl >= (UNLOCKS.find(u => u.id === id)?.lvl || 0);
 
-// ---- Personnage : 5 sprites (img/av/hero0..4.png, redessinés plus finement en v1.22) et points d'accroche des accessoires (en pixels natifs) ----
-// hx = centre de la tête, ex/ey = centre des yeux, n = cou, wx/wy = taille (haut du short), ww = largeur du short, sy/sw = épaules
-// hk = taille de la tête par rapport à celle du gars (accessoires de tête)
-const R = (o) => ({ ey: 13.5, hk: 1, wx: o.nx, ...o });
-export const RIG = [
-  R({ w: 46, h: 122, hx: 24.0, ex: 23.0, ey: 28.0, hk: 1.07, nx: 24.0, ny: 36.0, wy: 72.0, ww: 24.0, sy: 39.0, sw: 25.3 }),
-  R({ w: 60, h: 126, hx: 30.5, ex: 29.4, ey: 23.0, hk: 1.24, nx: 30.5, ny: 31.0, wy: 74.0, ww: 31.0, sy: 38.0, sw: 29.9 }),
-  R({ w: 76, h: 130, hx: 41.5, ex: 41.5, ey: 23.0, hk: 1.17, nx: 41.5, ny: 31.0, wy: 78.0, ww: 35.0, sy: 38.0, sw: 36.8 }),
-  R({ w: 129, h: 137, hx: 68.5, ex: 68.5, ey: 24.0, hk: 1.4, nx: 68.5, ny: 36.0, wy: 86.0, ww: 49.0, sy: 29.9, sw: 57.5 }),
-  R({ w: 131, h: 137, hx: 71.5, ex: 71.5, ey: 24.0, hk: 1.3, nx: 71.5, ny: 36.0, wy: 84.0, ww: 46.0, sy: 31.0, sw: 57.5 }),
-];
-// Hauteur à l'écran (en pixels « du gars » de la v1.20) : les deux versions, dessinées plus finement, sont réduites à cette taille
+// ---- Personnage : 5 formes × 5 vues (v1.26, dessins Gemini ; points d'accroche dans js/rig360.js) ----
+// Hauteur à l'écran (en pixels « du gars » de la v1.20) : chaque forme est réduite ou agrandie à cette taille
 export const SHOW_H = [103, 104, 105, 108, 110];
-// Version féminine (img/av/heroF0..4.png) : dessinée un peu plus finement, affichée à la même hauteur que le gars
-export const RIG_F = [
-  R({ w: 37, h: 124, hx: 21.5, ex: 21.5, ey: 19.5, nx: 21.5, ny: 30, wx: 20.5, wy: 64, ww: 23, sy: 31, sw: 22 }),
-  R({ w: 43, h: 127, hx: 23.3, ex: 23.3, ey: 19.5, nx: 23.3, ny: 30, wx: 22.5, wy: 65, ww: 25, sy: 31, sw: 25 }),
-  R({ w: 47, h: 129, hx: 25.5, ex: 25.5, ey: 19.5, nx: 25.5, ny: 30, wx: 24.5, wy: 63.5, ww: 30, sy: 31, sw: 30 }),
-  R({ w: 54, h: 134, hx: 29.5, ex: 29.5, ey: 19.5, nx: 29.5, ny: 29, wx: 28, wy: 64, ww: 32, sy: 30, sw: 38 }),
-  R({ w: 64, h: 136, hx: 33.5, ex: 33.5, ey: 19.5, nx: 33.5, ny: 28, wx: 32, wy: 66, ww: 34, sy: 28, sw: 46 }),
-];
-export const rigOf = (stage, sex) => (sex === 'f' ? RIG_F : RIG)[stage];
+export const rigOf = (stage, sex, v = 0) => RIG_W[sex === 'f' ? 'f' : 'm'][stage][v];
+// Rotation : 8 directions (0 face, 1 trois-quarts, 2 profil, 3 trois-quarts dos, 4 dos, puis 5-7 = miroir de 3-1)
+export const DIRS = 8;
+export const dirView = d => [0, 1, 2, 3, 4, 3, 2, 1][((d % 8) + 8) % 8];
+export const dirMirror = d => ((d % 8) + 8) % 8 > 4;
 
 // ---- Objets : slot, prix (griffes), rareté c/r/e/l, chest = seulement dans les coffres ----
 const I = (id, slot, fr, en, it, price, rar, opt = {}) => ({ id, slot, name: T3(fr, en, it), price, rar, ...opt });
@@ -201,14 +187,19 @@ function accPos(id, r, k = 1) {
 const FLOOR_W = { it_db: 26, it_kb: 15, it_shaker: 11, it_wrist: 20, it_gloves: 24, it_shoes: 26, it_trophy: 19, it_bottle: 9, it_rope: 22, it_plate: 18, it_pinkdb: 24, it_mat: 22, it_tub: 13 };
 // Personnage habillé ; u = taille d'un pixel natif à l'écran
 // v1.23 : le perso et ses accessoires portés sont peints dans une toile (js/wear.js) sur la même grille de pixels ;
-// view = 'f' (face) ou 'b' (dos). Seuls les objets posés au sol restent des images à côté des pieds.
+// view = 0..4 (v1.26 : face, trois-quarts, profil, trois-quarts dos, dos). Seuls les objets posés au sol restent des images à côté des pieds.
 const WEAR_SLOTS = ['head', 'eyes', 'neck', 'waist', 'back', 'fit'];
-export const wearKey = (stage, eq = {}, sex = 'm', view = 'f') => [stage, sex === 'f' ? 'f' : 'm', view === 'b' ? 'b' : 'f', ...WEAR_SLOTS.map(k => ITEM[eq[k]] ? eq[k] : '')].join('|');
-export function heroHtml(stage, eq = {}, u = 2, { aura = false, sex = 'm', view = 'f' } = {}) {
-  const r = rigOf(stage, sex), k = SHOW_H[stage] / r.h; // même hauteur à l'écran pour les deux versions
-  const uu = u * k, cw = r.w + 2 * WPX, ch = r.h + WPT + 2;
+export const wearKey = (stage, eq = {}, sex = 'm', view = 0) => [stage, sex === 'f' ? 'f' : 'm', String(viewOf(view)), ...WEAR_SLOTS.map(k => ITEM[eq[k]] ? eq[k] : '')].join('|');
+// turn = true : les 5 vues sont peintes d'un coup (une seule visible), la rotation ne fait que changer de toile
+export function heroHtml(stage, eq = {}, u = 2, { aura = false, sex = 'm', view = 0, dir = null, turn = false } = {}) {
+  const r = rigOf(stage, sex), k = SHOW_H[stage] / r.h; // même hauteur à l'écran pour toutes les formes
+  const uu = u * k, d = dir == null ? (viewOf(view) === 4 ? 4 : viewOf(view)) : dir, vis = dirView(d);
   const floor = eq.floor && ITEM[eq.floor] ? (() => { const [x, y, w, tx, ty] = accPos(eq.floor, r, 1 / k); return spr(eq.floor, `left:${px(x * uu)};top:${px(y * uu)};width:${px(w * uu)};transform:translate(${tx}%,${ty}%)`, 'acc'); })() : '';
-  return `<div class="rig${aura ? ' aura' : ''}" style="width:${px(r.w * uu)};height:${px(r.h * uu)}"><canvas class="spr wear" data-wear="${wearKey(stage, eq, sex, view)}" width="${cw}" height="${ch}" style="left:${px(-WPX * uu)};top:${px(-WPT * uu)};width:${px(cw * uu)};height:${px(ch * uu)}"></canvas>${floor}</div>`;
+  const cv = v => {
+    const rv = rigOf(stage, sex, v), cw = rv.w + 2 * WPX, ch = rv.h + WPT + 2;
+    return `<canvas class="spr wear" data-v="${v}" data-wear="${wearKey(stage, eq, sex, v)}" width="${cw}" height="${ch}"${v === vis ? '' : ' hidden'} style="left:${px((r.ncx - rv.ncx - WPX) * uu)};top:${px((r.h - rv.h - WPT) * uu)};width:${px(cw * uu)};height:${px(ch * uu)}"></canvas>`;
+  };
+  return `<div class="rig${aura ? ' aura' : ''}" style="width:${px(r.w * uu)};height:${px(r.h * uu)}"><div class="spin${dirMirror(d) ? ' mir' : ''}" style="transform-origin:${px(r.ncx * uu)} 50%">${turn ? [0, 1, 2, 3, 4].map(cv).join('') : cv(vis)}</div>${floor}</div>`;
 }
 // Largeur affichée (en pixels « du gars ») : les bébés restent petits
 const DINO_W = { raptor: 68, blue: 69, trex: 66, trice: 73, ptero: 82, stego: 81, anky: 72, spino: 90, brachio: 73, gold: 75, braptor: 46, btrex: 42, btrice: 48, mraptor: 66, para: 66, pachy: 62, dilo: 64, diplo: 80 };
@@ -216,9 +207,9 @@ export const dinoHtml = (id, u = 2, cls = '') => spr('dino_' + id, `height:auto;
 const fitSvg = x => `<svg class="it fit-ic" viewBox="0 0 40 44" aria-hidden="true"><path d="M12 3h4c1 3 7 3 8 0h4l1 5c0 4 3 5 3 9v10H8V17c0-4 3-5 3-9z" fill="${x.top || '#3A5FCD'}" stroke="rgba(0,0,0,.35)" stroke-width="1.4"/><path d="M8 28h24v8l-3 6h-7l-2-5-2 5h-7l-3-6z" fill="${x.bot || '#232228'}" stroke="rgba(0,0,0,.35)" stroke-width="1.4"/></svg>`;
 export const itemHtml = (id, cls = '') => ITEM[id]?.slot === 'fit' ? fitSvg(ITEM[id]).replace('class="it fit-ic"', `class="it fit-ic ${cls}"`) : spr(id, '', 'it ' + cls);
 // Scène complète : décor + personnage + dino compagnon
-export function sceneHtml(g, stage, { u = 2.2, aura = false, cls = '', view = 'f' } = {}) {
-  const bg = g.eq?.bg || 'bg_gym';
-  return `<div class="av-scene ${cls}" style="background-image:url(img/av/${bg}.png)"><div class="av-ground">${heroHtml(stage, g.eq, u, { aura, sex: g.sex, view })}${g.pet ? dinoHtml(g.pet, u * 0.8, 'pet' + (view === 'b' ? ' back' : '')) : ''}</div></div>`;
+export function sceneHtml(g, stage, { u = 2.2, aura = false, cls = '', view = 0, dir = null, turn = false } = {}) {
+  const bg = g.eq?.bg || 'bg_gym', d = dir == null ? viewOf(view) : dir, back = [3, 4, 5].includes(((d % 8) + 8) % 8);
+  return `<div class="av-scene ${cls}" style="background-image:url(img/av/${bg}.png)"><div class="av-ground">${heroHtml(stage, g.eq, u, { aura, sex: g.sex, dir: d, turn })}${g.pet ? dinoHtml(g.pet, u * 0.8, 'pet' + (back ? ' back' : '')) : ''}</div></div>`;
 }
 
 // ---- Quêtes ----

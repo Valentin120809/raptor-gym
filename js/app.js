@@ -2664,9 +2664,9 @@ function checkLevel() {
   openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="av-up"><div class="av-solo cheer">${AV.heroHtml(avStage(), g.eq, 1.6, { aura: avOpen('aura'), sex: avSex() })}</div><p class="qz-step">${t('avLevelUp')}</p><h2 class="qz-q big">${t('avLvl', lvl)}</h2><p class="qz-sub">${t('avLevelGift', 50 * (lvl - from))}${chTxt ? ' ' + t('avLevelBox', chTxt) : ''}</p>${un.map(u => `<p class="av-unl">${ic.check}${t('avUnlocked', esc(L(u.name)))}</p>`).join('')}</div></div>`, { cls: 'av-sheet' });
 }
 const avStage = () => AV.stageOf(S.workouts.length);
-// v1.23 : vue de l'avatar (face / dos), le perso tourne sur lui-même (bouton ou glisser le doigt)
-let avView = 'f';
-const avScene = (o = {}) => AV.sceneHtml(S.game, avStage(), { aura: avOpen('aura'), view: avView, ...o });
+// v1.26 : rotation 360° de l'avatar sur 8 directions (glisser le doigt sur la scène, ou bouton = un tour complet)
+let avDir = 0;
+const avScene = (o = {}) => AV.sceneHtml(S.game, avStage(), { aura: avOpen('aura'), dir: avDir, turn: true, ...o });
 let avPickSex = 'm';
 let avSeg = 'quests', avSlot = 'head';
 function vAvatar() {
@@ -2679,7 +2679,7 @@ function vAvatar() {
   syncFeats();
   const g = S.game, st = gameStats(), stage = avStage(), lv = AV.levelOf(totalXp()), next = AV.STAGES[stage + 1];
   h += `<section class="av-top"><div class="av-pills"><span class="gpill acc">${ic.claw}<b>${nf(g.coins, 0)}</b></span><span class="av-pills-r">${g.pep ? `<button class="gpill pep" data-a="avPepInfo">${AV.itemHtml('it_pep', 'pill-ic')}<b>${g.pep}</b></button>` : ''}<button class="gpill" data-a="avSeg" data-k="chests">${ic.chest}<b>${boxN()}</b></button></span></div>`;
-  h += `<div class="av-stage-w"><button class="av-stage" data-a="avCheer" aria-label="${t('avCheerLbl')}">${avScene()}</button><button class="av-turn glass" data-a="avTurn" aria-label="${t('avTurn')}">${ic.turn}<span>${avView === 'b' ? t('avFront') : t('avBack')}</span></button></div><div class="av-bubble" id="avBubble" hidden></div>`;
+  h += `<div class="av-stage-w"><button class="av-stage" data-a="avCheer" aria-label="${t('avCheerLbl')}">${avScene()}</button><button class="av-turn glass" data-a="avTurn" aria-label="${t('avTurn')}">${ic.turn}<span>${t('avTurn')}</span></button></div><div class="av-bubble" id="avBubble" hidden></div>`;
   h += `<div class="av-id"><button class="av-name" data-a="avRename">${esc(g.name || t('avHeroName'))}${ic.edit}</button><span>${esc(L(AV.stageName(stage, g.sex)))} · ${t('avLvl', lv.lvl)}</span></div>`;
   h += `<div class="av-xp"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * lv.rest / lv.need)}%"></div></div><span class="mono">${lv.rest} / ${lv.need} XP</span></div></section>`;
   // Parcours : les 5 formes
@@ -2784,27 +2784,29 @@ A.setAvSex = d => { if (!gameReady()) return; S.game.sex = d.k === 'f' ? 'f' : '
 A.avSeg = d => { avSeg = d.k; haptic(); render(); };
 A.avSlot = d => { avSlot = d.k; haptic(); render(); chipIntoView('avSlot'); };
 A.avRename = async () => { const v = await askText(t('avNameQ'), { value: S.game.name, placeholder: t('avHeroName') }); if (v == null) return; S.game.name = v.slice(0, 20); save(); render(); };
-// Demi-tour : le perso s'aplatit (de profil), on change de vue, il revient — le décor ne bouge pas
-let turning = false, avSwiped = 0;
+// Rotation : on montre la toile de la direction voulue (les 5 vues sont déjà peintes) ; le décor ne bouge pas
+function avSetDir(d) {
+  avDir = ((d % AV.DIRS) + AV.DIRS) % AV.DIRS;
+  const st = document.querySelector('.av-stage'); if (!st) return;
+  const v = AV.dirView(avDir);
+  st.querySelectorAll('canvas.wear[data-v]').forEach(c => { c.hidden = +c.dataset.v !== v; });
+  st.querySelector('.spin')?.classList.toggle('mir', AV.dirMirror(avDir));
+  st.querySelector('.pet')?.classList.toggle('back', [3, 4, 5].includes(avDir));
+}
+let turning = 0, avSwiped = 0;
+// Bouton : un tour complet (8 étapes), il revient de face
 A.avTurn = () => {
   if (turning) return;
-  const cv = document.querySelector('.av-stage canvas.wear'); if (!cv) { avView = avView === 'b' ? 'f' : 'b'; render(); return; }
-  turning = true; haptic();
-  cv.classList.add('turn-out');
-  setTimeout(() => {
-    avView = avView === 'b' ? 'f' : 'b';
-    const st = document.querySelector('.av-stage'); if (st) st.innerHTML = avScene();
-    const b = document.querySelector('.av-turn span'); if (b) b.textContent = avView === 'b' ? t('avFront') : t('avBack');
-    const n = document.querySelector('.av-stage canvas.wear'); if (n) { n.classList.add('turn-in'); setTimeout(() => n.classList.remove('turn-in'), 260); }
-    turning = false;
-  }, 170);
+  haptic(); let n = 0; const d0 = avDir;
+  turning = setInterval(() => { n++; avSetDir(d0 + n); if (n >= AV.DIRS) { clearInterval(turning); turning = 0; } }, 85);
 };
-// Glisser le doigt de gauche à droite (ou l'inverse) sur la scène = demi-tour
+// Glisser le doigt sur la scène : le perso suit le doigt (une direction tous les 22 px)
 document.addEventListener('pointerdown', e => {
-  const st = e.target.closest && e.target.closest('.av-stage'); if (!st) return;
-  const x0 = e.clientX, y0 = e.clientY;
-  const up = ev => { document.removeEventListener('pointerup', up); const dx = ev.clientX - x0, dy = ev.clientY - y0; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { avSwiped = Date.now(); A.avTurn(); } };
-  document.addEventListener('pointerup', up);
+  const st = e.target.closest && e.target.closest('.av-stage'); if (!st || turning) return;
+  const x0 = e.clientX, y0 = e.clientY, d0 = avDir; let moved = false;
+  const mv = ev => { const dx = ev.clientX - x0; if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(ev.clientY - y0)) moved = true; if (!moved) return; const nd = d0 + Math.round(dx / 22); if (nd !== avDir) { avSetDir(nd); if (navigator.vibrate) try { navigator.vibrate(4); } catch {} } };
+  const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); if (moved) avSwiped = Date.now(); };
+  document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
 });
 let cheerT = 0;
 A.avCheer = () => {
@@ -3107,7 +3109,7 @@ A.settings = () => openSheet(() => {
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('effortFoot')}</p><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.25' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.26' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 A.setEffort = d => { S.settings.effort = d.k; save(); refreshSheet(); render(); haptic(); };

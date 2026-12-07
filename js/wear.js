@@ -1,11 +1,14 @@
 // v1.23 : accessoires « portés » — dessinés pixel par pixel sur la grille du personnage (même taille de pixel,
 // ils épousent la tête, le cou, la taille et passent derrière les bras), vue de face et vue de dos.
 // Avant (v1.20–1.22) : des images posées par-dessus, plus fines que le perso → effet « autocollant ».
-// RIG_W : points d'accroche relevés sur chaque sprite de face (outil tools/export_rig.py) ; la vue de dos est le miroir.
+// v1.26 : rotation 360° — 5 vues par forme (0 face, 1 trois-quarts, 2 profil, 3 trois-quarts dos, 4 dos), dessinées par Gemini ;
+// les vues de gauche sont le miroir (CSS). RIG_W[sexe][forme][vue] : points d'accroche relevés automatiquement sur chaque vue
+// (outil tools/anchors.py, fichier js/rig360.js).
 //   ew = écart des yeux (sert d'échelle), eL/eR = yeux, L/R = côtés du crâne, yb = ligne du front, top = haut du crâne,
 //   ncx/nhw = centre et demi-largeur du cou, ny = sous le menton, nyb = base du cou, wy = taille (haut du short),
 //   ts = torse ligne par ligne [y, gauche, droite] (bras exclus), sa/sb = largeur avec les bras, hip = bas du short, calf = mollets
-export const RIG_W = {"m":[{"w":46,"h":122,"ew":10.0,"ey":23.0,"eL":[23.5,23],"eR":[33.5,23],"fx":28.5,"chin":33,"L":13.5,"R":41.0,"yb":17,"top":1,"ncx":21.5,"nhw":4.5,"ny":35,"nyb":38,"wy":73,"ts":[[61,13,39],[62,13,39],[63,13,40],[64,13,39],[65,13,40],[66,12,40],[67,12,40],[68,12,36],[69,12,36],[70,12,36],[71,12,36],[72,12,36],[73,12,36],[74,12,36],[75,12,36],[76,0,36],[77,0,36],[78,0,36],[79,0,36],[80,1,36],[81,3,24],[82,12,24]],"sa":5,"sb":36,"hip":86,"calf":100},{"w":60,"h":126,"ew":12.5,"ey":22.0,"eL":[29.5,22],"eR":[42,22],"fx":35.75,"chin":34,"L":17.0,"R":51.4,"yb":14,"top":1,"ncx":33.5,"nhw":6.5,"ny":36,"nyb":38,"wy":75,"ts":[[63,20,54],[64,19,55],[65,19,55],[66,19,55],[67,19,55],[68,18,55],[69,18,56],[70,17,47],[71,17,47],[72,17,47],[73,17,47],[74,17,47],[75,17,47],[76,17,47],[77,16,47],[78,16,47],[79,2,59],[80,2,59],[81,2,59],[82,2,59],[83,3,58],[84,3,57]],"sa":6,"sb":50,"hip":88,"calf":103},{"w":76,"h":130,"ew":13,"ey":23.5,"eL":[39,23.5],"eR":[52,23.5],"fx":45.5,"chin":36,"L":26.0,"R":61.8,"yb":15,"top":2,"ncx":43.5,"nhw":6.5,"ny":38,"nyb":38,"wy":78,"ts":[[66,27,57],[67,27,57],[68,27,57],[69,27,58],[70,27,58],[71,27,58],[72,27,58],[73,26,59],[74,26,59],[75,26,59],[76,26,59],[77,26,59],[78,26,59],[79,25,60],[80,25,60],[81,25,60],[82,25,60],[83,24,61],[84,24,61],[85,6,75],[86,6,75],[87,6,73]],"sa":8,"sb":67,"hip":92,"calf":107},{"w":129,"h":137,"ew":13.5,"ey":23.75,"eL":[66,24],"eR":[79.5,23.5],"fx":72.75,"chin":38,"L":52.5,"R":89.6,"yb":15,"top":1,"ncx":70.5,"nhw":6.5,"ny":40,"nyb":40,"wy":83,"ts":[[71,44,88],[72,46,88],[73,47,87],[74,47,86],[75,48,86],[76,48,86],[77,48,86],[78,48,87],[79,48,87],[80,47,87],[81,47,87],[82,46,88],[83,45,89],[84,45,90],[85,45,91],[86,44,92],[87,43,94],[88,42,94],[89,41,95],[90,41,96],[91,40,97],[92,40,97]],"sa":9,"sb":116,"hip":99,"calf":112},{"w":131,"h":137,"ew":13,"ey":23.75,"eL":[68,24],"eR":[81,23.5],"fx":74.5,"chin":38,"L":55.0,"R":90.8,"yb":16,"top":1,"ncx":72.5,"nhw":6.5,"ny":40,"nyb":40,"wy":82,"ts":[[70,39,91],[71,41,89],[72,44,89],[73,45,88],[74,46,87],[75,47,87],[76,48,87],[77,48,87],[78,48,87],[79,47,87],[80,47,88],[81,47,88],[82,46,89],[83,46,90],[84,45,91],[85,44,92],[86,43,93],[87,43,95],[88,42,96],[89,41,96],[90,40,97],[91,40,98]],"sa":10,"sb":119,"hip":101,"calf":112}],"f":[{"w":37,"h":124,"ew":9,"ey":18.0,"eL":[17,18],"eR":[26,18],"fx":21.5,"chin":28,"L":9.4,"R":32.8,"yb":12,"top":4,"ncx":18.0,"nhw":4.0,"ny":30,"nyb":32,"wy":65,"ts":[[53,11,33],[54,11,27],[55,11,27],[56,11,34],[57,10,34],[58,10,34],[59,10,34],[60,9,34],[61,9,34],[62,9,34],[63,9,35],[64,9,30],[65,8,30],[66,8,30],[67,8,36],[68,8,36],[69,8,36],[70,0,36],[71,0,36],[72,0,36],[73,1,36],[74,3,35]],"sa":5,"sb":31,"hip":80,"calf":102},{"w":43,"h":127,"ew":9.5,"ey":18.5,"eL":[17.5,18.5],"eR":[27,18.5],"fx":22.25,"chin":29,"L":9.4,"R":34.1,"yb":13,"top":4,"ncx":21.5,"nhw":4.5,"ny":31,"nyb":32,"wy":66,"ts":[[54,14,30],[55,14,30],[56,13,30],[57,13,30],[58,13,38],[59,12,39],[60,12,31],[61,11,31],[62,11,32],[63,11,32],[64,11,32],[65,10,33],[66,10,33],[67,10,33],[68,10,33],[69,9,33],[70,1,33],[71,1,40],[72,1,41],[73,1,41],[74,1,41],[75,1,40]],"sa":4,"sb":35,"hip":80,"calf":104},{"w":47,"h":129,"ew":9,"ey":18.5,"eL":[21,18.5],"eR":[30,18.5],"fx":25.5,"chin":29,"L":13.4,"R":36.8,"yb":13,"top":4,"ncx":24.5,"nhw":4.5,"ny":31,"nyb":31,"wy":63,"ts":[[51,14,41],[52,15,41],[53,15,33],[54,16,33],[55,16,33],[56,16,33],[57,16,33],[58,15,33],[59,15,34],[60,14,34],[61,13,34],[62,14,35],[63,13,35],[64,13,35],[65,12,36],[66,12,36],[67,11,36],[68,11,37],[69,11,37],[70,11,37],[71,10,37],[72,1,38]],"sa":5,"sb":38,"hip":81,"calf":106},{"w":54,"h":134,"ew":9.5,"ey":18.5,"eL":[25.5,18.5],"eR":[35,18.5],"fx":30.25,"chin":29,"L":17.4,"R":42.1,"yb":13,"top":4,"ncx":29.5,"nhw":4.5,"ny":31,"nyb":31,"wy":66,"ts":[[54,18,49],[55,19,39],[56,19,39],[57,20,39],[58,20,39],[59,20,39],[60,19,39],[61,19,39],[62,18,40],[63,18,40],[64,17,40],[65,17,40],[66,16,41],[67,16,41],[68,15,41],[69,15,42],[70,15,42],[71,14,43],[72,14,43],[73,14,43],[74,13,43],[75,3,43]],"sa":5,"sb":46,"hip":87,"calf":110},{"w":64,"h":136,"ew":10.5,"ey":18.5,"eL":[29,18.5],"eR":[39.5,18.5],"fx":34.25,"chin":28,"L":20.1,"R":47.4,"yb":12,"top":4,"ncx":33.0,"nhw":5.0,"ny":30,"nyb":30,"wy":67,"ts":[[55,19,46],[56,20,46],[57,21,45],[58,22,45],[59,22,45],[60,22,45],[61,22,45],[62,21,46],[63,21,46],[64,21,46],[65,20,46],[66,20,47],[67,20,47],[68,19,48],[69,19,48],[70,18,48],[71,18,48],[72,17,49],[73,17,49],[74,17,50],[75,16,50],[76,16,50]],"sa":6,"sb":56,"hip":90,"calf":112}]};
+export { RIG_W } from './rig360.js';
+import { RIG_W } from './rig360.js';
 export const PX = 26, PT = 18; // marge autour du sprite (ailes, cornes, couronne)
 
 // ---------- Couleurs ----------
@@ -85,14 +88,7 @@ class Lay {
 }
 
 // ---------- Ancrages selon la vue (dos = miroir) ----------
-function anchors(r, view) {
-  if (view !== 'b') return { ...r, face: 'r' };
-  const W = r.w - 1, m = x => W - x;
-  return {
-    ...r, face: 'b', fx: m(r.fx), eL: [m(r.eR[0]), r.eR[1]], eR: [m(r.eL[0]), r.eL[1]], L: m(r.R), R: m(r.L), ncx: m(r.ncx),
-    ts: r.ts.map(([y, l, rr]) => [y, m(rr), m(l)]), sa: m(r.sb), sb: m(r.sa),
-  };
-}
+function anchors(r, v) { return { ...r, face: v >= 3 ? 'b' : 'r', v }; }
 
 // ---------- Outils de placement ----------
 // segment du corps sur une ligne, autour de x (null si vide)
@@ -235,7 +231,8 @@ function temples(T, a, c, col) {
   const y = Math.round((a.eL[1] + a.eR[1]) / 2 - 0.5), s = segAt(c.body, y, (a.L + a.R) / 2);
   if (!s) return; T.set(s[0] + 1, y, col); T.set(s[0] + 2, y, col); T.set(s[1] - 1, y, col); T.set(s[1] - 2, y, col);
 }
-function earArm(T, a, c, x0, y, col) { let x = Math.round(x0); const lim = Math.floor(a.L) + 1; while (x > lim) { T.set(x, y, col); x--; } }
+// branche jusqu'à l'oreille : bord du crâne de face, milieu de la tête de profil (v1.26)
+function earArm(T, a, c, x0, y, col) { let x = Math.round(x0); const lim = Math.floor(a.v === 2 ? a.L + 0.48 * (a.R - a.L) : a.L) + 1; while (x > lim) { T.set(x, y, col); x--; } }
 D.it_shades = (T, a, c) => {
   const s = sc(a), p = PAL.shade;
   if (c.view === 'b') return temples(T, a, c, p.f);
@@ -495,14 +492,16 @@ function loadImg(src) {
   if (!imgs.has(src)) imgs.set(src, new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; }));
   return imgs.get(src);
 }
-export const bodySrc = (stage, sex, view) => `img/av/${sex === 'f' ? (view === 'b' ? 'heroFB' : 'heroF') : (view === 'b' ? 'heroB' : 'hero')}${stage}.png`;
+export const viewOf = view => view === 'b' ? 4 : view === 'f' ? 0 : Math.max(0, Math.min(4, +view || 0));
+export const bodySrc = (stage, sex, v) => `img/av/hero${sex === 'f' ? 'F' : ''}${stage}${v ? '_' + v : ''}.png`;
 const cache = new Map(), ready = new Map();
 export async function render(stage, sex, view, eq) {
   const key = [stage, sex, view, ...['head', 'eyes', 'neck', 'waist', 'back', 'fit'].map(k => eq[k] || '')].join('|');
   if (cache.has(key)) return cache.get(key);
   const p = (async () => {
-    const im = await loadImg(bodySrc(stage, sex, view));
-    const rr = RIG_W[sex === 'f' ? 'f' : 'm'][stage], a = anchors(rr, view);
+    const v = viewOf(view); view = v >= 3 ? 'b' : 'f';
+    const im = await loadImg(bodySrc(stage, sex, v));
+    const rr = RIG_W[sex === 'f' ? 'f' : 'm'][stage][v], a = anchors(rr, v);
     const W = rr.w + 2 * PX, H = rr.h + PT + 2;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d'); g.drawImage(im, PX, PT);
@@ -513,12 +512,12 @@ export async function render(stage, sex, view, eq) {
     // v1.25 : tenue (débardeur / short recolorés, ombres gardées)
     const fit = eq.fit && FITS[eq.fit]; if (fit) recolor(body, fit, a);
     const ctx = {
-      body, back, front, sex, view, o: hex(sex === 'f' ? '#2d1c24' : '#46002d'),
+      body, back, front, sex, view, v, o: hex(sex === 'f' ? '#2d1c24' : '#46002d'),
       // efface les cheveux au-dessus d'une ligne, hors de l'objet (bonnet, casquette, casque) ; la queue de cheval reste
       eraseAbove(yc, l, r, T) {
         for (let y = -PT; y < yc - 1; y++) for (let x = -PX; x < rr.w + PX; x++) {
           if (T.get(x, y) || !body.get(x, y)) continue;
-          if (sex === 'f' && (view === 'b' ? x > a.R : x < a.L)) continue;
+          if (sex === 'f' && v < 4 && x < a.L) continue;
           body.set(x, y, 0);
         }
       },
