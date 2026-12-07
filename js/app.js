@@ -901,9 +901,11 @@ A.finishWorkout = async () => {
     id: w.id, start: w.start, end: Date.now(), name: w.name, programId: w.programId, dayId: w.dayId, notes: w.notes,
     exercises: done.map(e => ({ exId: e.exId, notes: e.notes, ...(e.ss ? { ss: true } : {}), sets: e.sets.map(s => ({ w: +s.w || 0, r: +s.r || 0, rpe: s.rpe === '' ? '' : +s.rpe, type: s.type, done: true, ...(s.note ? { note: s.note } : {}) })) })),
   };
+  // Piment (coffres) : XP doublée pour cette séance (+25 XP de plus)
+  let pep = false; if (gameReady() && S.game.pep > 0) { S.game.pep--; S.game.xp += 25; pep = true; }
   S.workouts.push(rec); S.active = null; S.timer = null; liveStop(); save(); render(); haptic();
   const nSets = rec.exercises.reduce((a, e) => a + e.sets.length, 0);
-  openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="done-hero">${doneHeroHtml(rec)}<h2>${t('wellDone')}</h2><p>${esc(rec.name)}</p></div>
+  openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="done-hero">${doneHeroHtml(rec, pep)}<h2>${t('wellDone')}</h2><p>${esc(rec.name)}</p></div>
     <div class="stats">${stat(dur(rec.end - rec.start), t('duration'))}${stat(nf(E.volume(rec), 0) + ' kg', t('volume'))}${stat(nSets, t('sets'))}</div>
     ${goals.length ? sec(t('goalReached')) + `<div class="group">${goals.map(x => row({ title: `<span class="pr">${ic.target}</span>${esc(exName(x.exId))}`, right: nf(x.g) + ' kg' })).join('')}</div>` : ''}
     ${prs.length ? sec(t('newRecords')) + `<div class="group">${prs.map(p => row({ title: `<span class="pr">${ic.trophy}</span>${esc(exName(p.exId))}`, right: nf(p.e1rm) + ' kg' })).join('')}</div><p class="foot">${t('e1rmNote')}</p>` : ''}${doneFeatsHtml(rec)}</div>`);
@@ -1198,7 +1200,7 @@ function editor(id) {
     if (p.days.some(d => d.items.some(x => !x.exId))) h += `<p class="foot top acc">${t('slotsHint')}</p>`;
     h += `<div class="group top"><input class="cell-input" value="${esc(p.name)}" data-c="progName" data-id="${id}" placeholder="${t('programName')}"></div>`;
     p.days.forEach((day, di) => {
-      h += `<div class="sec-row"><label class="day-title"><span class="day-fit" data-v="${esc(day.name)}"><input class="sec-input" size="1" enterkeyhint="done" value="${esc(day.name)}" data-c="dayName" data-in="dayFit" data-id="${id}" data-di="${di}" aria-label="${t('dayName')}"></span>${ic.edit}</label><button class="icon-btn sm danger" data-a="delDay" data-id="${id}" data-di="${di}" aria-label="${t('delete')}">${ic.trash}</button></div><div class="group">`;
+      h += `<div class="sec-row"><label class="day-title"><span class="day-fit" data-v="${esc(day.name)}"><input class="sec-input" size="1" enterkeyhint="done" value="${esc(day.name)}" data-c="dayName" data-in="dayFit" data-id="${id}" data-di="${di}" aria-label="${t('dayName')}"></span>${ic.edit}</label><span class="day-btns"><button class="icon-btn sm" data-a="dayMove" data-dir="-1" data-id="${id}" data-di="${di}"${di ? '' : ' disabled'} aria-label="${t('moveUp')}">${ic.up}</button><button class="icon-btn sm" data-a="dayMove" data-dir="1" data-id="${id}" data-di="${di}"${di < p.days.length - 1 ? '' : ' disabled'} aria-label="${t('moveDown')}">${ic.down}</button><button class="icon-btn sm danger" data-a="delDay" data-id="${id}" data-di="${di}" aria-label="${t('delete')}">${ic.trash}</button></span></div><div class="group">`;
       day.items.forEach((it, ii) => {
         const dd = `data-id="${id}" data-di="${di}" data-ii="${ii}"`;
         const linked = it.ss || (ii > 0 && day.items[ii - 1].ss), last = ii === day.items.length - 1;
@@ -1289,6 +1291,8 @@ A.piAdd = d => openPicker(exId => {
   P(d.id).days[+d.di].items.push({ exId, sets: r.sets, min: r.min, max: r.max, inc: defInc(exId), rest: null });
   save(); refreshSheet();
 });
+// v1.21 : changer l'ordre des séances d'un programme (les séances gardent leur id : l'historique suit)
+A.dayMove = d => { const a = P(d.id).days, i = +d.di, j = i + +d.dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; haptic(); save(); refreshSheet(); };
 A.addDay = d => { const p = P(d.id); p.days.push({ id: uid(), name: t('sessionN', p.days.length + 1), items: [] }); save(); refreshSheet(); };
 A.piPick = d => { const it = P(d.id).days[+d.di].items[+d.ii]; openSlotPicker(it.slot, it.exId, id => { setSlotEx(it, id); save(); refreshSheet(); }, P(d.id).eq); };
 // Choix de l'exercice d'un créneau : fourchette en secondes si l'exercice est chronométré (gainage…)
@@ -2488,16 +2492,26 @@ function suppMineSub() { const r = suppAdvice(S.suppA); return r.yes.length ? es
 // S.game = { v: 2, name, eq: {slot: id}, owned, coins, xp, chests, claimed, wk: { ws, ids }, lvlSeen, dinos, pet, feats: {exId: {w, r, t}}, featN, pullN }
 // XP = 25 par séance terminée + XP des quêtes ; forme du perso = nombre de séances (avatar.js, STAGES)
 const gameReady = () => S.game?.v === 2;
-function gameInit() {
+function gameInit(sex) {
   const o = S.game || {};
-  S.game = { v: 2, name: '', eq: { bg: 'bg_gym' }, owned: [...AV.STARTER], coins: 100, xp: 0, chests: 0, claimed: {}, wk: { ws: 0, ids: [] }, lvlSeen: 1, dinos: [], pet: '', feats: {}, featN: 0, pullN: 0, ...(o.v === 2 ? o : {}) };
+  S.game = { v: 2, name: '', sex: sex || 'm', eq: { bg: 'bg_gym' }, owned: [...AV.STARTER], coins: 100, xp: 0, chests: 0, box: { w: 0, s: 0, g: 0 }, pep: 0, claimed: {}, wk: { ws: 0, ids: [] }, lvlSeen: 1, dinos: [], pet: '', feats: {}, featN: 0, pullN: 0, ...(o.v === 2 ? o : {}) };
+  gameFix();
 }
-function prCount() {
+// v1.21 : coffres par type (bois / argent / or) ; les anciens coffres deviennent des coffres en argent
+function gameFix() {
+  const g = S.game; if (!g || g.v !== 2) return;
+  g.box ||= { w: 0, s: 0, g: 0 }; g.pep ||= 0; g.sex ||= 'm';
+  if (g.chests > 0) { g.box.s += g.chests; g.chests = 0; }
+}
+const boxN = () => { const b = S.game?.box || {}; return (b.w || 0) + (b.s || 0) + (b.g || 0); };
+const addBox = (type, n = 1) => { if (type) S.game.box[type] = (S.game.box[type] || 0) + n; };
+const avSex = () => S.game?.sex === 'f' ? 'f' : 'm';
+function prCount(since = 0) {
   const best = {}; let n = 0;
   [...S.workouts].sort((a, b) => a.start - b.start).forEach(w => w.exercises.forEach(e => {
     if (noRecords(e.exId)) return;
     const v = E.bestE1rm(E.workSets(e)); if (!(v > 0)) return;
-    if (best[e.exId] > 0 && v > best[e.exId] + 0.01) n++;
+    if (best[e.exId] > 0 && v > best[e.exId] + 0.01 && w.start >= since) n++;
     best[e.exId] = Math.max(best[e.exId] || 0, v);
   }));
   return n;
@@ -2506,18 +2520,29 @@ function gameStats() {
   const ws = S.workouts, wk = E.weekStart(Date.now()), cs = w => w.exercises.reduce((a, e) => a + E.countSets(e), 0);
   const days = Object.entries(S.nutri.log || {}).filter(([, l]) => l && l.length);
   const tw = ws.filter(w => E.weekStart(w.start) === wk), g = S.game || {};
+  const perWeek = {}; ws.forEach(w => { const k = E.weekStart(w.start); perWeek[k] = (perWeek[k] || 0) + 1; });
+  const before = new Set(); ws.filter(w => w.start < wk).forEach(w => w.exercises.forEach(e => before.add(e.exId)));
+  const allEx = new Set(); ws.forEach(w => w.exercises.forEach(e => allEx.add(e.exId)));
+  const reps = ws.reduce((a, w) => a + w.exercises.reduce((b, e) => b + E.workSets(e).reduce((c, x) => c + (exById(e.exId)?.timed ? 0 : +x.r || 0), 0), 0), 0);
+  const tg = S.nutri.targets ? currentTargets() : null;
+  const protDays = tg && tg.p ? days.filter(([k, l]) => E.weekStart(keyToTs(k)) === wk && l.reduce((a, x) => a + (+x.p || 0), 0) >= tg.p * 0.95).length : 0;
+  const dn = g.dinos || [];
   return {
     workouts: ws.length, sets: ws.reduce((a, w) => a + cs(w), 0), kg: ws.reduce((a, w) => a + E.volume(w), 0), prs: prCount(), weeks: E.weekStreak(ws), nutriDays: days.length,
-    feats: g.featN || 0, pullFeats: g.pullN || 0, dinos: (g.dinos || []).filter(id => id !== 'gold').length,
-    has: { program: S.programs.length > 0, gear: gearSet(), macros: !!S.nutri.targets, supps: !!S.suppA, body: S.body.length > 0, photo: PHOTOS.length > 0, food: days.length > 0 },
-    wk: { sessions: tw.length, sets: tw.reduce((a, w) => a + cs(w), 0), ring: weekData().pct, nutri: days.filter(([k]) => E.weekStart(keyToTs(k)) === wk).length },
+    reps, exN: allEx.size, bestWeek: Math.max(0, ...Object.values(perWeek)), bodyN: S.body.length,
+    feats: g.featN || 0, pullFeats: g.pullN || 0, dinos: dn.filter(id => id !== 'gold').length, dinoAll: dn.length, babies: AV.BABIES.filter(id => dn.includes(id)).length,
+    has: { program: S.programs.length > 0, gear: gearSet(), macros: !!S.nutri.targets, supps: !!S.suppA, body: S.body.length > 0, photo: PHOTOS.length > 0, food: days.length > 0,
+      scan: Object.keys(S.nutri.scanned || {}).length > 0, fromProg: ws.some(w => w.programId), named: !!g.name },
+    wk: { sessions: tw.length, sets: tw.reduce((a, w) => a + cs(w), 0), ring: weekData().pct, nutri: days.filter(([k]) => E.weekStart(keyToTs(k)) === wk).length,
+      prs: prCount(wk), newEx: tw.some(w => w.exercises.some(e => !before.has(e.exId))) ? 1 : 0, prot: protDays, body: S.body.some(b => (b.ts || b.date || 0) >= wk) ? 1 : 0 },
   };
 }
 const curWeek = () => E.weekStart(Date.now());
 const qClaimed = q => q.grp === 'week' ? S.game.wk.ws === curWeek() && S.game.wk.ids.includes(q.id) : !!S.game.claimed[q.id];
 const qVal = (q, st) => Math.min(q.goal, Math.floor(q.get(st) || 0));
 const hatchable = (st = gameStats()) => AV.DINOS.filter(d => !S.game.dinos.includes(d.id) && d.get(st) >= d.goal);
-function claimable(st = gameStats()) { syncFeats(); return AV.QUESTS.filter(q => !qClaimed(q) && q.get(st) >= q.goal).length + featList().filter(f => f.done).length + hatchable(st).length; }
+const qShown = (q, st) => !q.show || q.show(st);
+function claimable(st = gameStats()) { syncFeats(); return AV.QUESTS.filter(q => qShown(q, st) && !qClaimed(q) && q.get(st) >= q.goal).length + featList().filter(f => f.done).length + hatchable(st).length; }
 const totalXp = () => (S.game?.xp || 0) + 25 * S.workouts.length;
 const avLvl = () => AV.levelOf(totalXp()).lvl;
 const avOpen = id => AV.unlocked(avLvl(), id);
@@ -2563,39 +2588,43 @@ const featList = () => featPicks().filter(id => S.game.feats[id]).map(id => ({ i
 const featLabel = f => f.w ? t('featW', f.r, nf(f.w)) : f.r === 1 ? t('featBw1') : t('featBw', f.r);
 function featRow(f) {
   const b = featBest(f.id), best = b ? (b.w && !isRepsOnly(f.id) ? `${b.r} × ${nf(b.w)} kg` : tn('nReps', b.r)) : '';
-  return `<div class="row quest feat${f.done ? ' ready' : ''}"><div class="row-main"><div class="row-title">${esc(exName(f.id))}</div><div class="feat-goal">${featLabel(f)}</div><div class="row-sub">${b ? t('featBest', best) : t('featNever')}</div><div class="q-rw"><span class="rw">${ic.claw}60</span><span class="rw">50 XP</span></div></div>${f.done ? `<button class="q-claim" data-a="avFeat" data-id="${f.id}">${t('avClaim')}</button>` : ''}</div>`;
+  return `<div class="row quest feat${f.done ? ' ready' : ''}"><div class="row-main"><div class="row-title">${esc(exName(f.id))}</div><div class="feat-goal">${featLabel(f)}</div><div class="row-sub">${b ? t('featBest', best) : t('featNever')}</div><div class="q-rw"><span class="rw">${ic.claw}60</span><span class="rw">50 XP</span><span class="rw ch box-w">${AV.itemHtml('chest_w', 'rw-ic')}</span></div></div>${f.done ? `<button class="q-claim" data-a="avFeat" data-id="${f.id}">${t('avClaim')}</button>` : ''}</div>`;
 }
 
 // Passage de niveau : 50 griffes par niveau, un coffre tous les 5 niveaux, et parfois un débloquage
 function checkLevel() {
   const { lvl } = AV.levelOf(totalXp()), g = S.game;
   if (lvl <= g.lvlSeen) return;
-  const from = g.lvlSeen; let ch = 0;
-  for (let l = from + 1; l <= lvl; l++) if (l % 5 === 0) ch++;
+  const from = g.lvlSeen, got = { w: 0, s: 0, g: 0 };
+  // Coffre à chaque niveau pair (bois), argent tous les 5 niveaux, or tous les 10
+  for (let l = from + 1; l <= lvl; l++) { const k = l % 10 === 0 ? 'g' : l % 5 === 0 ? 's' : l % 2 === 0 ? 'w' : ''; if (k) got[k]++; }
   const un = AV.UNLOCKS.filter(u => u.lvl > from && u.lvl <= lvl);
-  g.coins += 50 * (lvl - from); g.chests += ch; g.lvlSeen = lvl; save();
-  openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="av-up"><div class="av-solo cheer">${AV.heroHtml(avStage(), g.eq, 1.6, { aura: avOpen('aura') })}</div><p class="qz-step">${t('avLevelUp')}</p><h2 class="qz-q big">${t('avLvl', lvl)}</h2><p class="qz-sub">${t('avLevelGift', 50 * (lvl - from))}${ch ? ' ' + tn('avLevelChest', ch) : ''}</p>${un.map(u => `<p class="av-unl">${ic.check}${t('avUnlocked', esc(L(u.name)))}</p>`).join('')}</div></div>`, { cls: 'av-sheet' });
+  g.coins += 50 * (lvl - from); Object.entries(got).forEach(([k, n]) => addBox(k, n)); g.lvlSeen = lvl; save();
+  const chTxt = Object.entries(got).filter(([, n]) => n).map(([k, n]) => `${n} × ${L(AV.CHEST[k].name).toLowerCase()}`).join(', ');
+  openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="av-up"><div class="av-solo cheer">${AV.heroHtml(avStage(), g.eq, 1.6, { aura: avOpen('aura'), sex: avSex() })}</div><p class="qz-step">${t('avLevelUp')}</p><h2 class="qz-q big">${t('avLvl', lvl)}</h2><p class="qz-sub">${t('avLevelGift', 50 * (lvl - from))}${chTxt ? ' ' + t('avLevelBox', chTxt) : ''}</p>${un.map(u => `<p class="av-unl">${ic.check}${t('avUnlocked', esc(L(u.name)))}</p>`).join('')}</div></div>`, { cls: 'av-sheet' });
 }
 const avStage = () => AV.stageOf(S.workouts.length);
 const avScene = (o = {}) => AV.sceneHtml(S.game, avStage(), { aura: avOpen('aura'), ...o });
+let avPickSex = 'm';
 let avSeg = 'quests', avSlot = 'head';
 function vAvatar() {
   let h = titleBar(t('tabAvatar'));
   if (!gameReady()) {
-    h += `<div class="av-intro"><div class="av-egg">${AV.itemHtml('egg', 'wob')}</div><h2 class="qz-q">${t('avIntroQ')}</h2><p class="qz-sub">${t('avIntroSub')}</p><div class="av-intro-row">${[0, 2, 4].map(i => AV.heroHtml(i, {}, 0.9)).join('')}${AV.dinoHtml('raptor', 0.9)}</div><div class="pad top"><button class="btn-primary" data-a="avStart">${t('avStart')}</button></div><p class="foot center">${t('avIntroFoot')}</p></div>`;
+    const opt = k => `<button class="av-sex${avPickSex === k ? ' on' : ''}" data-a="avPickSex" data-k="${k}" aria-pressed="${avPickSex === k}"><span class="av-sex-row">${[0, 2, 4].map(i => AV.heroHtml(i, {}, 0.62, { sex: k })).join('')}</span><b>${t(k === 'f' ? 'avSexF' : 'avSexM')}</b><span class="check${avPickSex === k ? ' on' : ''}">${ic.check}</span></button>`;
+    h += `<div class="av-intro"><div class="av-egg">${AV.itemHtml('egg', 'wob')}</div><h2 class="qz-q">${t('avIntroQ')}</h2><p class="qz-sub">${t('avIntroSub')}</p><p class="qz-step">${t('avChooseSex')}</p><div class="av-sexes">${opt('m')}${opt('f')}</div><div class="av-intro-row">${AV.dinoHtml('raptor', 0.8)}${AV.dinoHtml('braptor', 0.8)}${AV.dinoHtml('mraptor', 0.8)}</div><div class="pad top"><button class="btn-primary" data-a="avStart">${t('avStart')}</button></div><p class="foot center">${t('avIntroFoot')}</p></div>`;
     return h;
   }
   syncFeats();
   const g = S.game, st = gameStats(), stage = avStage(), lv = AV.levelOf(totalXp()), next = AV.STAGES[stage + 1];
-  h += `<section class="av-top"><div class="av-pills"><span class="gpill acc">${ic.claw}<b>${nf(g.coins, 0)}</b></span><button class="gpill" data-a="avSeg" data-k="chests">${ic.chest}<b>${g.chests}</b></button></div>`;
+  h += `<section class="av-top"><div class="av-pills"><span class="gpill acc">${ic.claw}<b>${nf(g.coins, 0)}</b></span><span class="av-pills-r">${g.pep ? `<button class="gpill pep" data-a="avPepInfo">${AV.itemHtml('it_pep', 'pill-ic')}<b>${g.pep}</b></button>` : ''}<button class="gpill" data-a="avSeg" data-k="chests">${ic.chest}<b>${boxN()}</b></button></span></div>`;
   h += `<button class="av-stage" data-a="avCheer" aria-label="${t('avCheerLbl')}">${avScene()}</button><div class="av-bubble" id="avBubble" hidden></div>`;
-  h += `<div class="av-id"><button class="av-name" data-a="avRename">${esc(g.name || t('avHeroName'))}${ic.edit}</button><span>${esc(L(AV.STAGES[stage].name))} · ${t('avLvl', lv.lvl)}</span></div>`;
+  h += `<div class="av-id"><button class="av-name" data-a="avRename">${esc(g.name || t('avHeroName'))}${ic.edit}</button><span>${esc(L(AV.stageName(stage, g.sex)))} · ${t('avLvl', lv.lvl)}</span></div>`;
   h += `<div class="av-xp"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * lv.rest / lv.need)}%"></div></div><span class="mono">${lv.rest} / ${lv.need} XP</span></div></section>`;
   // Parcours : les 5 formes
-  h += `<div class="av-path">${AV.STAGES.map((x, i) => `<div class="av-step${i === stage ? ' on' : i < stage ? ' done' : ''}"><span class="av-step-fig">${AV.heroHtml(i, {}, 0.62)}</span><b>${esc(L(x.name))}</b><span>${x.n ? tn('avNSess', x.n) : t('avFromStart')}</span></div>`).join('')}</div>`;
-  h += `<p class="foot center">${next ? tn('avNext', next.n - st.workouts, esc(L(next.name))) : t('avMax')}</p>`;
-  const nq = AV.QUESTS.filter(q => !qClaimed(q) && q.get(st) >= q.goal).length + featList().filter(f => f.done).length, nh = hatchable(st).length;
-  h += `<div class="pad"><div class="seg">${[['quests', t('avQuests') + (nq ? ` (${nq})` : '')], ['dinos', t('avDinos') + (nh ? ` (${nh})` : '')], ['wardrobe', t('avWardrobe')], ['chests', t('avChests') + (g.chests ? ` (${g.chests})` : '')]].map(([k, l]) => `<button class="${avSeg === k ? 'on' : ''}" data-a="avSeg" data-k="${k}">${l}</button>`).join('')}</div></div>`;
+  h += `<div class="av-path">${AV.STAGES.map((x, i) => `<div class="av-step${i === stage ? ' on' : i < stage ? ' done' : ''}"><span class="av-step-fig">${AV.heroHtml(i, {}, 0.62, { sex: g.sex })}</span><b>${esc(L(AV.stageName(i, g.sex)))}</b><span>${x.n ? tn('avNSess', x.n) : t('avFromStart')}</span></div>`).join('')}</div>`;
+  h += `<p class="foot center">${next ? tn('avNext', next.n - st.workouts, esc(L(AV.stageName(stage + 1, g.sex)))) : t('avMax')}</p>`;
+  const nq = AV.QUESTS.filter(q => qShown(q, st) && !qClaimed(q) && q.get(st) >= q.goal).length + featList().filter(f => f.done).length, nh = hatchable(st).length;
+  h += `<div class="pad"><div class="seg">${[['quests', t('avQuests') + (nq ? ` (${nq})` : '')], ['dinos', t('avDinos') + (nh ? ` (${nh})` : '')], ['wardrobe', t('avWardrobe')], ['chests', t('avChests') + (boxN() ? ` (${boxN()})` : '')]].map(([k, l]) => `<button class="${avSeg === k ? 'on' : ''}" data-a="avSeg" data-k="${k}">${l}</button>`).join('')}</div></div>`;
   if (avSeg === 'quests') h += avQuests(st);
   else if (avSeg === 'dinos') h += avDinos(st);
   else if (avSeg === 'wardrobe') h += avWardrobe();
@@ -2604,11 +2633,11 @@ function vAvatar() {
 }
 function questRow(q, st) {
   const v = qVal(q, st), done = v >= q.goal, cl = qClaimed(q);
-  const rw = `<span class="rw">${ic.claw}${q.c}</span><span class="rw">${q.x} XP</span>${q.ch ? `<span class="rw ch">${ic.chest}</span>` : ''}`;
+  const rw = `<span class="rw">${ic.claw}${q.c}</span><span class="rw">${q.x} XP</span>${q.ch ? `<span class="rw ch box-${q.ch}">${AV.itemHtml(AV.CHEST[q.ch].img, 'rw-ic')}</span>` : ''}`;
   return `<div class="row quest${done && !cl ? ' ready' : ''}${cl ? ' claimed' : ''}"><div class="row-main"><div class="row-title">${esc(L(q.name))}</div><div class="q-bar"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * v / q.goal)}%"></div></div><span class="mono">${nf(v, 0)}/${nf(q.goal, 0)}</span></div><div class="q-rw">${rw}</div></div>${cl ? `<span class="q-ok">${ic.check}</span>` : done ? `<button class="q-claim" data-a="avClaim" data-id="${q.id}">${t('avClaim')}</button>` : ''}</div>`;
 }
 function avQuests(st) {
-  const Qs = AV.QUESTS, week = Qs.filter(q => q.grp === 'week'), start = Qs.filter(q => q.grp === 'start' && !qClaimed(q));
+  const Qs = AV.QUESTS.filter(q => qShown(q, st)), week = Qs.filter(q => q.grp === 'week'), start = Qs.filter(q => q.grp === 'start' && !qClaimed(q));
   const series = {}; Qs.filter(q => q.grp === 'long').forEach(q => { const k = q.id.replace(/_\d+$/, ''); (series[k] ||= []).push(q); });
   const long = Object.values(series).map(l => l.find(q => !qClaimed(q))).filter(Boolean).sort((a, b) => (qVal(b, st) >= b.goal) - (qVal(a, st) >= a.goal) || qVal(b, st) / b.goal - qVal(a, st) / a.goal);
   const fl = featList().sort((a, b) => b.done - a.done);
@@ -2653,18 +2682,26 @@ function avWardrobe() {
 }
 function avChests() {
   const g = S.game, pool = AV.ITEMS.filter(x => x.chest), got = pool.filter(x => g.owned.includes(x.id)).length;
-  let h = `<div class="chest-box"><div class="chest-ic${g.chests ? ' has' : ''}" id="chestIc">${AV.itemHtml('it_chest')}</div><b>${tn('avChestN', g.chests)}</b><span>${t('avChestHow')}</span>${g.chests ? `<button class="btn-primary" data-a="avOpenChest">${t('avOpen')}</button>` : ''}</div>`;
+  let h = `<div class="chest-list">${AV.CHESTS.map(c => { const n = g.box[c.id] || 0; return `<div class="chest-card box-${c.id}${n ? ' has' : ''}" style="--rar:${AV.RAR_COL[c.rar]}"><div class="chest-ic" id="chestIc-${c.id}">${AV.itemHtml(c.img)}</div><b>${esc(L(c.name))}</b><span class="chest-n">${tn('avChestN', n)}</span><span class="chest-what">${t('avChestWhat_' + c.id)}</span>${n ? `<button class="btn-primary sm" data-a="avOpenChest" data-k="${c.id}">${t('avOpenShort')}</button>` : ''}</div>`; }).join('')}</div>`;
+  h += `<p class="foot">${t('avChestHow2')}</p>`;
+  h += sec(t('avPepT')) + `<div class="group"><div class="row"><span class="row-ic pep-ic">${AV.itemHtml('it_pep')}</span><div class="row-main"><div class="row-title">${tn('avPepN', g.pep || 0)}</div><div class="row-sub wrap">${t('avPepSub')}</div></div></div></div>`;
   h += sec(t('avCollection', got, pool.length)) + `<div class="it-grid">${pool.map(x => { const own = g.owned.includes(x.id); return `<div class="it-card${own ? '' : ' locked'}${x.slot === 'bg' ? ' bg' : ''}" style="--rar:${AV.RAR_COL[x.rar]}"><span class="it-prev">${own ? AV.itemHtml(x.id) : AV.itemHtml(x.id, 'shadow')}</span><b>${own ? esc(L(x.name)) : '???'}</b><span class="it-rar">${t('rar_' + x.rar)}</span></div>`; }).join('')}</div>`;
   return h;
 }
-A.avStart = () => { gameInit(); save(); haptic(); render(); setTimeout(checkLevel, 400); };
+A.avStart = () => { gameInit(avPickSex); save(); haptic(); render(); setTimeout(checkLevel, 400); };
+A.avPickSex = d => { avPickSex = d.k === 'f' ? 'f' : 'm'; haptic(); render(); };
+A.avPepInfo = () => toast(t('avPepSub'));
+// Réglages : passer de l'avatar masculin au féminin (ou l'inverse) à tout moment ; la progression ne change pas
+A.setAvSex = d => { if (!gameReady()) return; S.game.sex = d.k === 'f' ? 'f' : 'm'; save(); haptic(); refreshSheet(); render(); };
 A.avSeg = d => { avSeg = d.k; haptic(); render(); };
 A.avSlot = d => { avSlot = d.k; haptic(); render(); chipIntoView('avSlot'); };
 A.avRename = async () => { const v = await askText(t('avNameQ'), { value: S.game.name, placeholder: t('avHeroName') }); if (v == null) return; S.game.name = v.slice(0, 20); save(); render(); };
 let cheerT = 0;
 A.avCheer = () => {
   const b = $('avBubble'), sc = document.querySelector('.av-stage'); if (!b || !sc) return;
-  b.textContent = L(AV.CHEERS[Math.floor(Math.random() * AV.CHEERS.length)]); b.hidden = false;
+  let c = L(AV.CHEERS[Math.floor(Math.random() * AV.CHEERS.length)]);
+  if (avSex() === 'f') c = c.replace('Fier de toi', 'Fière de toi').replace('champion.', 'championne.').replace('Fiero di te', 'Fiera di te').replace('campione.', 'campionessa.');
+  b.textContent = c; b.hidden = false;
   sc.classList.remove('cheer'); void sc.offsetWidth; sc.classList.add('cheer'); haptic();
   clearTimeout(cheerT); cheerT = setTimeout(() => { b.hidden = true; }, 2800);
 };
@@ -2672,15 +2709,15 @@ A.avClaim = d => {
   const q = AV.QUEST[d.id], st = gameStats(); if (!q || qClaimed(q) || q.get(st) < q.goal) return;
   const g = S.game;
   if (q.grp === 'week') { if (g.wk.ws !== curWeek()) g.wk = { ws: curWeek(), ids: [] }; g.wk.ids.push(q.id); } else g.claimed[q.id] = Date.now();
-  g.coins += q.c; g.xp += q.x; g.chests += q.ch; save(); haptic();
+  g.coins += q.c; g.xp += q.x; addBox(q.ch); save(); haptic();
   toast(t('avGot', q.c, q.x) + (q.ch ? ' · ' + t('avGotChest') : ''));
   render(); checkLevel();
 };
 A.avFeat = d => {
   const g = S.game, f = g.feats[d.id]; if (!f || !featHit(d.id, f)) return;
   delete g.feats[d.id]; g.featN++; if (PULLS.includes(d.id)) g.pullN++;
-  g.coins += 60; g.xp += 50; syncFeats(); save(); haptic();
-  toast(t('avGot', 60, 50)); render(); checkLevel();
+  g.coins += 60; g.xp += 50; addBox('w'); syncFeats(); save(); haptic();
+  toast(t('avGot', 60, 50) + ' · ' + t('avGotChest')); render(); checkLevel();
 };
 A.avDino = d => {
   const g = S.game, x = AV.DINO[d.id], st = gameStats();
@@ -2701,24 +2738,28 @@ A.avItem = async d => {
   if (!v) return;
   g.coins -= x.price; g.owned.push(x.id); g.eq[x.slot] = x.id; save(); haptic(); toast(t('avBought')); render();
 };
-A.avOpenChest = () => {
-  const g = S.game; if (!g.chests) return;
-  const ic0 = $('chestIc'); if (ic0) { ic0.classList.remove('shake'); void ic0.offsetWidth; ic0.classList.add('shake'); }
+A.avOpenChest = d => {
+  const g = S.game, type = d.k || 'w'; if (!g.box[type]) return;
+  const ic0 = $('chestIc-' + type); if (ic0) { ic0.classList.remove('shake'); void ic0.offsetWidth; ic0.classList.add('shake'); }
   haptic();
   setTimeout(() => {
-    const r = AV.openChest(g.owned); g.chests--;
-    if (r.item) g.owned.push(r.item); else g.coins += r.coins;
+    const r = AV.openChest(type, g.owned); g.box[type]--;
+    g.coins += r.coins; g.pep += r.pep; r.items.forEach(id => g.owned.push(id));
     save(); render();
-    const x = r.item && AV.ITEM[r.item];
-    openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="av-up">${x ? `<div class="av-loot reveal${x.slot === 'bg' ? ' bg' : ''}" style="--rar:${AV.RAR_COL[x.rar]}">${AV.itemHtml(x.id)}</div><p class="qz-step" style="color:${AV.RAR_COL[x.rar]}">${t('rar_' + x.rar)}</p><h2 class="qz-q">${esc(L(x.name))}</h2><div class="pad top"><button class="btn-primary" data-a="avWear" data-id="${x.id}">${t('avWearIt')}</button></div>` : `<div class="chest-ic has">${ic.claw}</div><h2 class="qz-q">${t('avGotCoins', r.coins)}</h2><p class="qz-sub">${t('avAllOwned')}</p>`}</div></div>`, { cls: 'av-sheet' });
+    const c = AV.CHEST[type], x = r.items[0] && AV.ITEM[r.items[0]];
+    const loot = [];
+    if (x) loot.push(`<div class="loot-it" style="--rar:${AV.RAR_COL[x.rar]}"><div class="av-loot reveal${x.slot === 'bg' ? ' bg' : ''}">${AV.itemHtml(x.id)}</div><span class="it-rar" style="color:${AV.RAR_COL[x.rar]}">${t('rar_' + x.rar)}</span><b>${esc(L(x.name))}</b></div>`);
+    if (r.pep) loot.push(`<div class="loot-it"><div class="av-loot reveal">${AV.itemHtml('it_pep')}</div><b>${tn('avPepGot', r.pep)}</b></div>`);
+    if (r.coins) loot.push(`<div class="loot-it"><div class="av-loot reveal coins">${ic.claw}</div><b>${t('avCoinsGot', r.coins)}</b></div>`);
+    openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="av-up"><p class="qz-step" style="color:${AV.RAR_COL[c.rar]}">${esc(L(c.name))}</p><h2 class="qz-q">${t('avChestOpened')}</h2><div class="loot-row n${loot.length}">${loot.join('')}</div>${x ? `<div class="pad top"><button class="btn-primary" data-a="avWear" data-id="${x.id}">${t('avWearIt')}</button></div>` : ''}${r.pep ? `<p class="foot center">${t('avPepSub')}</p>` : ''}</div></div>`, { cls: 'av-sheet' });
   }, 650);
 };
 A.avWear = d => { const x = AV.ITEM[d.id]; S.game.eq[x.slot] = x.id; save(); closeSheet(); render(); haptic(); };
 // Fin de séance : le perso (et le dino au niveau 7) + les exploits réussis
-function doneHeroHtml(rec) {
+function doneHeroHtml(rec, pep = false) {
   if (!gameReady()) return `<div class="done-ic">${ic.check}</div>`;
   const g = S.game, party = avOpen('victory');
-  return `<div class="done-av${party ? ' party' : ''}">${AV.heroHtml(avStage(), g.eq, 1.3, { aura: avOpen('aura') })}${party && g.pet ? AV.dinoHtml(g.pet, 1.05, 'pet') : ''}</div><span class="done-xp">${t('avXpGain')}</span>`;
+  return `<div class="done-av${party ? ' party' : ''}">${AV.heroHtml(avStage(), g.eq, 1.3, { aura: avOpen('aura'), sex: avSex() })}${party && g.pet ? AV.dinoHtml(g.pet, 1.05, 'pet') : ''}</div><span class="done-xp">${pep ? t('avXpGainPep') : t('avXpGain')}</span>`;
 }
 function doneFeatsHtml(rec) {
   if (!gameReady()) return '';
@@ -2938,12 +2979,13 @@ A.settings = () => openSheet(() => {
     <label class="frow"><span>${t('timerVib')}</span><input type="checkbox" switch class="switch" data-c="setTimerVib"${st.timerVib !== false ? ' checked' : ''}></label>
     <label class="frow"><span>${t('awake')}</span><input type="checkbox" switch class="switch" data-c="setAwake"${st.awake !== false ? ' checked' : ''}></label>
     ${canNotif() ? `<label class="frow"><span>${t('restNotif')}</span><input type="checkbox" switch class="switch" data-c="setRestNotif"${st.restNotif !== false && Notification.permission !== 'denied' ? ' checked' : ''}></label>` : ''}</div><p class="foot">${t('timerFoot')}</p>${canNotif() ? '' : `<p class="foot">${t('notifNeedHome')}</p>`}`;
+  if (gameReady()) h += sec(t('tabAvatar')) + `<div class="group"><div class="frow col-f"><span>${t('avSexSet')}</span>${seg('setAvSex', avSex(), [['m', t('avSexM')], ['f', t('avSexF')]])}</div></div><p class="foot">${t('avSexFoot')}</p>`;
   h += sec(t('myGear')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.gDb}</span>${t('gearShort')}`, right: esc(gearSummary()), a: 'gearOpen', chev: true })}</div><p class="foot">${t('gearFoot')}</p>`;
   h += sec(t('workoutSec')) + `<div class="group"><div class="frow col-f"><span>${t('effortScale')}</span>${seg('setEffort', rirMode() ? 'rir' : 'rpe', [['rir', t('effRir')], ['rpe', t('effRpe')]])}</div><label class="frow"><span>${t('warmupSetting')}</span><input type="checkbox" switch class="switch" data-c="setWarmup"${st.warmup !== false ? ' checked' : ''}></label>
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('effortFoot')}</p><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.20' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.21' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 A.setEffort = d => { S.settings.effort = d.k; save(); refreshSheet(); render(); haptic(); };
@@ -3109,7 +3151,7 @@ C.importFile = async (d, el) => {
     const b = defaults();
     const { photos: _p, ...rest } = data;
     S = { ...b, ...rest, welcome: rest.welcome ?? S.welcome, settings: { ...b.settings, ...data.settings }, nutri: { ...b.nutri, ...data.nutri } };
-    migrateRest(); save();
+    migrateRest(); gameFix(); save();
     // Photos : remplacées seulement si la sauvegarde en contient
     if (phs) {
       try {
@@ -3172,6 +3214,7 @@ if (S.welcome == null && S.programs.length && S.nutri.targets) { S.welcome = 'do
 })();
 applyTheme();
 render();
+gameFix(); // v1.21 : coffres par type, sexe de l'avatar
 if ((S.welcome === 'todo' || S.welcome == null) && !S.active) setTimeout(A.welcomeOpen, 350);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

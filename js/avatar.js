@@ -1,3 +1,5 @@
+// v1.21 : l'avatar existe en version masculine et féminine (même progression, seul le dessin change),
+// coffres en bois / argent / or, piments (XP doublée à la prochaine séance), plus de dinos, d'objets et de quêtes.
 // v1.20 : « Mon perso » en pixel art (dessins générés avec Gemini, recadrés dans img/av/).
 // Un gars de la muscu qui se transforme au fil des séances (5 formes), des dinos à collectionner
 // en battant ses propres records (exploits personnalisés), des accessoires, des décors et des coffres.
@@ -5,12 +7,13 @@ const T3 = (fr, en, it) => ({ fr, en, it });
 
 // ---- Formes : selon le nombre de séances terminées ----
 export const STAGES = [
-  { n: 0, name: T3('Débutant', 'Rookie', 'Principiante') },
-  { n: 5, name: T3('En forme', 'Fit', 'In forma') },
-  { n: 15, name: T3('Costaud', 'Strong', 'Robusto') },
-  { n: 35, name: T3('Baraqué', 'Jacked', 'Grosso') },
-  { n: 70, name: T3('Légende', 'Legend', 'Leggenda') },
+  { n: 0, name: T3('Débutant', 'Rookie', 'Principiante'), nameF: T3('Débutante', 'Rookie', 'Principiante') },
+  { n: 5, name: T3('En forme', 'Fit', 'In forma'), nameF: T3('En forme', 'Fit', 'In forma') },
+  { n: 15, name: T3('Costaud', 'Strong', 'Robusto'), nameF: T3('Costaude', 'Strong', 'Robusta') },
+  { n: 35, name: T3('Baraqué', 'Jacked', 'Grosso'), nameF: T3('Baraquée', 'Jacked', 'Possente') },
+  { n: 70, name: T3('Légende', 'Legend', 'Leggenda'), nameF: T3('Légende', 'Legend', 'Leggenda') },
 ];
+export const stageName = (i, sex) => STAGES[i][sex === 'f' ? 'nameF' : 'name'];
 export const stageOf = workouts => STAGES.reduce((k, s, i) => workouts >= s.n ? i : k, 0);
 
 // ---- Niveaux : XP = 25 par séance + XP des quêtes ----
@@ -32,14 +35,25 @@ export const UNLOCKS = [
 export const unlocked = (lvl, id) => lvl >= (UNLOCKS.find(u => u.id === id)?.lvl || 0);
 
 // ---- Personnage : 5 sprites (img/av/hero0..4.png) et points d'accroche des accessoires (en pixels natifs) ----
-// hx = centre de la tête, ex = centre des yeux, n = cou, wy = taille (haut du short), ww = largeur du short, sy/sw = épaules
+// hx = centre de la tête, ex/ey = centre des yeux, n = cou, wx/wy = taille (haut du short), ww = largeur du short, sy/sw = épaules
+// hk = taille de la tête par rapport à celle du gars (accessoires de tête)
+const R = (o) => ({ ey: 13.5, hk: 1, wx: o.nx, ...o });
 export const RIG = [
-  { w: 32, h: 103, hx: 15.5, ex: 14, nx: 15, ny: 22, wy: 56, ww: 23, sy: 25, sw: 20 },
-  { w: 38, h: 104, hx: 19.5, ex: 18, nx: 18.5, ny: 22, wy: 54, ww: 25, sy: 25, sw: 26 },
-  { w: 44, h: 105, hx: 22.5, ex: 21, nx: 22, ny: 21, wy: 50, ww: 26, sy: 24, sw: 30 },
-  { w: 49, h: 108, hx: 25.5, ex: 24, nx: 25, ny: 21, wy: 52, ww: 31, sy: 23, sw: 36 },
-  { w: 55, h: 110, hx: 27.5, ex: 26, nx: 27, ny: 20, wy: 54, ww: 33, sy: 22, sw: 40 },
+  R({ w: 32, h: 103, hx: 15.5, ex: 14, nx: 15, ny: 22, wy: 56, ww: 23, sy: 25, sw: 20 }),
+  R({ w: 38, h: 104, hx: 19.5, ex: 18, nx: 18.5, ny: 22, wy: 54, ww: 25, sy: 25, sw: 26 }),
+  R({ w: 44, h: 105, hx: 22.5, ex: 21, nx: 22, ny: 21, wy: 50, ww: 26, sy: 24, sw: 30 }),
+  R({ w: 49, h: 108, hx: 25.5, ex: 24, nx: 25, ny: 21, wy: 52, ww: 31, sy: 23, sw: 36 }),
+  R({ w: 55, h: 110, hx: 27.5, ex: 26, nx: 27, ny: 20, wy: 54, ww: 33, sy: 22, sw: 40 }),
 ];
+// Version féminine (img/av/heroF0..4.png) : dessinée un peu plus finement, affichée à la même hauteur que le gars
+export const RIG_F = [
+  R({ w: 37, h: 124, hx: 21.5, ex: 21.5, ey: 19.5, nx: 21.5, ny: 30, wx: 20.5, wy: 64, ww: 23, sy: 31, sw: 22 }),
+  R({ w: 43, h: 127, hx: 23.3, ex: 23.3, ey: 19.5, nx: 23.3, ny: 30, wx: 22.5, wy: 65, ww: 25, sy: 31, sw: 25 }),
+  R({ w: 47, h: 129, hx: 25.5, ex: 25.5, ey: 19.5, nx: 25.5, ny: 30, wx: 24.5, wy: 63.5, ww: 30, sy: 31, sw: 30 }),
+  R({ w: 54, h: 134, hx: 29.5, ex: 29.5, ey: 19.5, nx: 29.5, ny: 29, wx: 28, wy: 64, ww: 32, sy: 30, sw: 38 }),
+  R({ w: 64, h: 136, hx: 33.5, ex: 33.5, ey: 19.5, nx: 33.5, ny: 28, wx: 32, wy: 66, ww: 34, sy: 28, sw: 46 }),
+];
+export const rigOf = (stage, sex) => (sex === 'f' ? RIG_F : RIG)[stage];
 
 // ---- Objets : slot, prix (griffes), rareté c/r/e/l, chest = seulement dans les coffres ----
 const I = (id, slot, fr, en, it, price, rar, opt = {}) => ({ id, slot, name: T3(fr, en, it), price, rar, ...opt });
@@ -59,6 +73,27 @@ export const ITEMS = [
   I('it_gloves', 'floor', 'Gants de muscu', 'Lifting gloves', 'Guanti da palestra', 110, 'r'),
   I('it_shoes', 'floor', 'Baskets', 'Sneakers', 'Scarpe da ginnastica', 130, 'r'),
   I('it_trophy', 'floor', 'Trophée', 'Trophy', 'Trofeo', 0, 'l', { chest: 1 }),
+  // v1.21
+  I('it_bandp', 'head', 'Bandeau rose', 'Pink headband', 'Fascia rosa', 80, 'c'),
+  I('it_beanie', 'head', 'Bonnet', 'Beanie', 'Berretto', 100, 'c'),
+  I('it_spikes', 'head', 'Serre-tête crête de dino', 'Dino spikes headband', 'Cerchietto cresta di dino', 170, 'r'),
+  I('it_viking', 'head', 'Casque de viking', 'Viking helmet', 'Elmo vichingo', 0, 'e', { chest: 1 }),
+  I('it_laurel', 'head', 'Couronne de laurier', 'Laurel wreath', 'Corona d’alloro', 0, 'l', { chest: 1 }),
+  I('it_glasses', 'eyes', 'Lunettes rondes', 'Round glasses', 'Occhiali tondi', 110, 'c'),
+  I('it_star', 'eyes', 'Lunettes étoiles', 'Star glasses', 'Occhiali a stella', 160, 'r'),
+  I('it_towel', 'neck', 'Serviette', 'Towel', 'Asciugamano', 90, 'c'),
+  I('it_phones', 'neck', 'Casque audio', 'Headphones', 'Cuffie', 150, 'r'),
+  I('it_tooth', 'neck', 'Collier dent de T-Rex', 'T-Rex tooth necklace', 'Collana con dente di T-Rex', 0, 'e', { chest: 1 }),
+  I('it_fanny', 'waist', 'Banane', 'Belt bag', 'Marsupio', 130, 'r'),
+  I('it_tbelt', 'waist', 'Ceinture de champion', 'Champion belt', 'Cintura da campione', 0, 'l', { chest: 1 }),
+  I('it_bag', 'back', 'Sac de sport', 'Gym bag', 'Borsa da palestra', 140, 'r'),
+  I('it_wings', 'back', 'Ailes de ptérodactyle', 'Pterodactyl wings', 'Ali di pterodattilo', 0, 'l', { chest: 1 }),
+  I('it_bottle', 'floor', 'Gourde', 'Water bottle', 'Borraccia', 50, 'c'),
+  I('it_rope', 'floor', 'Corde à sauter', 'Jump rope', 'Corda per saltare', 60, 'c'),
+  I('it_pinkdb', 'floor', 'Haltère rose', 'Pink dumbbell', 'Manubrio rosa', 70, 'c'),
+  I('it_mat', 'floor', 'Tapis de yoga', 'Yoga mat', 'Tappetino yoga', 80, 'c'),
+  I('it_plate', 'floor', 'Disque de 20 kg', '20 kg plate', 'Disco da 20 kg', 90, 'c'),
+  I('it_tub', 'floor', 'Pot de protéines', 'Protein tub', 'Barattolo di proteine', 100, 'r'),
   I('bg_gym', 'bg', 'Salle de muscu', 'Gym', 'Palestra', 0, 'c'),
   I('bg_beach', 'bg', 'Plage', 'Beach', 'Spiaggia', 220, 'r'),
   I('bg_jungle', 'bg', 'Jungle préhistorique', 'Prehistoric jungle', 'Giungla preistorica', 0, 'e', { chest: 1 }),
@@ -68,15 +103,46 @@ export const ITEM = Object.fromEntries(ITEMS.map(x => [x.id, x]));
 export const SLOTS_AV = ['head', 'eyes', 'neck', 'waist', 'back', 'floor', 'bg'];
 export const STARTER = ['bg_gym'];
 export const RAR_COL = { c: '#8E8E93', r: '#2F6FE0', e: '#8B5CF6', l: '#D4A20B' };
-// Coffre : objet « coffre » pas encore possédé (légendaire plus rare), sinon un objet de la boutique, sinon des griffes
-export function openChest(owned, rnd = Math.random) {
-  let pool = ITEMS.filter(x => x.chest && !owned.includes(x.id));
-  if (!pool.length) pool = ITEMS.filter(x => !owned.includes(x.id));
-  if (!pool.length) return { coins: 150 };
-  const w = x => ({ l: 1, e: 2, r: 3, c: 3 })[x.rar];
-  let r = rnd() * pool.reduce((a, x) => a + w(x), 0);
-  for (const x of pool) { r -= w(x); if (r <= 0) return { item: x.id }; }
-  return { item: pool.at(-1).id };
+// ---- Coffres (v1.21) : bois = 1 récompense, argent = 2, or = 3 ----
+// Récompenses possibles : griffes, piments (XP doublée à la prochaine séance), objets (plus rares dans les meilleurs coffres)
+export const CHESTS = [
+  { id: 'w', img: 'chest_w', rar: 'c', name: T3('Coffre en bois', 'Wooden chest', 'Forziere di legno'), n: 1 },
+  { id: 's', img: 'chest_s', rar: 'r', name: T3('Coffre en argent', 'Silver chest', 'Forziere d’argento'), n: 2 },
+  { id: 'g', img: 'chest_g', rar: 'l', name: T3('Coffre en or', 'Gold chest', 'Forziere d’oro'), n: 3 },
+];
+export const CHEST = Object.fromEntries(CHESTS.map(c => [c.id, c]));
+const pick = (pool, w, rnd) => { let r = rnd() * pool.reduce((a, x) => a + w(x), 0); for (const x of pool) { r -= w(x); if (r <= 0) return x; } return pool.at(-1); };
+const randInt = (a, b, rnd) => a + Math.floor(rnd() * (b - a + 1) / 5) * 5;
+// Objet tiré selon le coffre : bois → communs / rares ; argent → rares / épiques ; or → épiques / légendaires (exclusifs des coffres d'abord)
+function chestItem(type, owned, rnd) {
+  const ok = { w: ['c', 'r'], s: ['r', 'e'], g: ['e', 'l'] }[type];
+  const free = ITEMS.filter(x => !owned.includes(x.id));
+  let pool = free.filter(x => ok.includes(x.rar) && (type === 'w' ? !x.chest : true));
+  if (type === 'g' && pool.some(x => x.chest)) pool = pool.filter(x => x.chest);
+  if (!pool.length) pool = free.filter(x => !x.chest || type !== 'w');
+  if (!pool.length) return null;
+  const w = x => ({ c: 4, r: 3, e: 2, l: 1.5 })[x.rar] * (x.chest ? 1.5 : 1);
+  return pick(pool, w, rnd).id;
+}
+export function openChest(type, owned, rnd = Math.random) {
+  const out = { coins: 0, pep: 0, items: [] }, mine = [...owned];
+  const item = () => { const id = chestItem(type, mine, rnd); if (id) { out.items.push(id); mine.push(id); return true; } return false; };
+  if (type === 'w') {
+    const r = rnd();
+    if (r < 0.15 && item()) return out;
+    if (r < 0.40) { out.pep = 1; return out; }
+    out.coins = randInt(30, 60, rnd); return out;
+  }
+  if (type === 's') {
+    out.coins = randInt(80, 140, rnd);
+    const r = rnd();
+    if (r < 0.55 && item()) return out;
+    if (r < 0.85) { out.pep = 2; return out; }
+    out.coins += 100; return out;
+  }
+  out.coins = randInt(200, 300, rnd); out.pep = 3;
+  if (!item()) out.coins += 300;
+  return out;
 }
 
 // ---- Dinos à collectionner : chacun se gagne avec un défi (st = statistiques, voir app.js gameStats) ----
@@ -91,73 +157,121 @@ export const DINOS = [
   D('trex', 'e', 'T-Rex', 'T-Rex', 'T-Rex', T3('Bats 10 records', 'Beat 10 records', 'Batti 10 record'), s => s.prs, 10),
   D('spino', 'e', 'Spinosaure', 'Spinosaurus', 'Spinosauro', T3('Réussis 12 exploits', 'Complete 12 feats', 'Completa 12 imprese'), s => s.feats, 12),
   D('brachio', 'e', 'Brachiosaure', 'Brachiosaurus', 'Brachiosauro', T3('Termine 50 séances', 'Finish 50 workouts', 'Termina 50 allenamenti'), s => s.workouts, 50),
-  D('gold', 'l', 'Raptor doré', 'Golden raptor', 'Raptor dorato', T3('Collectionne les 9 autres dinos', 'Collect the 9 other dinos', 'Colleziona gli altri 9 dino'), s => s.dinos, 9),
+  // v1.21 : bébés (vite gagnés), maman raptor, et 4 nouvelles espèces
+  D('braptor', 'c', 'Bébé raptor', 'Baby raptor', 'Cucciolo di raptor', T3('Fais 2 séances dans la même semaine', 'Do 2 workouts in the same week', 'Fai 2 allenamenti nella stessa settimana'), s => s.bestWeek, 2),
+  D('btrex', 'c', 'Bébé T-Rex', 'Baby T-Rex', 'Cucciolo di T-Rex', T3('Bats ton premier record', 'Beat your first record', 'Batti il tuo primo record'), s => s.prs, 1),
+  D('btrice', 'c', 'Bébé tricératops', 'Baby triceratops', 'Cucciolo di triceratopo', T3('Note tes repas 3 jours', 'Log your meals on 3 days', 'Annota i pasti per 3 giorni'), s => s.nutriDays, 3),
+  D('mraptor', 'r', 'Maman raptor', 'Mama raptor', 'Mamma raptor', T3('Fais éclore les 3 bébés', 'Hatch the 3 babies', 'Fai schiudere i 3 cuccioli'), s => s.babies, 3),
+  D('pachy', 'r', 'Pachycéphalosaure', 'Pachycephalosaurus', 'Pachicefalosauro', T3('Termine 10 séances', 'Finish 10 workouts', 'Termina 10 allenamenti'), s => s.workouts, 10),
+  D('para', 'r', 'Parasaurolophus', 'Parasaurolophus', 'Parasaurolofo', T3('Fais 2 000 reps au total', 'Do 2,000 reps in total', 'Fai 2.000 ripetizioni in totale'), s => s.reps, 2000),
+  D('dilo', 'e', 'Dilophosaure', 'Dilophosaurus', 'Dilofosauro', T3('Essaie 25 exercices différents', 'Try 25 different exercises', 'Prova 25 esercizi diversi'), s => s.exN, 25),
+  D('diplo', 'e', 'Diplodocus', 'Diplodocus', 'Diplodoco', T3('Soulève 100 000 kg au total', 'Lift 100,000 kg in total', 'Solleva 100.000 kg in totale'), s => s.kg, 100000),
+  D('gold', 'l', 'Raptor doré', 'Golden raptor', 'Raptor dorato', T3('Collectionne 12 autres dinos', 'Collect 12 other dinos', 'Colleziona altri 12 dino'), s => s.dinos, 12),
 ];
+export const BABIES = ['braptor', 'btrex', 'btrice'];
 export const DINO = Object.fromEntries(DINOS.map(d => [d.id, d]));
 
 // ---- Dessin (HTML + sprites en pixel art, agrandis sans flou) ----
 const spr = (src, st, cls = '') => `<img class="spr${cls ? ' ' + cls : ''}" src="img/av/${src}.png" alt="" draggable="false" style="${st}">`;
 const px = v => `${Math.round(v * 10) / 10}px`;
 // Accroche de chaque accessoire : point (x, y) en pixels natifs, largeur, et ancrage (centre, bas ou haut)
-function accPos(id, r) {
-  switch (id) {
-    case 'it_band': return [r.hx, 8.5, 19, -50, -50];
-    case 'it_cap': return [r.hx + 1.5, 11, 23, -50, -100];
-    case 'it_crown': return [r.hx, 4, 15, -50, -100];
-    case 'it_shades': return [r.ex, 13.5, 16, -50, -50];
-    case 'it_medal': return [r.nx, r.ny - 1, 10, -50, 0];
-    case 'it_chain': return [r.nx, r.ny - 1, 14, -50, 0];
-    case 'it_belt': return [r.nx, r.wy, r.ww, -50, -50];
-    case 'it_cape': return [r.nx + r.sw * 0.3, r.sy - 2, r.sw * 1.6, -50, 0];
-  }
-  const fw = { it_db: 26, it_kb: 15, it_shaker: 11, it_wrist: 20, it_gloves: 24, it_shoes: 26, it_trophy: 19 }[id] || 20;
-  return [-3, r.h, fw, -100, -100]; // objets posés au sol, à gauche des pieds
+// Les y de tête sont donnés par rapport aux yeux (ey), pour aller sur les deux versions de l'avatar.
+// k = pixels natifs de l'avatar par pixel « du gars » (objets au sol : même taille à l'écran pour les deux)
+function accPos(id, r, k = 1) {
+  const e = r.ey, hk = r.hk;
+  const A = ACC[id];
+  if (A) return A(r, e, hk, k);
+  const fw = FLOOR_W[id] || 20;
+  return [-3, r.h, fw * k, -100, -100]; // objets posés au sol, à gauche des pieds
 }
+const ACC = {
+  it_band: (r, e, hk) => [r.hx, e - 5, 19 * hk, -50, -50],
+  it_bandp: (r, e, hk) => [r.hx, e - 5, 19 * hk, -50, -50],
+  it_cap: (r, e, hk) => [r.hx + 1.5, e - 2.5, 23 * hk, -50, -100],
+  it_beanie: (r, e, hk) => [r.hx, e - 3, 20 * hk, -50, -100],
+  it_viking: (r, e, hk) => [r.hx, e - 3, 30 * hk, -50, -100],
+  it_crown: (r, e, hk) => [r.hx, e - 9.5, 15 * hk, -50, -100],
+  it_laurel: (r, e, hk) => [r.hx, e - 4, 21 * hk, -50, -100],
+  it_spikes: (r, e, hk) => [r.hx, e - 3.5, 18 * hk, -50, -100],
+  it_shades: (r, e, hk) => [r.ex, e, 16 * hk, -50, -50],
+  it_glasses: (r, e, hk) => [r.ex, e, 15 * hk, -50, -50],
+  it_star: (r, e, hk) => [r.ex, e, 17 * hk, -50, -50],
+  it_medal: r => [r.nx, r.ny - 1, 10, -50, 0],
+  it_chain: r => [r.nx, r.ny - 1, 14, -50, 0],
+  it_tooth: r => [r.nx, r.ny - 1, 12, -50, 0],
+  it_towel: r => [r.nx, r.ny + 0.5, 13 + r.sw * 0.12, -50, 0],
+  it_phones: r => [r.nx, r.ny + 0.5, 13, -50, 0],
+  it_belt: r => [r.wx, r.wy, r.ww, -50, -50],
+  it_tbelt: r => [r.wx, r.wy, r.ww * 1.1, -50, -50],
+  it_fanny: r => [r.wx, r.wy, r.ww * 1.05, -50, -50],
+  it_cape: r => [r.nx + r.sw * 0.3, r.sy - 2, r.sw * 1.6, -50, 0],
+  it_bag: r => [r.nx, r.sy - 1, r.sw * 0.85, -50, 0],
+  it_wings: r => [r.nx, r.sy - 6, r.sw * 2.4, -50, 0],
+};
+const FLOOR_W = { it_db: 26, it_kb: 15, it_shaker: 11, it_wrist: 20, it_gloves: 24, it_shoes: 26, it_trophy: 19, it_bottle: 9, it_rope: 22, it_plate: 18, it_pinkdb: 24, it_mat: 22, it_tub: 13 };
 // Personnage habillé ; u = taille d'un pixel natif à l'écran
-export function heroHtml(stage, eq = {}, u = 2, { aura = false } = {}) {
-  const r = RIG[stage], acc = id => { const [x, y, w, tx, ty] = accPos(id, r); return spr(id, `left:${px(x * u)};top:${px(y * u)};width:${px(w * u)};transform:translate(${tx}%,${ty}%)`, 'acc'); };
-  const back = eq.back ? acc(eq.back) : '', front = ['floor', 'waist', 'neck', 'eyes', 'head'].map(k => eq[k] ? acc(eq[k]) : '').join('');
-  return `<div class="rig${aura ? ' aura' : ''}" style="width:${px(r.w * u)};height:${px(r.h * u)}">${back}${spr('hero' + stage, `width:${px(r.w * u)}`, 'body')}${front}</div>`;
+export function heroHtml(stage, eq = {}, u = 2, { aura = false, sex = 'm' } = {}) {
+  const r = rigOf(stage, sex), k = RIG[stage].h / r.h; // même hauteur à l'écran pour les deux versions
+  const uu = u * k;
+  const acc = id => { if (!ITEM[id]) return ''; const [x, y, w, tx, ty] = accPos(id, r, 1 / k); return spr(id, `left:${px(x * uu)};top:${px(y * uu)};width:${px(w * uu)};transform:translate(${tx}%,${ty}%)`, 'acc'); };
+  const back = eq.back ? acc(eq.back) : '', front = ['floor', 'waist', 'neck', 'eyes', 'head'].map(s => eq[s] ? acc(eq[s]) : '').join('');
+  return `<div class="rig${aura ? ' aura' : ''}" style="width:${px(r.w * uu)};height:${px(r.h * uu)}">${back}${spr((sex === 'f' ? 'heroF' : 'hero') + stage, `width:${px(r.w * uu)}`, 'body')}${front}</div>`;
 }
-export const dinoHtml = (id, u = 2, cls = '') => spr('dino_' + id, `height:auto;width:${px({ raptor: 68, blue: 69, trex: 66, trice: 73, ptero: 82, stego: 81, anky: 72, spino: 90, brachio: 73, gold: 75 }[id] * u)}`, 'dino' + (cls ? ' ' + cls : ''));
+// Largeur affichée (en pixels « du gars ») : les bébés restent petits
+const DINO_W = { raptor: 68, blue: 69, trex: 66, trice: 73, ptero: 82, stego: 81, anky: 72, spino: 90, brachio: 73, gold: 75, braptor: 46, btrex: 42, btrice: 48, mraptor: 66, para: 66, pachy: 62, dilo: 64, diplo: 80 };
+export const dinoHtml = (id, u = 2, cls = '') => spr('dino_' + id, `height:auto;width:${px((DINO_W[id] || 70) * u)}`, 'dino' + (cls ? ' ' + cls : ''));
 export const itemHtml = (id, cls = '') => spr(id, '', 'it ' + cls);
 // Scène complète : décor + personnage + dino compagnon
 export function sceneHtml(g, stage, { u = 2.2, aura = false, cls = '' } = {}) {
   const bg = g.eq?.bg || 'bg_gym';
-  return `<div class="av-scene ${cls}" style="background-image:url(img/av/${bg}.png)"><div class="av-ground">${heroHtml(stage, g.eq, u, { aura })}${g.pet ? dinoHtml(g.pet, u * 0.8, 'pet') : ''}</div></div>`;
+  return `<div class="av-scene ${cls}" style="background-image:url(img/av/${bg}.png)"><div class="av-ground">${heroHtml(stage, g.eq, u, { aura, sex: g.sex })}${g.pet ? dinoHtml(g.pet, u * 0.8, 'pet') : ''}</div></div>`;
 }
 
 // ---- Quêtes ----
 // st = { workouts, sets, kg, prs, weeks, nutriDays, has: {program, gear, macros, supps, body, photo, food},
 //        wk: { sessions, ring, sets, nutri } }
-// Récompense : c = griffes, x = XP, ch = coffres
-const Q = (id, grp, fr, en, it, get, goal, c, x, ch = 0) => ({ id, grp, name: T3(fr, en, it), get, goal, c, x, ch });
+// Récompense : c = griffes, x = XP, ch = coffre ('w' bois, 's' argent, 'g' or)
+const Q = (id, grp, fr, en, it, get, goal, c, x, ch = 0, show) => ({ id, grp, name: T3(fr, en, it), get, goal, c, x, ch, show });
 const MIL = (grp, base, list, get, mk) => list.map(([g, c, x, ch], i) => Q(`${base}_${g}`, grp, ...mk(g), get, g, c, x, ch));
+const nfr = g => g.toLocaleString('fr-FR'), nen = g => g.toLocaleString('en-GB'), nit = g => g.toLocaleString('it-IT');
 export const QUESTS = [
   // Pour bien démarrer (une seule fois)
   Q('st_workout', 'start', 'Terminer ta première séance', 'Finish your first workout', 'Termina il tuo primo allenamento', s => s.workouts, 1, 40, 30),
   Q('st_program', 'start', 'Créer un programme', 'Create a program', 'Crea un programma', s => +s.has.program, 1, 30, 20),
+  Q('st_fromprog', 'start', 'Faire une séance de ton programme', 'Do a workout from your program', 'Fai un allenamento del tuo programma', s => +s.has.fromProg, 1, 30, 20),
   Q('st_gear', 'start', 'Indiquer ton matériel', 'Set your equipment', 'Indica la tua attrezzatura', s => +s.has.gear, 1, 20, 15),
   Q('st_macros', 'start', 'Calculer tes macros', 'Calculate your macros', 'Calcola i tuoi macro', s => +s.has.macros, 1, 30, 20),
   Q('st_food', 'start', 'Noter un repas', 'Log a meal', 'Annota un pasto', s => +s.has.food, 1, 20, 15),
+  Q('st_scan', 'start', 'Scanner le code-barres d’un aliment', 'Scan a food barcode', 'Scansiona il codice a barre di un alimento', s => +s.has.scan, 1, 20, 15),
   Q('st_supps', 'start', 'Faire le questionnaire des compléments', 'Take the supplement questionnaire', 'Fai il questionario integratori', s => +s.has.supps, 1, 20, 15),
   Q('st_body', 'start', 'Noter ton poids', 'Log your weight', 'Annota il tuo peso', s => +s.has.body, 1, 20, 15),
   Q('st_photo', 'start', 'Prendre une photo de progression', 'Take a progress photo', 'Scatta una foto dei progressi', s => +s.has.photo, 1, 30, 20),
-  Q('st_pr', 'start', 'Battre ton premier record', 'Beat your first record', 'Batti il tuo primo record', s => s.prs, 1, 40, 30),
+  Q('st_name', 'start', 'Donner un nom à ton avatar', 'Name your avatar', 'Dai un nome al tuo avatar', s => +s.has.named, 1, 15, 10),
+  Q('st_pr', 'start', 'Battre ton premier record', 'Beat your first record', 'Batti il tuo primo record', s => s.prs, 1, 40, 30, 'w'),
   // Objectifs au long cours
-  ...MIL('long', 'q_wk', [[3, 40, 30], [5, 60, 40], [10, 100, 60, 1], [25, 150, 90], [50, 250, 150, 1], [100, 400, 250, 1], [150, 500, 300], [200, 600, 400, 1], [300, 800, 500, 1]], s => s.workouts, g => [`${g} séances terminées`, `${g} workouts done`, `${g} allenamenti completati`]),
-  ...MIL('long', 'q_sets', [[50, 40, 30], [200, 80, 50], [500, 150, 90, 1], [1000, 250, 150], [2500, 450, 300, 1]], s => s.sets, g => [`${g.toLocaleString('fr-FR')} séries de travail`, `${g.toLocaleString('en-GB')} working sets`, `${g.toLocaleString('it-IT')} serie allenanti`]),
-  ...MIL('long', 'q_kg', [[1000, 40, 30], [10000, 100, 60], [50000, 200, 120, 1], [100000, 300, 200], [250000, 450, 300, 1], [500000, 700, 450, 1]], s => s.kg, g => [`${g.toLocaleString('fr-FR')} kg soulevés au total`, `${g.toLocaleString('en-GB')} kg lifted in total`, `${g.toLocaleString('it-IT')} kg sollevati in totale`]),
-  ...MIL('long', 'q_pr', [[5, 60, 40], [15, 120, 80, 1], [30, 200, 130], [60, 350, 220, 1]], s => s.prs, g => [`${g} records battus`, `${g} records beaten`, `${g} record battuti`]),
-  ...MIL('long', 'q_weeks', [[2, 50, 30], [4, 90, 60], [8, 160, 100, 1], [12, 220, 140], [26, 400, 260, 1], [52, 800, 500, 1]], s => s.weeks, g => [`${g} semaines d’affilée avec au moins une séance`, `${g} weeks in a row with at least one workout`, `${g} settimane di fila con almeno un allenamento`]),
-  ...MIL('long', 'q_food', [[7, 50, 30], [30, 120, 80, 1], [100, 300, 200, 1]], s => s.nutriDays, g => [`${g} jours de repas notés`, `${g} days of meals logged`, `${g} giorni di pasti annotati`]),
+  ...MIL('long', 'q_wk', [[3, 40, 30], [5, 60, 40], [10, 100, 60, 'w'], [25, 150, 90], [50, 250, 150, 's'], [100, 400, 250, 's'], [150, 500, 300], [200, 600, 400, 'g'], [300, 800, 500, 'g']], s => s.workouts, g => [`${g} séances terminées`, `${g} workouts done`, `${g} allenamenti completati`]),
+  ...MIL('long', 'q_sets', [[50, 40, 30], [200, 80, 50], [500, 150, 90, 'w'], [1000, 250, 150], [2500, 450, 300, 's']], s => s.sets, g => [`${nfr(g)} séries de travail`, `${nen(g)} working sets`, `${nit(g)} serie allenanti`]),
+  ...MIL('long', 'q_reps', [[500, 40, 30], [2000, 90, 60, 'w'], [5000, 180, 110], [15000, 350, 220, 's'], [40000, 600, 400, 'g']], s => s.reps, g => [`${nfr(g)} reps au total`, `${nen(g)} reps in total`, `${nit(g)} ripetizioni in totale`]),
+  ...MIL('long', 'q_kg', [[1000, 40, 30], [10000, 100, 60], [50000, 200, 120, 'w'], [100000, 300, 200], [250000, 450, 300, 's'], [500000, 700, 450, 'g']], s => s.kg, g => [`${nfr(g)} kg soulevés au total`, `${nen(g)} kg lifted in total`, `${nit(g)} kg sollevati in totale`]),
+  ...MIL('long', 'q_pr', [[5, 60, 40], [15, 120, 80, 'w'], [30, 200, 130], [60, 350, 220, 's']], s => s.prs, g => [`${g} records battus`, `${g} records beaten`, `${g} record battuti`]),
+  ...MIL('long', 'q_feat', [[3, 50, 30], [10, 120, 80, 'w'], [25, 250, 160, 's'], [50, 450, 300, 'g']], s => s.feats, g => [`${g} exploits réussis`, `${g} feats completed`, `${g} imprese completate`]),
+  ...MIL('long', 'q_ex', [[10, 40, 30], [25, 100, 60, 'w'], [50, 200, 120, 's']], s => s.exN, g => [`${g} exercices différents essayés`, `${g} different exercises tried`, `${g} esercizi diversi provati`]),
+  ...MIL('long', 'q_weeks', [[2, 50, 30], [4, 90, 60], [8, 160, 100, 'w'], [12, 220, 140], [26, 400, 260, 's'], [52, 800, 500, 'g']], s => s.weeks, g => [`${g} semaines d’affilée avec au moins une séance`, `${g} weeks in a row with at least one workout`, `${g} settimane di fila con almeno un allenamento`]),
+  ...MIL('long', 'q_dino', [[3, 50, 30], [8, 150, 90, 'w'], [13, 300, 200, 's']], s => s.dinoAll, g => [`${g} dinos dans ta collection`, `${g} dinos in your collection`, `${g} dino nella tua collezione`]),
+  ...MIL('long', 'q_food', [[7, 50, 30], [30, 120, 80, 'w'], [100, 300, 200, 's']], s => s.nutriDays, g => [`${g} jours de repas notés`, `${g} days of meals logged`, `${g} giorni di pasti annotati`]),
+  ...MIL('long', 'q_body', [[4, 40, 30], [12, 90, 60, 'w'], [30, 180, 120]], s => s.bodyN, g => [`Noter ton poids ${g} fois`, `Log your weight ${g} times`, `Annota il tuo peso ${g} volte`]),
   // Bonus de la semaine (remis à zéro chaque lundi, jamais de pénalité)
   Q('w_s2', 'week', '2 séances cette semaine', '2 workouts this week', '2 allenamenti questa settimana', s => s.wk.sessions, 2, 40, 30),
   Q('w_s3', 'week', '3 séances cette semaine', '3 workouts this week', '3 allenamenti questa settimana', s => s.wk.sessions, 3, 60, 40),
+  Q('w_s4', 'week', '4 séances cette semaine', '4 workouts this week', '4 allenamenti questa settimana', s => s.wk.sessions, 4, 80, 50, 'w'),
   Q('w_sets', 'week', '30 séries de travail cette semaine', '30 working sets this week', '30 serie allenanti questa settimana', s => s.wk.sets, 30, 50, 30),
+  Q('w_pr', 'week', 'Battre un record cette semaine', 'Beat a record this week', 'Batti un record questa settimana', s => s.wk.prs, 1, 50, 30),
+  Q('w_new', 'week', 'Essayer un nouvel exercice cette semaine', 'Try a new exercise this week', 'Prova un nuovo esercizio questa settimana', s => s.wk.newEx, 1, 30, 20),
   Q('w_ring50', 'week', 'Remplir l’anneau de la semaine à 50 %', 'Fill the week ring to 50%', 'Riempi l’anello della settimana al 50%', s => s.wk.ring, 50, 40, 30),
-  Q('w_ring100', 'week', 'Remplir l’anneau de la semaine à 100 %', 'Fill the week ring to 100%', 'Riempi l’anello della settimana al 100%', s => s.wk.ring, 100, 90, 60, 1),
+  Q('w_ring100', 'week', 'Remplir l’anneau de la semaine à 100 %', 'Fill the week ring to 100%', 'Riempi l’anello della settimana al 100%', s => s.wk.ring, 100, 90, 60, 'w'),
   Q('w_food', 'week', 'Noter tes repas 3 jours cette semaine', 'Log your meals 3 days this week', 'Annota i pasti 3 giorni questa settimana', s => s.wk.nutri, 3, 40, 30),
+  Q('w_prot', 'week', 'Atteindre ton objectif de protéines 3 jours', 'Hit your protein goal on 3 days', 'Raggiungi l’obiettivo di proteine per 3 giorni', s => s.wk.prot, 3, 50, 30, 0, s => s.has.macros),
+  Q('w_body', 'week', 'Noter ton poids cette semaine', 'Log your weight this week', 'Annota il tuo peso questa settimana', s => s.wk.body, 1, 20, 15),
 ];
 export const QUEST = Object.fromEntries(QUESTS.map(q => [q.id, q]));
 // Phrases quand on touche l'avatar : soutien, jamais de pression
