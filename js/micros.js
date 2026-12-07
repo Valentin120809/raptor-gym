@@ -130,18 +130,24 @@ export const NUT = Object.fromEntries(NUTR.map(n => [n.k, n]));
 const IX = Object.fromEntries(MK.map((k, i) => [k, i]));
 
 // Besoins du jour selon le profil des macros (sexe, date de naissance) et l'objectif de kcal
-export function needs(profile, kcal, ageOf) {
+// v1.34 : 3 tranches d'âge (11-14 ans, 15-17 ans, 18 ans et plus) au lieu de 2. Valeurs des 11-14 ans : Anses 2021
+// (résumé Nestlé Nutripro de nov. 2021, vérifié le 7 déc. 2026) ; B1 et B3 dépendent de l'énergie (valeurs moyennes à 13 ans si pas d'objectif kcal).
+// Moins de 11 ans : valeurs des 11-14 ans. Sexe : profil des macros, sinon sexe de l'avatar ; âge inconnu = adulte.
+const Y1114 = { ca: 1150, fe: 11, mg: 265, k: 2700, zn: 10.7, p: 640, i: 120, se: 55, cu: 1.3, mn: 2, a: 600, d: 15, e: 10, vk: 45, c: 70, b1: [1.1, 1.0], b2: 1.4, b3: [17.1, 14.5], b5: 6, b6: 1.4, b9: 270, b12: 2.5, o3: 250 };
+export function needs(profile, kcal, ageOf, sexAlt) {
   const age = profile?.birth ? ageOf(profile.birth) : null;
-  const sex = profile?.sex === 'f' ? 'f' : 'm', teen = age != null && age < 18;
+  const sex = (profile?.sex || sexAlt) === 'f' ? 'f' : 'm';
+  const band = age == null || age >= 18 ? 'adult' : age < 15 ? 'young' : 'teen';
   const out = {};
   for (const n of NUTR) {
     if (n.max) { out[n.k] = n.max; continue; }
-    let v = n.ref[sex][teen ? 0 : 1];
+    let v = band === 'young' ? Y1114[n.k] : n.ref[sex][band === 'teen' ? 0 : 1];
+    if (Array.isArray(v)) v = v[sex === 'f' ? 1 : 0];
     if (n.k === 'ca' && age != null && age >= 25) v = 950;
     if (n.per && kcal) v = Math.round(n.per * kcal / 10) / 100; // b1 : 0,1 mg/MJ = 0,418 mg/1000 kcal ; b3 : 6,7 mg/1000 kcal
     out[n.k] = v;
   }
-  return { v: out, known: !!(profile?.sex && age != null), sex, teen };
+  return { v: out, known: !!(profile?.sex && age != null), sexKnown: !!(profile?.sex || sexAlt), sex, age, band, teen: band !== 'adult' };
 }
 
 // Micronutriments d'une ligne du journal (quantités absolues), ou null si inconnus

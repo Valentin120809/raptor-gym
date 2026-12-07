@@ -85,6 +85,8 @@ const ic = {
   down: sv('<path d="M12 5v14M6 13l6 6 6-6"/>'),
   x: sv('<path d="M6 6l12 12M18 6L6 18"/>'),
   more: sv('<circle cx="5.5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18.5" cy="12" r="1.2" fill="currentColor"/>'),
+  bell: sv('<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/>'),
+  screen: sv('<rect x="6.5" y="2.5" width="11" height="19" rx="3"/><circle cx="12" cy="12" r="2"/><path d="M12 7.6v1.2M12 15.2v1.2M7.6 12h1.2M15.2 12h1.2"/>'),
   timer: sv('<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2M10 3h4"/>'),
   play: sv('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'),
   pause: sv('<path d="M9 6v12M15 6v12"/>'),
@@ -388,7 +390,7 @@ function dragToClose(wrap) {
   sheet.addEventListener('touchstart', e => {
     const head = e.target.closest('.sheet-head'), body = sheet.querySelector('.sheet-body');
     if (!head && !(body && body.scrollTop <= 0 && body.contains(e.target))) return;
-    if (e.target.closest('input, select, textarea, .anat-zoom, .cp-drag')) return;
+    if (e.target.closest('input, select, textarea, .anat-zoom, .cp-drag, .wl-ob')) return;
     y0 = e.touches[0].clientY; dy = 0; t0 = performance.now();
   }, { passive: true });
   sheet.addEventListener('touchmove', e => {
@@ -2110,12 +2112,13 @@ A.recRemove = async () => {
 
 // ================= Vitamines et minéraux (v1.32) =================
 // Sous les macros de Nutrition : jauges du jour ou moyenne des 7 derniers jours remplis ; fiche par nutriment
-const microNeed = () => MC.needs(S.nutri.profile, currentTargets()?.kcal, E.ageFromBirth);
+const microNeed = () => MC.needs(S.nutri.profile, currentTargets()?.kcal, E.ageFromBirth, S.game?.sex);
 const MG = [['min', 'microMin'], ['vit', 'microVit'], ['other', 'microOther']];
 function microSpanDays() {
-  if (S.settings.microSpan !== 'w') return [S.nutri.log[nDay] || []];
+  const sp = S.settings.microSpan, nd = sp === 'm' ? 30 : sp === 'w' ? 7 : 0; // v1.34 : moyenne sur 30 jours
+  if (!nd) return [S.nutri.log[nDay] || []];
   const out = [], t0 = keyToTs(nDay) + 3600e3;
-  for (let i = 0; i < 7; i++) { const l = S.nutri.log[dayKey(t0 - i * 864e5)]; if (l && l.length) out.push(l); }
+  for (let i = 0; i < nd; i++) { const l = S.nutri.log[dayKey(t0 - i * 864e5)]; if (l && l.length) out.push(l); }
   return out;
 }
 function microSummary() {
@@ -2129,17 +2132,19 @@ function microRow(n, v, need) {
   const r = need ? v / need : 0, pct = Math.round(100 * r);
   return `<button class="mbar micro" data-a="microInfo" data-k="${n.k}"><div class="mbar-top"><span class="mlab">${esc(L(n.name))}</span><span class="mono muted">${microFmt(v, n.u)}${n.max ? ' / max ' : ' / '}${microFmt(need, n.u)} ${n.u} · ${pct} %</span></div><div class="mbar-track"><div class="mbar-fill" style="width:${Math.min(100, pct)}%;background:${microCol(n, r)}"></div></div></button>`;
 }
+// v1.34 : pour qui sont calculés les besoins (sexe + tranche d'âge de l'utilisateur)
+const microWho = nd => t('microWhoX', t(`microWho_${nd.band}_${nd.sex}`) + (nd.age != null ? t('microAge', nd.age) : '') + (nd.sexKnown && nd.age != null ? '' : t('microByDef')));
 function microBlock() {
   const open = !!S.settings.microOpen;
   let h = `<button class="row micro-tog" data-a="microToggle" aria-expanded="${open}"><div class="row-main"><div class="row-title acc">${t('microTitle')}</div>${open ? '' : `<div class="row-sub">${t('microSub')}</div>`}</div><span class="chev${open ? ' up' : ' down'}">${ic.chev}</span></button>`;
   if (!open) return h;
-  const nd = microNeed(), sm = microSummary(), w = S.settings.microSpan === 'w';
-  h += `<div class="pad micro-seg"><div class="seg">${[['d', t('microDay')], ['w', t('microWeek')]].map(([k, l]) => `<button class="${(k === 'w') === w ? 'on' : ''}" data-a="microSpan" data-k="${k}">${l}</button>`).join('')}</div></div>`;
+  const nd = microNeed(), sm = microSummary(), sp = ['w', 'm'].includes(S.settings.microSpan) ? S.settings.microSpan : 'd', w = sp !== 'd', N = sp === 'm' ? 30 : 7;
+  h += `<div class="pad micro-seg"><div class="seg">${[['d', t('microDay')], ['w', t('microWeek')], ['m', t('microMonth')]].map(([k, l]) => `<button class="${k === sp ? 'on' : ''}" data-a="microSpan" data-k="${k}">${l}</button>`).join('')}</div></div>`;
   for (const [g, l] of MG) h += `<div class="micro-sec">${t(l)}</div>` + MC.NUTR.filter(n => n.g === g).map(n => microRow(n, sm.v[n.k], nd.v[n.k])).join('');
   const notes = [];
-  if (w) notes.push(sm.n ? tn('microWeekN', sm.n) : t('microWeekNone'));
+  if (w) notes.push(sm.n ? (sm.n === 1 ? t('microSpanN1', N) : t('microSpanN', sm.n, N)) : t('microSpanNone', N));
   if (sm.kcalOut > 0) notes.push(t('microUnknown', nf(sm.kcalOut, 0)));
-  if (!nd.known) notes.push(t('microDefault'));
+  notes.push(microWho(nd) + (nd.known ? '' : ' ' + t('microAdapt')));
   notes.push(t('microFoot'));
   return h + `<div class="micro-notes">${notes.map(x => `<p>${esc(x)}</p>`).join('')}</div>`;
 }
@@ -2149,10 +2154,10 @@ A.microInfo = d => openSheet(() => {
   const n = MC.NUT[d.k]; if (!n) return '';
   const nd = microNeed(), sm = microSummary(), v = sm.v[n.k], need = nd.v[n.k];
   let h = sheetHead(L(n.name), '', doneBtn()) + '<div class="sheet-body">';
-  h += `<div class="group top">${microRow(n, v, need)}</div><p class="foot">${t(S.settings.microSpan === 'w' ? 'microInfoWeek' : 'microInfoDay')}</p>`;
+  h += `<div class="group top">${microRow(n, v, need)}</div><p class="foot">${['w', 'm'].includes(S.settings.microSpan) ? t('microInfoSpan', S.settings.microSpan === 'm' ? 30 : 7) : t('microInfoDay')}</p>`;
   const blk = (k, txt) => sec(t(k)) + `<div class="group"><div class="row"><div class="row-main"><div class="row-sub wrap supp-txt">${esc(txt)}</div></div></div></div>`;
   h += blk('microRole', L(n.role)) + blk('microSrc', L(n.src));
-  const who = !nd.known ? t('microWhoDef') : t(nd.teen ? (nd.sex === 'f' ? 'microWhoTF' : 'microWhoTM') : (nd.sex === 'f' ? 'microWhoAF' : 'microWhoAM'));
+  const who = microWho(nd) + (nd.known ? '' : ' ' + t('microAdapt'));
   h += sec(t('microNeedT')) + `<div class="group">${row({ title: n.max ? t('microMaxDay') : t('microNeedDay'), right: `<b class="mono">${microFmt(need, n.u)} ${n.u}</b>` })}${n.max ? '' : row({ title: t('microNeedWeek'), right: `<span class="mono">${microFmt(need * 7, n.u)} ${n.u}</span>` })}</div><p class="foot">${esc(n.max ? t('microMaxSrc') : who)}</p>`;
   // D'où vient ce nutriment dans le journal du jour
   const top = (S.nutri.log[nDay] || []).map(x => ({ x, m: MC.itemMicros(x) })).filter(o => o.m).map(o => ({ name: foodName(o.x), v: n.k === 'na' ? o.m[MC.MK.indexOf('na')] * 2.5 / 1000 : o.m[MC.MK.indexOf(n.k)] })).filter(o => o.v > 0).sort((a, b) => b.v - a.v).slice(0, 5);
@@ -3352,7 +3357,7 @@ A.settings = () => openSheet(() => {
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('effortFoot')}</p><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.33' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.34' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 A.setEffort = d => { S.settings.effort = d.k; save(); refreshSheet(); render(); haptic(); };
@@ -3535,29 +3540,43 @@ C.importFile = async (d, el) => {
 // ================= Bienvenue (premier lancement, v1.15) =================
 // Page d'accueil : 2 étapes facultatives (programme conseillé, macros), « Plus tard » possible
 const appIcon = () => document.querySelector('link[rel="apple-touch-icon"]')?.href || 'icons/icon-180.png';
-// v1.29 : 2 pages. Page 1 (premier lancement seulement) = réglages de base : langue, repos, fin du repos, écran.
-// Chaque choix s'applique tout de suite (mêmes réglages que Réglages → Minuteur) ; « Passer » garde ceux de base.
+// v1.34 : réglages de base en 4 écrans plein écran, d'affilée (langue → repos entre les séries → fin du repos → écran allumé),
+// puis « Pour bien démarrer » (4 questionnaires). Chaque choix s'applique tout de suite (mêmes réglages que Réglages → Minuteur) ;
+// « Passer » garde ceux de base. Ancien utilisateur : la bienvenue s'ouvre directement sur « Pour bien démarrer ».
+const WL = ['lang', 'rest', 'end', 'awake', 'steps'];
 let wlPage = 'steps';
+const obCard = (on, a, data, ico, title, sub, badge = '') => `<button class="ob-card${on ? ' on' : ''}" data-a="${a}"${Object.entries(data).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('')}><span class="ob-ico">${ico}</span><span class="ob-tx"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}${badge ? `<i class="ob-badge">${badge}</i>` : ''}</span><span class="ob-chk">${ic.check}</span></button>`;
+const obTog = (ico, title, sub, on, c) => `<label class="ob-card ob-tog"><span class="ob-ico">${ico}</span><span class="ob-tx"><b>${title}</b><small>${sub}</small></span><input type="checkbox" switch class="switch" data-c="${c}"${on ? ' checked' : ''}></label>`;
 function setupView() {
-  const st = S.settings, fixed = st.rest !== 'auto';
-  const sw = (k, on, c) => `<label class="frow"><span>${t(k)}</span><input type="checkbox" switch class="switch" data-c="${c}"${on ? ' checked' : ''}></label>`;
-  let h = '<div class="sheet-body wl wl-setup">';
-  h += `<img class="wl-logo sm" src="${appIcon()}" alt=""><h1 class="wl-title">${t('welcomeTitle')}</h1><p class="wl-txt">${t('setupTxt')}</p>`;
-  h += sec(t('language')) + `<div class="group"><div class="frow"><div class="seg">${[['fr', 'Français'], ['en', 'English'], ['it', 'Italiano']].map(([k, l]) => `<button class="${st.lang === k ? 'on' : ''}" data-a="welcomeLang" data-k="${k}">${l}</button>`).join('')}</div></div></div>`;
-  h += sec(t('setupRest')) + `<div class="group"><div class="frow"><div class="seg">${[['auto', t('restAutoOpt')], ['fixed', t('restFixedOpt')]].map(([k, l]) => `<button class="${(k === 'fixed') === fixed ? 'on' : ''}" data-a="wlRest" data-k="${k}">${l}</button>`).join('')}</div></div>
-    ${fixed ? `<label class="frow"><span>${t('restDuration')}</span><select class="plain mono" data-c="setRest">${restOptions(st.rest)}</select></label>` : ''}</div><p class="foot">${t(fixed ? 'restFixedFoot' : 'restAutoFoot')}</p>`;
-  h += sec(t('setupEnd')) + `<div class="group">${sw('setupSound', st.sound, 'setSound')}${sw('setupVib', st.timerVib !== false, 'setTimerVib')}${canNotif() ? sw('setupNotif', st.restNotif !== false && Notification.permission !== 'denied', 'setRestNotif') : ''}</div><p class="foot">${t(canNotif() ? 'setupEndFoot' : 'notifNeedHome')}</p>`;
-  h += sec(t('setupDuring')) + `<div class="group">${sw('awake', st.awake !== false, 'setAwake')}</div><p class="foot">${t('setupAwakeFoot')}</p>`;
-  h += `<p class="foot">${t('setupFoot')}</p><div class="pad top"><button class="btn-primary" data-a="wlSetupNext">${t('continue')}</button></div><div class="pad"><button class="btn-tinted" data-a="wlSetupNext">${t('skip')}</button></div>`;
-  return h + '</div>';
+  const st = S.settings, i = WL.indexOf(wlPage), fixed = st.rest !== 'auto';
+  let head = '', body = '';
+  if (wlPage === 'lang') {
+    head = `<img class="wl-logo" src="${appIcon()}" alt=""><h1 class="ob-title">${t('welcomeTitle')}</h1><p class="ob-txt">${t('obLangTxt')}</p>`;
+    body = `<div class="ob-cards">${[['fr', 'Français', 'FR'], ['en', 'English', 'EN'], ['it', 'Italiano', 'IT']].map(([k, l, c]) => obCard(st.lang === k, 'welcomeLang', { k }, c, l, '')).join('')}</div>`;
+  } else if (wlPage === 'rest') {
+    head = `<div class="ob-icon">${ic.timer}</div><h1 class="ob-title">${t('setupRest')}</h1><p class="ob-txt">${t('obRestTxt')}</p>`;
+    body = `<div class="ob-cards">${obCard(!fixed, 'wlRest', { k: 'auto' }, ic.spark, t('restAutoOpt'), t('obRestAutoSub'), t('obReco'))}${obCard(fixed, 'wlRest', { k: 'fixed' }, ic.clock, t('restFixedOpt'), t('obRestFixedSub'))}</div>`;
+    if (fixed) body += `<div class="ob-chips">${RESTS.map(r => `<button class="ob-chip${+st.rest === r ? ' on' : ''}" data-a="wlRestSet" data-v="${r}">${mmss(r)}</button>`).join('')}</div>`;
+    if (!fixed) body += `<p class="ob-foot">${t('restAutoFoot')}</p>`;
+  } else if (wlPage === 'end') {
+    head = `<div class="ob-icon">${ic.bell}</div><h1 class="ob-title">${t('setupEnd')}</h1><p class="ob-txt">${t('obEndTxt')}</p>`;
+    body = `<div class="ob-cards">${obTog(ic.sound, t('setupSound'), t('obSoundSub'), st.sound, 'setSound')}${obTog(ic.vib, t('setupVib'), t('obVibSub'), st.timerVib !== false, 'setTimerVib')}${canNotif() ? obTog(ic.bell, t('setupNotif'), t('obNotifSub'), st.restNotif !== false && Notification.permission !== 'denied', 'setRestNotif') : ''}</div>`;
+    if (!canNotif()) body += `<p class="ob-foot">${t('notifNeedHome')}</p>`;
+  } else {
+    head = `<div class="ob-icon">${ic.screen}</div><h1 class="ob-title">${t('awake')}</h1><p class="ob-txt">${t('setupAwakeFoot')}</p>`;
+    body = `<div class="ob-cards">${obTog(ic.screen, t('obAwakeCard'), t('obAwakeSub'), st.awake !== false, 'setAwake')}</div><p class="ob-foot">${t('obLater')}</p>`;
+  }
+  const dots = WL.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');
+  return `<div class="sheet-body wl-ob"><div class="ob-top"><div>${i ? `<button class="icon-btn glass" data-a="wlBack" aria-label="${t('back')}">${ic.left}</button>` : ''}</div><div class="ob-dots">${dots}</div><div>${i ? `<button class="txt" data-a="wlSkip">${t('skip')}</button>` : ''}</div></div>`
+    + `<div class="ob-main"><div class="ob-inner">${head}${body}</div></div><div class="ob-bottom"><button class="btn-primary" data-a="wlNext">${t('continue')}</button></div></div>`;
 }
 function welcomeView() {
-  if (wlPage === 'setup') return setupView();
+  if (wlPage !== 'steps') return setupView();
   const gd = gearSet(), pd = S.programs.length > 0, md = !!S.nutri.targets, sd = !!S.suppA, all = gd && pd && md && sd;
   // v1.25 : une étape faite reste touchable (refaire le QCM des macros ou du programme, changer le matériel)
   const step = (n, done, title, sub, a, data = {}) => row({ title: `<span class="wl-n${done ? ' done' : ''}">${done ? ic.check : n}</span><span${done ? '' : ' class="acc"'}>${title}</span>`, sub, a, data, chev: true, right: done ? `<span class="wl-ok">${t('stepRedo')}</span>` : '' });
   let h = '<div class="sheet-body wl">';
-  h += `<div class="wl-top"><button class="txt" data-a="wlSetupBack">${ic.left}${t('setupShort')}</button></div>`;
+  h += `<div class="wl-top"><button class="txt" data-a="wlBack">${ic.left}${t('setupShort')}</button></div>`;
   h += `<img class="wl-logo" src="${appIcon()}" alt=""><h1 class="wl-title">${t('welcomeTitle')}</h1><p class="wl-txt">${t('welcomeTxt')}</p>`;
   h += sec(t('welcomeSteps')) + `<div class="group">${step(1, gd, t('stepGear'), gd ? esc(gearSummary()) : t('stepGearSub'), 'gearOpen')}${step(2, pd, t('stepProgram'), t('stepProgramSub'), 'quizOpen', { onb: 1 })}${step(3, md, t('stepMacros'), t('stepMacrosSub'), 'macroQuiz', { onb: 1 })}${step(4, sd, t('stepSupps'), sd ? suppMineSub() : t('stepSuppsSub'), 'suppQuiz', { onb: 1 })}</div>`;
   h += `<p class="foot">${t('welcomeFoot')}</p>`;
@@ -3566,15 +3585,19 @@ function welcomeView() {
   return h + '</div>';
 }
 const wlAll = () => gearSet() && S.programs.length && S.nutri.targets && S.suppA;
-A.welcomeOpen = () => {
+// Réglages → « Revoir la page de bienvenue » : repart de l'écran 1 (langue) ; la carte d'Accueil ouvre « Pour bien démarrer »
+A.welcomeSee = () => A.welcomeOpen({ from: 'lang' });
+A.welcomeOpen = d => {
   if (sheets.some(x => x.hub)) return;
   if (!S.welcomeSeen) { S.welcomeSeen = true; save(); }
-  wlPage = S.welcome === 'todo' && !S.settings.setupDone ? 'setup' : 'steps';
+  wlPage = d?.from === 'lang' || (S.welcome === 'todo' && !S.settings.setupDone) ? 'lang' : 'steps';
   openSheet(welcomeView, { hub: true, cls: 'wl-sheet', onClose: () => { if (S.welcome !== 'done') S.welcome = wlAll() ? 'done' : 'later'; S.settings.setupDone = true; save(); render(); } });
 };
-const wlGo = p => { wlPage = p; refreshSheet(); const b = sheets.at(-1)?.wrap.querySelector('.sheet-body'); if (b) { b.scrollTop = 0; b.classList.add(p === 'setup' ? 'wl-in-l' : 'wl-in-r'); } };
-A.wlSetupNext = () => { S.settings.setupDone = true; save(); haptic(); wlGo('steps'); };
-A.wlSetupBack = () => wlGo('setup');
+const wlGo = p => { const fwd = WL.indexOf(p) > WL.indexOf(wlPage); wlPage = p; if (p === 'steps') S.settings.setupDone = true; save(); refreshSheet(); const b = sheets.at(-1)?.wrap.querySelector('.sheet-body'); if (b) { b.scrollTop = 0; b.classList.add(fwd ? 'wl-in-r' : 'wl-in-l'); } };
+A.wlNext = () => { haptic(); wlGo(WL[WL.indexOf(wlPage) + 1] || 'steps'); };
+A.wlBack = () => wlGo(WL[Math.max(0, WL.indexOf(wlPage) - 1)]);
+A.wlSkip = () => { haptic(); wlGo('steps'); };
+A.wlRestSet = d => { S.settings.rest = S.settings.restFixed = +d.v; save(); haptic(); refreshSheet(); };
 A.wlRest = d => { S.settings.rest = d.k === 'fixed' ? (+S.settings.restFixed || 90) : 'auto'; save(); haptic(); refreshSheet(); };
 A.welcomeNext = () => { if (!gearSet()) A.gearOpen(); else if (!S.programs.length) A.quizOpen({ onb: 1 }); else if (!S.nutri.targets) A.macroQuiz({ onb: 1 }); else A.suppQuiz({ onb: 1 }); };
 A.welcomeLater = () => { S.welcome = 'later'; closeSheet(); };
