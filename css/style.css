@@ -255,7 +255,6 @@ html.dark .seg button.on { background: #636366; }
 html.dark .cp-hex { background: #2c2c2e; }
 .cp-hex input { width: 100px; border: 0; background: none; outline: none; text-align: right; font-size: max(16px, 1rem); color: var(--label); text-transform: uppercase; }
 .app-ic { width: 56px; height: 56px; border-radius: 13px; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); }
-.anat-entry { margin-bottom: 10px; }
 button.tag { font: inherit; font-size: 0.765rem; }
 .preview { display: flex; align-items: center; gap: 12px; }
 .preview .check { width: 34px; height: 34px; }
@@ -676,13 +675,8 @@ html.dark .cp-lens { background: rgba(255, 255, 255, .16); box-shadow: inset 0 1
 .pi-choose > svg { width: 15px; height: 15px; stroke-width: 2.4; color: var(--label3); flex: none; }
 .pi-choose.empty { background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
 .pi-choose.empty .pi-ch b, .pi-choose.empty > svg { color: var(--accent); }
-.qz-dots { display: flex; gap: 6px; justify-content: center; margin: 14px 0 4px; }
-.qz-dots span { width: 22px; height: 5px; border-radius: 3px; background: var(--fill); transition: background .3s; }
-.qz-dots span.done { background: color-mix(in srgb, var(--accent) 45%, transparent); }
-.qz-dots span.on { background: var(--accent); }
 .qz-step { font-size: 0.824rem; color: var(--label2); margin: 16px 32px 2px; }
 .qz-q { font-size: 1.375rem; font-weight: 700; line-height: 1.25; margin: 0 32px 16px; }
-.qz-why { margin: -6px 32px 0; color: var(--label); font-size: 0.941rem; line-height: 1.45; }
 .row-title .pi-num { margin-right: -2px; }
 /* v1.15 : page de bienvenue et choix multiple du questionnaire */
 .wl { text-align: center; padding-top: 28px; }
@@ -1034,3 +1028,46 @@ html.dark .lv-A { color: #34D399; }
 .done-xp { display: inline-block; font-size: 0.8rem; font-weight: 700; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); padding: 3px 10px; border-radius: 999px; margin-bottom: 6px; }
 @media (prefers-reduced-motion: reduce) { .av-ground .rig, .av-ground .pet, .rig.aura::before, .spr.wob, .q-claim, .btn-mini { animation: none !important; } }
 html.dark .av-step:not(.done):not(.on) .spr.body, html.dark .spr.shadow { filter: brightness(0) invert(1) opacity(.22); }
+
+/* ---- v1.21 : avatar masculin / féminin, coffres en bois / argent / or, piments ---- */
+.day-btns .icon-btn[disabled] { opacity: .3; }
+.av-sexes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.av-sex { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 12px; border-radius: 22px; background: var(--fill); border: 2px solid transparent; transition: border-color .2s, background .2s, transform .15s; }
+.av-sex:active { transform: scale(.97); }
+.av-sex.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.av-sex b { font-size: 0.95rem; }
+.av-sex .check { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 999px; }
+.av-sex .check svg { width: 14px; height: 14px; }
+.av-sex .check.on { background: var(--accent); }
+.av-sex-row { display: flex; align-items: flex-end; gap: 2px; min-height: 72px; }
+.av-pills-r { display: inline-flex; gap: 6px; }
+.gpill .spr.pill-ic { width: 15px; height: auto; }
+.gpill.pep { color: #E5484D; }
+.rw .spr.rw-ic { width: 17px; height: auto; }
+.rw.ch.box-w { color: #9A6B3F; background: color-mix(in srgb, #9A6B3F 14%, transparent); }
+.rw.ch.box-s { color: #2F6FE0; background: color-mix(in srgb, #2F6FE0 14%, transparent); }
+.rw.ch.box-g { color: #D4A20B; background: color-mix(in srgb, #D4A20B 16%, transparent); }
+.chest-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 16px 0; }
+.chest-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 14px 8px; border-radius: 22px; background: var(--card); }
+.chest-card .chest-ic { width: 74px; height: 66px; border-radius: 20px; }
+.chest-card .chest-ic .spr { width: 58px; }
+.chest-card.has .chest-ic { background: color-mix(in srgb, var(--rar) 14%, transparent); box-shadow: 0 8px 22px color-mix(in srgb, var(--rar) 26%, transparent); }
+.chest-card:not(.has) .chest-ic .spr { filter: grayscale(1); opacity: .45; }
+.chest-card b { font-size: 0.86rem; line-height: 1.2; }
+.chest-card .chest-n { font-size: 0.75rem; color: var(--label2); font-weight: 600; }
+.chest-card .chest-what { font-size: 0.7rem; color: var(--label3); line-height: 1.3; }
+.chest-card .btn-primary { margin-top: 6px; padding: 7px 14px; }
+.pep-ic .spr { width: 26px; }
+.loot-row { display: flex; justify-content: center; align-items: flex-end; gap: 14px; margin-top: 6px; flex-wrap: wrap; }
+.loot-it { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 90px; }
+.loot-it .av-loot { height: 104px; margin-bottom: 2px; }
+.loot-row.n1 .loot-it .av-loot { height: 150px; }
+.loot-it .av-loot .spr { width: 82px; }
+.loot-row.n1 .loot-it .av-loot .spr { width: 120px; }
+.loot-it .av-loot.bg .spr { width: 170px; }
+.loot-it .av-loot.coins svg { width: 54px; height: 54px; color: var(--accent); }
+.loot-it b { font-size: 0.95rem; }
+.loot-it .it-rar { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.loot-it:nth-child(2) .reveal { animation-delay: .25s; animation-fill-mode: both; }
+.loot-it:nth-child(3) .reveal { animation-delay: .5s; animation-fill-mode: both; }
+.chest-card.has .chest-ic .spr { filter: none; opacity: 1; }
