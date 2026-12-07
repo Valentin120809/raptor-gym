@@ -430,6 +430,28 @@ export function refineMuscles(EXERCISES) {
   addSec(['face_pull*', 'rear_delt*'], 'coiffe');
   addSec(['push_up', 'push_up_decline', 'push_up_knees', 'push_up_weighted', 'ohp*', 'push_press', 'db_shoulder*', 'machine_shoulder*', 'landmine_press*', 'db_pullover', 'arnold_press'], 'dentele');
   addSec(['lunge_lateral', 'squat_wide', 'deadlift_sumo'], 'adducteurs');
+  // v1.23 : relecture exercice par exercice (demande de Valentin : « quel exo appartient à quel muscle »)
+  // Squats, presses, fentes, montées sur banc : le grand adducteur travaille beaucoup (il étend la hanche en bas du mouvement),
+  // les ischios presque pas (ils s'allongent d'un côté et se raccourcissent de l'autre) : Kubo 2019, squat complet 10 semaines =
+  // adducteurs et fessiers plus gros, ischios inchangés.
+  const SQ = ['squat', 'squat_box', 'squat_paused', 'squat_smith', 'squat_wide', 'front_squat*', 'goblet_squat*', 'hack_squat*', 'leg_press', 'leg_press_uni', 'leg_press_low', 'bulgarian*', 'lunge*', 'step_up*', 'pistol_squat'];
+  EXERCISES.forEach(e => { if (m(e.id, SQ)) e.secondaryMuscles = e.secondaryMuscles.filter(x => x !== 'ischios'); });
+  addSec(SQ, 'adducteurs');
+  addSec(['leg_press_low'], 'fessiers');
+  setPrim(['leg_press_high'], ['fessiers', 'quads'], ['ischios', 'adducteurs']); // pieds hauts : plus de hanche, mais les ischios restent secondaires
+  // Curl marteau : le long supinateur (avant-bras) et le brachial font l'essentiel du travail, autant que le biceps
+  setPrim(['hammer_curl*'], ['biceps', 'avantbras'], []);
+  // Tractions et tirages verticaux : les rhomboïdes rapprochent les omoplates à chaque rep
+  addSec(['pull_up*', 'chin_up*', 'lat_pulldown*'], 'rhomboides');
+  addSec(['cable_row*'], 'delt_post');
+  // Rowings coudes écartés : le haut du dos (rhomboïdes, trapèzes moyens, arrière d'épaule) passe au premier plan
+  setPrim(['cable_row_wide', 'inverted_row'], ['dos', 'rhomboides'], ['biceps', 'traps', 'delt_post']);
+  // Leg curl : les jumeaux (mollets) aident à plier le genou
+  addSec(['leg_curl*'], 'mollets');
+  // Kettlebell swing : les épaules ne poussent pas (la cloche monte grâce aux hanches) ; la prise travaille
+  EXERCISES.forEach(e => { if (m(e.id, ['kb_swing*'])) e.secondaryMuscles = e.secondaryMuscles.filter(x => x !== 'delt_ant'); });
+  addSec(['kb_swing*'], 'avantbras');
+  addSec(['copenhagen_plank'], 'obliques');
   // Exercices particuliers : assistance (moins de charge = plus dur) et exercices chronométrés
   EXERCISES.forEach(e => {
     if (/_assisted$/.test(e.id)) e.assist = true;

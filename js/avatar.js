@@ -3,6 +3,7 @@
 // v1.20 : « Mon perso » en pixel art (dessins générés avec Gemini, recadrés dans img/av/).
 // Un gars de la muscu qui se transforme au fil des séances (5 formes), des dinos à collectionner
 // en battant ses propres records (exploits personnalisés), des accessoires, des décors et des coffres.
+import { PX as WPX, PT as WPT } from './wear.js';
 const T3 = (fr, en, it) => ({ fr, en, it });
 
 // ---- Formes : selon le nombre de séances terminées ----
@@ -181,57 +182,32 @@ export const DINO = Object.fromEntries(DINOS.map(d => [d.id, d]));
 // ---- Dessin (HTML + sprites en pixel art, agrandis sans flou) ----
 const spr = (src, st, cls = '') => `<img class="spr${cls ? ' ' + cls : ''}" src="img/av/${src}.png" alt="" draggable="false" style="${st}">`;
 const px = v => `${Math.round(v * 10) / 10}px`;
-// Accroche de chaque accessoire : point (x, y) en pixels natifs, largeur, et ancrage (centre, bas ou haut)
-// Les y de tête sont donnés par rapport aux yeux (ey), pour aller sur les deux versions de l'avatar.
-// k = pixels natifs de l'avatar par pixel « du gars » (objets au sol : même taille à l'écran pour les deux)
+// Objets posés au sol (v1.23 : les accessoires portés sont dessinés par js/wear.js) : point (x, y) en pixels natifs, largeur, ancrage
+// k = pixels natifs de l'avatar par pixel « du gars » (même taille à l'écran pour les deux versions)
 function accPos(id, r, k = 1) {
-  const e = r.ey, hk = r.hk;
-  const A = ACC[id];
-  if (A) return A(r, e, hk, k);
   const fw = FLOOR_W[id] || 20;
-  return [-3, r.h, fw * k, -100, -100]; // objets posés au sol, à gauche des pieds
+  return [-3, r.h, fw * k, -100, -100]; // à gauche des pieds
 }
-const ACC = {
-  it_band: (r, e, hk) => [r.hx, e - 5, 19 * hk, -50, -50],
-  it_bandp: (r, e, hk) => [r.hx, e - 5, 19 * hk, -50, -50],
-  it_cap: (r, e, hk) => [r.hx + 1.5, e - 2.5, 23 * hk, -50, -100],
-  it_beanie: (r, e, hk) => [r.hx, e - 3, 20 * hk, -50, -100],
-  it_viking: (r, e, hk) => [r.hx, e - 3, 30 * hk, -50, -100],
-  it_crown: (r, e, hk) => [r.hx, e - 9.5, 15 * hk, -50, -100],
-  it_laurel: (r, e, hk) => [r.hx, e - 4, 21 * hk, -50, -100],
-  it_spikes: (r, e, hk) => [r.hx, e - 3.5, 18 * hk, -50, -100],
-  it_shades: (r, e, hk) => [r.ex, e, 16 * hk, -50, -50],
-  it_glasses: (r, e, hk) => [r.ex, e, 15 * hk, -50, -50],
-  it_star: (r, e, hk) => [r.ex, e, 17 * hk, -50, -50],
-  it_medal: r => [r.nx, r.ny - 1, 10, -50, 0],
-  it_chain: r => [r.nx, r.ny - 1, 14, -50, 0],
-  it_tooth: r => [r.nx, r.ny - 1, 12, -50, 0],
-  it_towel: r => [r.nx, r.ny + 0.5, 13 + r.sw * 0.12, -50, 0],
-  it_phones: r => [r.nx, r.ny + 0.5, 13, -50, 0],
-  it_belt: r => [r.wx, r.wy, r.ww, -50, -50],
-  it_tbelt: r => [r.wx, r.wy, r.ww * 1.1, -50, -50],
-  it_fanny: r => [r.wx, r.wy, r.ww * 1.05, -50, -50],
-  it_cape: r => [r.nx + r.sw * 0.3, r.sy - 2, r.sw * 1.6, -50, 0],
-  it_bag: r => [r.nx, r.sy - 1, r.sw * 0.85, -50, 0],
-  it_wings: r => [r.nx, r.sy - 6, r.sw * 2.4, -50, 0],
-};
 const FLOOR_W = { it_db: 26, it_kb: 15, it_shaker: 11, it_wrist: 20, it_gloves: 24, it_shoes: 26, it_trophy: 19, it_bottle: 9, it_rope: 22, it_plate: 18, it_pinkdb: 24, it_mat: 22, it_tub: 13 };
 // Personnage habillé ; u = taille d'un pixel natif à l'écran
-export function heroHtml(stage, eq = {}, u = 2, { aura = false, sex = 'm' } = {}) {
+// v1.23 : le perso et ses accessoires portés sont peints dans une toile (js/wear.js) sur la même grille de pixels ;
+// view = 'f' (face) ou 'b' (dos). Seuls les objets posés au sol restent des images à côté des pieds.
+const WEAR_SLOTS = ['head', 'eyes', 'neck', 'waist', 'back'];
+export const wearKey = (stage, eq = {}, sex = 'm', view = 'f') => [stage, sex === 'f' ? 'f' : 'm', view === 'b' ? 'b' : 'f', ...WEAR_SLOTS.map(k => ITEM[eq[k]] ? eq[k] : '')].join('|');
+export function heroHtml(stage, eq = {}, u = 2, { aura = false, sex = 'm', view = 'f' } = {}) {
   const r = rigOf(stage, sex), k = SHOW_H[stage] / r.h; // même hauteur à l'écran pour les deux versions
-  const uu = u * k;
-  const acc = id => { if (!ITEM[id]) return ''; const [x, y, w, tx, ty] = accPos(id, r, 1 / k); return spr(id, `left:${px(x * uu)};top:${px(y * uu)};width:${px(w * uu)};transform:translate(${tx}%,${ty}%)`, 'acc'); };
-  const back = eq.back ? acc(eq.back) : '', front = ['floor', 'waist', 'neck', 'eyes', 'head'].map(s => eq[s] ? acc(eq[s]) : '').join('');
-  return `<div class="rig${aura ? ' aura' : ''}" style="width:${px(r.w * uu)};height:${px(r.h * uu)}">${back}${spr((sex === 'f' ? 'heroF' : 'hero') + stage, `width:${px(r.w * uu)}`, 'body')}${front}</div>`;
+  const uu = u * k, cw = r.w + 2 * WPX, ch = r.h + WPT + 2;
+  const floor = eq.floor && ITEM[eq.floor] ? (() => { const [x, y, w, tx, ty] = accPos(eq.floor, r, 1 / k); return spr(eq.floor, `left:${px(x * uu)};top:${px(y * uu)};width:${px(w * uu)};transform:translate(${tx}%,${ty}%)`, 'acc'); })() : '';
+  return `<div class="rig${aura ? ' aura' : ''}" style="width:${px(r.w * uu)};height:${px(r.h * uu)}"><canvas class="spr wear" data-wear="${wearKey(stage, eq, sex, view)}" width="${cw}" height="${ch}" style="left:${px(-WPX * uu)};top:${px(-WPT * uu)};width:${px(cw * uu)};height:${px(ch * uu)}"></canvas>${floor}</div>`;
 }
 // Largeur affichée (en pixels « du gars ») : les bébés restent petits
 const DINO_W = { raptor: 68, blue: 69, trex: 66, trice: 73, ptero: 82, stego: 81, anky: 72, spino: 90, brachio: 73, gold: 75, braptor: 46, btrex: 42, btrice: 48, mraptor: 66, para: 66, pachy: 62, dilo: 64, diplo: 80 };
 export const dinoHtml = (id, u = 2, cls = '') => spr('dino_' + id, `height:auto;width:${px((DINO_W[id] || 70) * u)}`, 'dino' + (cls ? ' ' + cls : ''));
 export const itemHtml = (id, cls = '') => spr(id, '', 'it ' + cls);
 // Scène complète : décor + personnage + dino compagnon
-export function sceneHtml(g, stage, { u = 2.2, aura = false, cls = '' } = {}) {
+export function sceneHtml(g, stage, { u = 2.2, aura = false, cls = '', view = 'f' } = {}) {
   const bg = g.eq?.bg || 'bg_gym';
-  return `<div class="av-scene ${cls}" style="background-image:url(img/av/${bg}.png)"><div class="av-ground">${heroHtml(stage, g.eq, u, { aura, sex: g.sex })}${g.pet ? dinoHtml(g.pet, u * 0.8, 'pet') : ''}</div></div>`;
+  return `<div class="av-scene ${cls}" style="background-image:url(img/av/${bg}.png)"><div class="av-ground">${heroHtml(stage, g.eq, u, { aura, sex: g.sex, view })}${g.pet ? dinoHtml(g.pet, u * 0.8, 'pet' + (view === 'b' ? ' back' : '')) : ''}</div></div>`;
 }
 
 // ---- Quêtes ----

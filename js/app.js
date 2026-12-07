@@ -68,6 +68,7 @@ const defInc = id => exById(id).bodyRegion === 'lower' ? 5 : 2.5;
 // ================= Icônes (traits simples) =================
 const sv = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const ic = {
+  turn: sv('<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/>'),
   workout: sv('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'),
   programs: sv('<rect x="4" y="3.5" width="16" height="17" rx="3.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/>'),
   exercises: sv('<path d="M5 6.5a3 3 0 0 1 3-3h10v13H8a3 3 0 0 0-3 3z"/><path d="M5 19.5a3 3 0 0 0 3 1h10v-4"/>'),
@@ -865,7 +866,7 @@ A.exMenu = async d => {
   else return;
   save(); render();
 };
-A.addExToWorkout = () => openPicker(id => { S.active.exercises.push(mkEx(id, null)); save(); render(); setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50); });
+A.addExToWorkout = () => openPicker(ids => { ids.forEach(id => S.active.exercises.push(mkEx(id, null))); save(); render(); setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50); }, { multi: true });
 
 A.cancelWorkout = async () => {
   const v = await ask(t('cancelTitle'), t('cancelMsg'), [{ label: t('continue'), value: 0, style: 'cancel' }, { label: t('discard'), value: 1, style: 'destructive' }]);
@@ -1056,19 +1057,28 @@ function gearFilter(list, all) {
   if (!gearLim() || all) return { ok: list, hid: 0 };
   const ok = list.filter(canDo); return { ok, hid: list.length - ok.length };
 }
+// v1.23 : en mode « plusieurs », toucher un exercice le coche (numéro = ordre d'ajout) ; un bouton en bas les ajoute tous d'un coup
+const pkMark = id => { const i = pk.sel.indexOf(id); return `<span class="pk-sel${i >= 0 ? ' on' : ''}">${i >= 0 ? i + 1 : ''}</span>`; };
 function pkList() {
   const { ok, hid } = gearFilter(filterEx(pk.q, pk.m, pk.eq), pk.all);
-  let h = ok.length ? `<div class="group">${ok.map(e => row({ title: esc(L(e.name)), sub: exSubTxt(e), a: 'pkPick', data: { id: e.id } })).join('')}</div>` : `<div class="empty center">${t('noResult')}</div>`;
+  const multi = !!pk.sel;
+  let h = ok.length ? `<div class="group">${ok.map(e => row({ title: esc(L(e.name)), sub: exSubTxt(e), a: multi ? 'pkToggle' : 'pkPick', data: { id: e.id }, right: multi ? pkMark(e.id) : '', cls: multi && pk.sel.includes(e.id) ? 'pk-on' : '' })).join('')}</div>` : `<div class="empty center">${t('noResult')}</div>`;
   if (hid) h += `<div class="pad top"><button class="btn-tinted" data-a="pkAll">${tn('showHidden', hid)}</button></div>`;
   if (gearLim()) h += `<p class="foot center">${t(pk.all ? 'gearAllShown' : 'gearFiltered', esc(gearSummary()))}</p>`;
   return h;
 }
-function openPicker(onPick) {
-  pk = { q: '', m: '', eq: '', all: false };
-  openSheet(() => sheetHead(t('chooseExercise'), cancelBtn()) + searchRow(pk.q, 'pkSearch') +
-    `${chips('pkMuscle', pk.m, MUSCLES)}${chips('pkEquip', pk.eq, EQUIPMENT)}<div class="sheet-body" id="pklist">${pkList()}</div>`, { onPick });
+const pkBar = () => pk.sel ? `<div class="pk-bar${pk.sel.length ? ' show' : ''}" id="pkbar"><button class="btn-primary pk-go" data-a="pkAddSel"${pk.sel.length ? '' : ' tabindex="-1"'}>${ic.plus}<span>${pk.sel.length ? tn('pkAddN', pk.sel.length) : t('addExercise')}</span></button></div>` : '';
+// multi = true : on peut cocher plusieurs exercices (onPick reçoit alors une liste d'ids, dans l'ordre où on les a cochés)
+function openPicker(onPick, { multi = false } = {}) {
+  pk = { q: '', m: '', eq: '', all: false, sel: multi ? [] : null };
+  openSheet(() => sheetHead(t(multi ? 'chooseExercises' : 'chooseExercise'), cancelBtn()) + searchRow(pk.q, 'pkSearch') +
+    `${chips('pkMuscle', pk.m, MUSCLES)}${chips('pkEquip', pk.eq, EQUIPMENT)}<div class="sheet-body${multi ? ' pk-multi' : ''}" id="pklist">${pkList()}</div>${pkBar()}`, { onPick, cls: multi ? 'pk-sheet' : '' });
 }
-I.pkSearch = (d, el) => { pk.q = el.value; $('pklist').innerHTML = pkList(); };
+// Met à jour la liste et le bouton sans redessiner la feuille (garde le clavier et la position)
+function pkRefresh() { const l = $('pklist'); if (!l) return; const st = l.scrollTop; l.innerHTML = pkList(); l.scrollTop = st; const b = $('pkbar'); if (b) b.outerHTML = pkBar(); }
+I.pkSearch = (d, el) => { pk.q = el.value; pkRefresh(); };
+A.pkToggle = d => { const i = pk.sel.indexOf(d.id); if (i >= 0) pk.sel.splice(i, 1); else pk.sel.push(d.id); haptic(); pkRefresh(); };
+A.pkAddSel = () => { if (!pk.sel?.length) return; const ids = [...pk.sel], cb = sheets.at(-1).onPick; closeSheet(); haptic(); cb(ids); };
 A.pkMuscle = d => { pk.m = d.k === pk.m ? '' : d.k; refreshSheet(); chipIntoView('pkMuscle'); };
 A.pkEquip = d => { pk.eq = d.k === pk.eq ? '' : d.k; refreshSheet(); chipIntoView('pkEquip'); };
 A.pkAll = () => { pk.all = true; refreshSheet(); };
@@ -1288,11 +1298,13 @@ A.doImport = () => {
   S.programs.push(p); save(); closeAll(); tab = 'workout'; render(); haptic(); toast(t('programImported'));
   editor(p.id);
 };
-A.piAdd = d => openPicker(exId => {
-  const r = defRange(exById(exId)); // fourchette logique selon l'exercice (v1.15)
-  P(d.id).days[+d.di].items.push({ exId, sets: r.sets, min: r.min, max: r.max, inc: defInc(exId), rest: null });
+A.piAdd = d => openPicker(ids => {
+  ids.forEach(exId => {
+    const r = defRange(exById(exId)); // fourchette logique selon l'exercice (v1.15)
+    P(d.id).days[+d.di].items.push({ exId, sets: r.sets, min: r.min, max: r.max, inc: defInc(exId), rest: null });
+  });
   save(); refreshSheet();
-});
+}, { multi: true });
 // v1.21 : changer l'ordre des séances d'un programme (les séances gardent leur id : l'historique suit)
 A.dayMove = d => { const a = P(d.id).days, i = +d.di, j = i + +d.dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; haptic(); save(); refreshSheet(); };
 A.addDay = d => { const p = P(d.id); p.days.push({ id: uid(), name: t('sessionN', p.days.length + 1), items: [] }); save(); refreshSheet(); };
@@ -1814,7 +1826,7 @@ A.edAddSet = d => { const sets = ed.exercises[+d.i].sets, last = sets.at(-1); se
 A.edDelSet = d => { ed.exercises[+d.i].sets.splice(+d.j, 1); edRefresh(); };
 A.edDelEx = d => { ed.exercises.splice(+d.i, 1); edRefresh(); };
 A.edMove = d => { const a = ed.exercises, i = +d.i, j = i + +d.dir; [a[i], a[j]] = [a[j], a[i]]; edRefresh(); };
-A.edAddEx = () => openPicker(exId => { ed.exercises.push({ exId, notes: '', sets: [{ w: '', r: '', rpe: '', type: 'n', done: true }] }); edRefresh(); });
+A.edAddEx = () => openPicker(ids => { ids.forEach(exId => ed.exercises.push({ exId, notes: '', sets: [{ w: '', r: '', rpe: '', type: 'n', done: true }] })); edRefresh(); }, { multi: true });
 A.saveEdit = () => {
   document.activeElement?.blur?.();
   const exs = ed.exercises.map(e => ({ ...e, sets: e.sets.map(st => ({ w: +st.w || 0, r: +st.r || 0, rpe: st.rpe === '' || st.rpe == null ? '' : +st.rpe, type: st.type, done: true, ...(st.note ? { note: st.note } : {}) })) })).filter(e => e.sets.length);
@@ -2625,7 +2637,9 @@ function checkLevel() {
   openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="av-up"><div class="av-solo cheer">${AV.heroHtml(avStage(), g.eq, 1.6, { aura: avOpen('aura'), sex: avSex() })}</div><p class="qz-step">${t('avLevelUp')}</p><h2 class="qz-q big">${t('avLvl', lvl)}</h2><p class="qz-sub">${t('avLevelGift', 50 * (lvl - from))}${chTxt ? ' ' + t('avLevelBox', chTxt) : ''}</p>${un.map(u => `<p class="av-unl">${ic.check}${t('avUnlocked', esc(L(u.name)))}</p>`).join('')}</div></div>`, { cls: 'av-sheet' });
 }
 const avStage = () => AV.stageOf(S.workouts.length);
-const avScene = (o = {}) => AV.sceneHtml(S.game, avStage(), { aura: avOpen('aura'), ...o });
+// v1.23 : vue de l'avatar (face / dos), le perso tourne sur lui-même (bouton ou glisser le doigt)
+let avView = 'f';
+const avScene = (o = {}) => AV.sceneHtml(S.game, avStage(), { aura: avOpen('aura'), view: avView, ...o });
 let avPickSex = 'm';
 let avSeg = 'quests', avSlot = 'head';
 function vAvatar() {
@@ -2638,7 +2652,7 @@ function vAvatar() {
   syncFeats();
   const g = S.game, st = gameStats(), stage = avStage(), lv = AV.levelOf(totalXp()), next = AV.STAGES[stage + 1];
   h += `<section class="av-top"><div class="av-pills"><span class="gpill acc">${ic.claw}<b>${nf(g.coins, 0)}</b></span><span class="av-pills-r">${g.pep ? `<button class="gpill pep" data-a="avPepInfo">${AV.itemHtml('it_pep', 'pill-ic')}<b>${g.pep}</b></button>` : ''}<button class="gpill" data-a="avSeg" data-k="chests">${ic.chest}<b>${boxN()}</b></button></span></div>`;
-  h += `<button class="av-stage" data-a="avCheer" aria-label="${t('avCheerLbl')}">${avScene()}</button><div class="av-bubble" id="avBubble" hidden></div>`;
+  h += `<div class="av-stage-w"><button class="av-stage" data-a="avCheer" aria-label="${t('avCheerLbl')}">${avScene()}</button><button class="av-turn glass" data-a="avTurn" aria-label="${t('avTurn')}">${ic.turn}<span>${avView === 'b' ? t('avFront') : t('avBack')}</span></button></div><div class="av-bubble" id="avBubble" hidden></div>`;
   h += `<div class="av-id"><button class="av-name" data-a="avRename">${esc(g.name || t('avHeroName'))}${ic.edit}</button><span>${esc(L(AV.stageName(stage, g.sex)))} · ${t('avLvl', lv.lvl)}</span></div>`;
   h += `<div class="av-xp"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * lv.rest / lv.need)}%"></div></div><span class="mono">${lv.rest} / ${lv.need} XP</span></div></section>`;
   // Parcours : les 5 formes
@@ -2743,8 +2757,31 @@ A.setAvSex = d => { if (!gameReady()) return; S.game.sex = d.k === 'f' ? 'f' : '
 A.avSeg = d => { avSeg = d.k; haptic(); render(); };
 A.avSlot = d => { avSlot = d.k; haptic(); render(); chipIntoView('avSlot'); };
 A.avRename = async () => { const v = await askText(t('avNameQ'), { value: S.game.name, placeholder: t('avHeroName') }); if (v == null) return; S.game.name = v.slice(0, 20); save(); render(); };
+// Demi-tour : le perso s'aplatit (de profil), on change de vue, il revient — le décor ne bouge pas
+let turning = false, avSwiped = 0;
+A.avTurn = () => {
+  if (turning) return;
+  const cv = document.querySelector('.av-stage canvas.wear'); if (!cv) { avView = avView === 'b' ? 'f' : 'b'; render(); return; }
+  turning = true; haptic();
+  cv.classList.add('turn-out');
+  setTimeout(() => {
+    avView = avView === 'b' ? 'f' : 'b';
+    const st = document.querySelector('.av-stage'); if (st) st.innerHTML = avScene();
+    const b = document.querySelector('.av-turn span'); if (b) b.textContent = avView === 'b' ? t('avFront') : t('avBack');
+    const n = document.querySelector('.av-stage canvas.wear'); if (n) { n.classList.add('turn-in'); setTimeout(() => n.classList.remove('turn-in'), 260); }
+    turning = false;
+  }, 170);
+};
+// Glisser le doigt de gauche à droite (ou l'inverse) sur la scène = demi-tour
+document.addEventListener('pointerdown', e => {
+  const st = e.target.closest && e.target.closest('.av-stage'); if (!st) return;
+  const x0 = e.clientX, y0 = e.clientY;
+  const up = ev => { document.removeEventListener('pointerup', up); const dx = ev.clientX - x0, dy = ev.clientY - y0; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { avSwiped = Date.now(); A.avTurn(); } };
+  document.addEventListener('pointerup', up);
+});
 let cheerT = 0;
 A.avCheer = () => {
+  if (Date.now() - avSwiped < 400) return; // c'était un glissé, pas un toucher
   const b = $('avBubble'), sc = document.querySelector('.av-stage'); if (!b || !sc) return;
   let c = L(AV.CHEERS[Math.floor(Math.random() * AV.CHEERS.length)]);
   if (avSex() === 'f') c = c.replace('Fier de toi', 'Fière de toi').replace('champion.', 'championne.').replace('Fiero di te', 'Fiera di te').replace('campione.', 'campionessa.');
@@ -3035,7 +3072,7 @@ A.settings = () => openSheet(() => {
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('effortFoot')}</p><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.22' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.23' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 A.setEffort = d => { S.settings.effort = d.k; save(); refreshSheet(); render(); haptic(); };
