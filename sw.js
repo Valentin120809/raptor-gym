@@ -1,9 +1,10 @@
 // Garde l'appli en cache pour qu'elle marche sans réseau.
 // Stratégie : réponse immédiate depuis le cache, mise à jour en arrière-plan.
-const CACHE = 'raptor-gym-v24';
+const CACHE = 'raptor-gym-v25';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/app.js', 'js/engine.js', 'js/data.js', 'js/i18n.js', 'js/anatomy.js', 'js/content-tr.js', 'js/exercises-more.js', 'js/muscles-more.js', 'js/photos.js', 'js/foods-more.js', 'js/focus.js', 'js/fastfood.js', 'js/splits.js', 'js/gear.js', 'js/supps.js', 'js/scan.js', 'js/zxing.js', 'js/zxing_reader.wasm',
+  'js/app.js', 'js/engine.js', 'js/data.js', 'js/i18n.js', 'js/anatomy.js', 'js/content-tr.js', 'js/exercises-more.js', 'js/muscles-more.js', 'js/photos.js', 'js/foods-more.js', 'js/focus.js', 'js/fastfood.js', 'js/splits.js', 'js/gear.js', 'js/supps.js', 'js/avatar.js', 'js/scan.js', 'js/zxing.js', 'js/zxing_reader.wasm',
+  'img/av/bg_beach.png', 'img/av/bg_gym.png', 'img/av/bg_jungle.png', 'img/av/bg_volcano.png', 'img/av/dino_anky.png', 'img/av/dino_blue.png', 'img/av/dino_brachio.png', 'img/av/dino_gold.png', 'img/av/dino_ptero.png', 'img/av/dino_raptor.png', 'img/av/dino_spino.png', 'img/av/dino_stego.png', 'img/av/dino_trex.png', 'img/av/dino_trice.png', 'img/av/egg.png', 'img/av/egg_hatch.png', 'img/av/hero0.png', 'img/av/hero1.png', 'img/av/hero2.png', 'img/av/hero3.png', 'img/av/hero4.png', 'img/av/it_band.png', 'img/av/it_belt.png', 'img/av/it_cap.png', 'img/av/it_cape.png', 'img/av/it_chain.png', 'img/av/it_chest.png', 'img/av/it_crown.png', 'img/av/it_db.png', 'img/av/it_gloves.png', 'img/av/it_kb.png', 'img/av/it_medal.png', 'img/av/it_shades.png', 'img/av/it_shaker.png', 'img/av/it_shoes.png', 'img/av/it_trophy.png', 'img/av/it_wrist.png',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
