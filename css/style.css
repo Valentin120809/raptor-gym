@@ -902,7 +902,7 @@ html.dark .lv-A { color: #34D399; }
 .rig { position: relative; flex: none; }
 .rig > .spr.body { position: relative; z-index: 1; height: auto; }
 .rig > .spr.acc { position: absolute; z-index: 2; height: auto; max-width: none; }
-.rig > .spr.acc:first-child { z-index: 0; }
+.rig > canvas.wear { position: absolute; z-index: 1; max-width: none; }
 .rig.aura::before { content: ""; position: absolute; inset: -6% -22% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 214, 90, .55), rgba(255, 214, 90, 0)); animation: avAura 2.6s ease-in-out infinite; z-index: 0; }
 @keyframes avAura { 0%, 100% { opacity: .6; transform: scale(.95); } 50% { opacity: 1; transform: scale(1.05); } }
 .spr.dino { height: auto; }
@@ -1081,3 +1081,26 @@ html.dark .av-step:not(.done):not(.on) .spr.body, html.dark .spr.shadow { filter
 /* v1.22 : salles débloquées par les quêtes */
 .rw.bgrw { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
 .rw.bgrw .rw-bg { width: 26px; height: 14px; border-radius: 4px; object-fit: cover; image-rendering: pixelated; }
+
+/* v1.23 : choix de plusieurs exercices d'un coup (cercle numéroté + bouton flottant en verre) */
+.pk-sel { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--label3); color: #fff; font-size: 0.8rem; font-weight: 700; font-variant-numeric: tabular-nums; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1), background .15s, border-color .15s; }
+.pk-sel.on { background: var(--accent); border-color: var(--accent); transform: scale(1.08); }
+.row.pk-on { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.sheet-body.pk-multi { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+.pk-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); pointer-events: none; transform: translateY(120%); transition: transform .38s cubic-bezier(.32, .72, 0, 1); }
+.pk-bar.show { transform: none; pointer-events: auto; }
+.pk-bar .pk-go { box-shadow: 0 8px 28px color-mix(in srgb, var(--accent) 40%, transparent), inset 0 1px 0 rgba(255, 255, 255, .35); }
+
+/* v1.23 : l'avatar fait demi-tour (le décor reste immobile) */
+.av-stage-w { position: relative; }
+.av-turn { position: absolute; bottom: 10px; right: 10px; z-index: 3; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--label); box-shadow: 0 2px 12px rgba(0, 0, 0, .12); transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+.av-turn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.av-turn svg { width: 19px; height: 19px; stroke-width: 2.1; }
+.av-turn:active { transform: scale(.92); }
+.rig > canvas.wear { transform-origin: 50% 100%; }
+.rig > canvas.wear.turn-out { animation: turnOut .17s cubic-bezier(.5, 0, .9, .5) forwards; }
+.rig > canvas.wear.turn-in { animation: turnIn .26s cubic-bezier(.2, .9, .3, 1.25); }
+@keyframes turnOut { to { transform: scaleX(.06); filter: brightness(.82); } }
+@keyframes turnIn { from { transform: scaleX(.06); filter: brightness(.82); } to { transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .rig > canvas.wear.turn-out, .rig > canvas.wear.turn-in { animation: none; } }
+.av-ground .pet.back { scale: -1 1; } /* le dino compagnon se retourne avec l'avatar */
