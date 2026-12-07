@@ -9,6 +9,7 @@ import { BODY } from './anatomy.js';
 import * as PH from './photos.js';
 import { CHAINS } from './fastfood.js';
 import * as SC from './scan.js';
+import * as MV from './move.js';
 
 // ================= État =================
 const KEY = 'raptorgym.v1';
@@ -1422,6 +1423,9 @@ A.exDetail = d => {
     h += exMuscleBlock(e, sel);
     const fo = focusOf(e);
     if (fo) h += sec(t('focus')) + `<div class="group ex-focus"><div class="row"><div class="row-main"><div class="row-title">${esc(L(fo.label))}<span class="role-tag">${t('lvl_' + fo.lvl)}</span></div><div class="row-sub wrap">${esc(L(fo.why))}</div></div></div></div><p class="foot">${t('lvlD_' + fo.lvl)}</p>`;
+    // v1.24 : le bonhomme montre le mouvement, au rythme du tempo (barre des phases juste dessous)
+    const mvh = MV.moveHtml(e);
+    if (mvh) h += sec(t('movement')) + `<div class="group mv-card">${e.timed ? '' : `<span class="mv-ph" id="mvPh"></span>`}${mvh}${e.timed ? '' : tempoAnim(tp)}</div>`;
     if (sess.length && !noRecords(id)) {
       h += sec(t('records')) + `<div class="stats">${stat(rec.e1rm ? nf(rec.e1rm) + ' kg' : '–', t('e1rm'))}${stat(nf(rec.maxW) + ' kg', t('maxLoad'))}${stat(rec.bestSet ? nf(rec.bestSet.w) + '×' + rec.bestSet.r : '–', t('bestSet'))}</div>`;
       h += goalRow(id, rec.e1rm);
@@ -1431,7 +1435,7 @@ A.exDetail = d => {
     const rir = rirTarget(e, null);
     if (rir) h += sec(t('effortSec')) + `<div class="group">${row({ title: `<b class="acc">${rirTxt(rir)}</b>`, sub: t(rir[0] === 2 ? 'rirHeavy' : e.category === 'compound' ? 'rirComp' : 'rirIso'), a: 'rirInfo', data: { id }, chev: true, cls: 'wrap-sub' })}</div>`;
     if (ins.length) h += sec(t('howTo')) + `<div class="group"><ol class="steps">${ins.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>`;
-    h += sec(t('tempo')) + `<div class="group">${e.timed ? '' : tempoAnim(tp)}<div class="row"><div class="row-main"><div class="row-title mono">${tp.join(' – ')}</div><div class="row-sub wrap">${t('tempoExpl', tp[0], tp[1], tp[2], tp[3])}</div></div></div><div class="row"><div class="row-main"><div class="row-title">${t('breathing')}</div><div class="row-sub wrap">${t(e.category === 'compound' ? 'breathCompound' : 'breathIso')}</div></div></div></div>`;
+    h += sec(t('tempo')) + `<div class="group">${e.timed || mvh ? '' : tempoAnim(tp)}<div class="row"><div class="row-main"><div class="row-title mono">${tp.join(' – ')}</div><div class="row-sub wrap">${t('tempoExpl', tp[0], tp[1], tp[2], tp[3])}</div></div></div><div class="row"><div class="row-main"><div class="row-title">${t('breathing')}</div><div class="row-sub wrap">${t(e.category === 'compound' ? 'breathCompound' : 'breathIso')}</div></div></div></div>`;
     if (mis.length) h += sec(t('mistakes')) + `<div class="group"><ul class="steps">${mis.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>`;
     h += `<div class="pad top"><a class="btn-tinted" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.videoQuery || L(e.name))}" target="_blank" rel="noopener">${ic.video}<span>${t('videos')}</span></a></div>`;
     if (sess.length) h += sec(t('history')) + `<div class="group">${sess.slice(0, 8).map(s => {
@@ -1445,6 +1449,8 @@ A.exDetail = d => {
     after: wrap => {
       zoomSvg(wrap.querySelector('.ex-fig svg'), exMus.id === id ? exMus.prev : null, v => { if (exMus.id === id) exMus.prev = v; });
       startTempo(wrap);
+      const ph = wrap.querySelector('#mvPh'), keys = ['ph_ecc', 'ph_pb', 'ph_con', 'ph_pt'], tp = exById(id).tempo || [2, 0, 1, 0];
+      MV.startMove(wrap, tp, i => { if (ph) { ph.textContent = `${t(keys[i])} · ${tp[i]} s`; ph.classList.toggle('on', i === 0 || i === 2); } });
     },
   });
 };
@@ -3072,7 +3078,7 @@ A.settings = () => openSheet(() => {
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('effortFoot')}</p><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.23' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.24' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 A.setEffort = d => { S.settings.effort = d.k; save(); refreshSheet(); render(); haptic(); };

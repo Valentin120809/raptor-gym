@@ -112,6 +112,7 @@ export const T = {
   e1rmEvolution: ['Évolution du 1RM estimé', 'Estimated 1RM over time', 'Andamento 1RM stimato'],
   howTo: ['Exécution', 'How to', 'Esecuzione'],
   tempo: ['Tempo', 'Tempo', 'Tempo'],
+  movement: ['Le mouvement', 'The movement', 'Il movimento'],
   tempoExpl: ['Descente {0} s · pause en bas {1} s · montée {2} s · pause en haut {3} s', 'Lowering {0} s · bottom pause {1} s · lifting {2} s · top pause {3} s', 'Discesa {0} s · pausa in basso {1} s · salita {2} s · pausa in alto {3} s'],
   breathing: ['Respiration', 'Breathing', 'Respirazione'],
   breathCompound: ['Inspire et gaine-toi avant de descendre, garde l’air pendant l’effort, expire en fin de poussée.', 'Breathe in and brace before lowering, hold through the hard part, breathe out at the top.', 'Inspira e contrai il core prima di scendere, trattieni nello sforzo, espira alla fine della spinta.'],
