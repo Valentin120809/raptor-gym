@@ -1071,3 +1071,13 @@ html.dark .av-step:not(.done):not(.on) .spr.body, html.dark .spr.shadow { filter
 .loot-it:nth-child(2) .reveal { animation-delay: .25s; animation-fill-mode: both; }
 .loot-it:nth-child(3) .reveal { animation-delay: .5s; animation-fill-mode: both; }
 .chest-card.has .chest-ic .spr { filter: none; opacity: 1; }
+/* v1.22 : quêtes qui mènent à l'endroit où on les fait */
+.row.quest.go { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .15s; }
+.row.quest.go:active { background: var(--fill, rgba(120,120,128,.16)); }
+.row.quest > .chev { display: flex; align-items: center; color: var(--label3, #8E8E93); opacity: .7; margin-left: 6px; }
+.row.quest > .chev svg { width: 14px; height: 14px; }
+/* v1.22 : icône d'onglet Avatar = mini raptor au trait */
+.tabbar .raptor-ic { overflow: visible; }
+/* v1.22 : salles débloquées par les quêtes */
+.rw.bgrw { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.rw.bgrw .rw-bg { width: 26px; height: 14px; border-radius: 4px; object-fit: cover; image-rendering: pixelated; }
