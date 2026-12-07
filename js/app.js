@@ -10,6 +10,7 @@ import * as PH from './photos.js';
 import { CHAINS } from './fastfood.js';
 import * as SC from './scan.js';
 import * as MV from './move.js';
+import * as MC from './micros.js';
 
 // ================= État =================
 const KEY = 'raptorgym.v1';
@@ -615,6 +616,7 @@ function homeCards() {
   // v1.30 : une seule carte qui liste tous les questionnaires de base pas faits (matériel, programme, macros, compléments)
   const left = [!gearSet() && t('stepGear'), !S.programs.length && t('stepProgram'), !S.nutri.targets && t('stepMacros'), !S.suppA && t('stepSupps')].filter(Boolean);
   if (left.length && !S.setupHide && S.welcomeSeen) h += homeCard(ic.spark, t('setupTitle'), left.join(' · '), t('continue'), 'welcomeOpen', 'welcomeSkip');
+  h += bilanCard(); // v1.33
   const lw = lastWeekStart();
   if ((S.recapSeen || 0) < lw) {
     const r = E.weekRecap(S.workouts, exById, lw);
@@ -1905,17 +1907,21 @@ function vNutrition() {
   const today = dayKey(Date.now()), yest = dayKey(Date.now() - 864e5);
   const label = nDay === today ? t('today') : nDay === yest ? t('yesterday') : dStr(keyToTs(nDay), { weekday: 'long', day: 'numeric', month: 'long' });
   let h = titleBar(t('tabNutrition'));
+  h += bilanCard();
   h += `<div class="day-nav"><button class="icon-btn sm acc" data-a="nMove" data-k="-1" aria-label="${t('prevDay')}">${ic.left}</button><span>${esc(label)}</span><button class="icon-btn sm acc" data-a="nMove" data-k="1"${nDay === today ? ' disabled' : ''} aria-label="${t('nextDay')}">${ic.chev}</button></div>`;
   h += `<div class="group macros">`;
   const left = tg ? Math.round(tg.kcal - tot.kcal) : 0;
   h += `<div class="kcal-big"><span class="mono">${nf(tot.kcal, 0)}</span><small>${tg ? ` / ${nf(tg.kcal, 0)} kcal · ${left < 0 ? t('kcalOver', nf(-left, 0)) : t('kcalLeft', nf(left, 0))}` : ' kcal'}</small></div>`;
   if (tg) h += `<div class="mbar kc-bar"><div class="mbar-track"><div class="mbar-fill" style="width:${Math.min(100, 100 * tot.kcal / tg.kcal)}%;background:var(--m-kcal)"></div></div></div>`;
   h += MACROS.map(([k, l, col]) => mbar(t(l), tot[k], tg?.[k], col)).join('');
+  h += microBlock(); // v1.32
   if (!tg) h += `<button class="row" data-a="openCalc"><div class="row-main"><div class="row-title acc">${t('setTargets')}</div></div><span class="chev">${ic.chev}</span></button>`;
   h += '</div>';
   h += sec(t('journal'));
   h += `<div class="group">${log.map((x, k) => row({ title: esc(foodName(x)), sub: `<span class="mono">${x.g ? nf(x.g, 0) + ' g · ' : ''}${macroTxt(x)}</span>`, right: `<span class="mono">${nf(x.kcal, 0)} kcal</span>`, a: 'foodMenu', data: { k } })).join('')}<button class="row add" data-a="addFood">${ic.plus}<span>${t('addFood')}</span></button></div>`;
-  h += sec(t('calculator')) + `<div class="group">${row({ title: t('macroCalc'), sub: tg ? t('targetsLine', nf(tg.kcal, 0), tg.p, tg.c, tg.f, tg.fib) : t('macroCalcSub'), a: 'openCalc', chev: true })}</div>`;
+  h += sec(t('calculator')) + `<div class="group">${row({ title: t('macroCalc'), sub: tg ? t('targetsLine', nf(tg.kcal, 0), tg.p, tg.c, tg.f, tg.fib) : t('macroCalcSub'), a: 'openCalc', chev: true })}`;
+  { const b = bilanData(); h += row({ title: `<span class="row-ic">${ic.drop}</span>${t('bilanTitle')}`, sub: b.ready ? (b.low.length ? tn('bilanCardT', b.low.length) + ' · ' + esc(bilanNames(b.low)) : t('bilanAllOk')) : t('bilanWaitSub', b.n, MC.BILAN_MIN), a: 'bilanOpen', chev: true }); }
+  h += '</div>';
   h += `<p class="foot">${t('nutriFoot')}</p>`;
   // v1.19 : compléments (guide + questionnaire)
   h += sec(t('suppSec')) + `<div class="group">${S.suppA ? row({ title: `<span class="row-ic">${ic.check}</span><span class="acc">${t('suppMine')}</span>`, sub: suppMineSub(), a: 'suppResult', chev: true }) : ''}${row({ title: `<span class="row-ic">${ic.spark}</span><span class="acc">${t(S.suppA ? 'suppRedo' : 'suppQuiz')}</span>`, sub: t('suppQuizSub'), a: 'suppQuiz', chev: true })}${row({ title: `<span class="row-ic">${ic.pill}</span><span class="acc">${t('suppGuide')}</span>`, sub: t('suppGuideSub', SUPPS.length), a: 'suppGuide', chev: true })}</div>`;
@@ -1930,20 +1936,22 @@ A.foodMenu = async d => {
   const v = await menu(foodName((S.nutri.log[nDay] || [])[+d.k] || {}) || '', [{ label: t('delete'), value: 'del', destructive: true }]);
   if (v === 'del') { S.nutri.log[nDay].splice(+d.k, 1); if (!S.nutri.log[nDay].length) delete S.nutri.log[nDay]; save(); render(); }
 };
-let fs = { q: '', cat: '', sel: null, manual: false, quick: false, text: '', parsed: null, prod: null, edit: null };
+let fs = { q: '', cat: '', sel: null, manual: false, quick: false, text: '', parsed: null, prod: null, edit: null, rec: null };
 // Aliment affiché : un aliment de la liste, ou un produit scanné (valeurs pour 100 g)
 const prodFood = x => ({ name: { fr: x.name, en: x.name, it: x.name }, kcal: x.kcal, p: x.p, c: x.c, f: x.f, fib: x.fib || 0, u: x.serving });
-const curFood = () => fs.prod ? prodFood(fs.prod) : FOODS[fs.sel];
+const curFood = () => fs.rec ? recFood(REC(fs.rec)) : fs.prod ? prodFood(fs.prod) : FOODS[fs.sel];
 const prodLabel = x => x.brand && !norm(x.name).includes(norm(x.brand)) ? `${x.name} (${x.brand})` : x.name;
 function foodCalc() {
   const f = curFood(), g = +pn($('fGrams')?.value) || 0, k = g / 100;
-  const id = fs.prod ? { name: prodLabel(fs.prod), code: fs.prod.code } : { name: L(f.name), ref: f.name.fr };
-  return { ...id, g, kcal: f.kcal * k, p: f.p * k, c: f.c * k, f: f.f * k, fib: (f.fib || 0) * k };
+  const id = fs.rec ? { name: f.name.fr, rec: fs.rec } : fs.prod ? { name: prodLabel(fs.prod), code: fs.prod.code } : { name: L(f.name), ref: f.name.fr };
+  const it = { ...id, g, kcal: f.kcal * k, p: f.p * k, c: f.c * k, f: f.f * k, fib: (f.fib || 0) * k };
+  if (f.mi) it.mi = f.mi.map(v => r3(v * k)); // v1.31 : recette → vitamines et minéraux gardés avec la ligne du journal
+  return it;
 }
 A.addFood = () => {
-  fs = { q: '', cat: '', sel: null, manual: false, quick: false, text: '', parsed: null, prod: null, edit: null };
+  fs = { q: '', cat: '', sel: null, manual: false, quick: false, text: '', parsed: null, prod: null, edit: null, rec: null };
   openSheet(() => {
-    let right = fs.sel != null || fs.manual || fs.prod ? `<button class="txt bold" data-a="foodAdd">${t('add')}</button>` : '';
+    let right = fs.sel != null || fs.manual || fs.prod || fs.rec ? `<button class="txt bold" data-a="foodAdd">${t('add')}</button>` : '';
     if (fs.edit) return renderProdEdit();
     if (fs.quick && fs.parsed?.some(x => !x.miss)) right = `<button class="txt bold" data-a="quickAdd">${t('addAll')}</button>`;
     let h = sheetHead(t('addFood'), cancelBtn(), right);
@@ -1960,21 +1968,23 @@ A.addFood = () => {
     } else if (fs.manual) {
       h += `<div class="sheet-body"><div class="group top"><input class="cell-input" id="mName" placeholder="${t('foodName')}">
         ${[['mKcal', 'kcal', 'kcal'], ['mP', 'protein', 'g'], ['mC', 'carbs', 'g'], ['mF', 'fat', 'g'], ['mFib', 'fiber', 'g']].map(([idd, l, u]) => `<label class="frow"><span>${t(l)}</span><span><input class="num mono" id="${idd}" inputmode="decimal" placeholder="0"> ${u}</span></label>`).join('')}</div></div>`;
-    } else if (fs.sel != null || fs.prod) {
-      const f = curFood(), x = fs.prod;
-      // Portions proposées : 1 biscuit / 1 portion, paquet entier, 100 g
+    } else if (fs.sel != null || fs.prod || fs.rec) {
+      const f = curFood(), x = fs.prod, rc = fs.rec && REC(fs.rec);
+      // Portions proposées : 1 biscuit / 1 portion, paquet entier, 100 g ; recette : entière, moitié, tiers, quart
       const por = [];
+      if (rc) { const W = recWeight(rc); por.push([t('recWhole', nf(W, 0)), W], ['½ · ' + nf(W / 2, 0) + ' g', W / 2], ['⅓ · ' + nf(W / 3, 0) + ' g', W / 3], ['¼ · ' + nf(W / 4, 0) + ' g', W / 4]); }
       if (f.u) por.push([x ? t('portion1', nf(f.u)) : t('unit1', nf(f.u)), f.u]);
       if (x?.pack && x.pack !== f.u) por.push([t('portionPack', nf(x.pack)), x.pack]);
       if (por.length) por.push(['100 g', 100]);
-      const g0 = f.u || 100;
-      h += `<div class="sheet-body"><div class="group top">${row({ title: x ? esc(x.name) + (x.brand ? ` <span class="muted">· ${esc(x.brand)}</span>` : '') : esc(L(f.name)), sub: t('per100', nf(f.kcal, 0), nf(f.p), nf(f.c), nf(f.f)) + ' · ' + t('fibShort', nf(f.fib || 0)) })}
+      const g0 = rc ? Math.round(recWeight(rc) / Math.max(1, rc.parts || 1)) : f.u || 100;
+      h += `<div class="sheet-body"><div class="group top">${row({ title: x ? esc(x.name) + (x.brand ? ` <span class="muted">· ${esc(x.brand)}</span>` : '') : rc ? esc(rc.name) : esc(L(f.name)), sub: t('per100', nf(f.kcal, 0), nf(f.p), nf(f.c), nf(f.f)) + ' · ' + t('fibShort', nf(f.fib || 0)) })}
         <label class="frow"><span>${t('quantity')}</span><span><input class="num mono" id="fGrams" inputmode="decimal" value="${nf(g0)}" data-in="foodGrams"> g</span></label></div>
         ${por.length ? `<div class="chips por-chips">${por.map(([l, g]) => `<button class="chip" data-a="foodPortion" data-g="${g}">${esc(l)}</button>`).join('')}</div>` : ''}
         <div class="group top"><div class="row"><div class="row-main mono" id="fRes"></div></div></div>
         ${x ? `<p class="foot">${t(x.src === 'me' ? 'prodSourceMine' : 'prodSource', x.code)}</p>` : ''}
         ${x ? `<div class="pad top"><button class="btn-tinted" data-a="prodEdit">${t('prodEdit')}</button></div>` : ''}
-        <div class="pad${x ? '' : ' top'}"><button class="btn-tinted" data-a="foodBack">${t('otherFood')}</button></div></div>`;
+        ${rc ? `<p class="foot">${t('recDetailFoot', rc.items.length, nf(recWeight(rc), 0))}</p><div class="pad top"><button class="btn-tinted" data-a="recEdit" data-id="${rc.id}">${ic.edit}<span>${t('recEdit')}</span></button></div>` : ''}
+        <div class="pad${x || rc ? '' : ' top'}"><button class="btn-tinted" data-a="foodBack">${t('otherFood')}</button></div></div>`;
       setTimeout(() => { I.foodGrams(); $('fGrams')?.select(); }, 30);
     } else {
       h += `<div class="pad"><div class="search">${ic.search}<input type="search" placeholder="${t('searchFood')}" value="${esc(fs.q)}" data-in="foodSearch"></div></div>`;
@@ -1990,7 +2000,10 @@ function foodList() {
   const items = FOODS.map((f, k) => ({ f, k })).filter(({ f }) => (!fs.cat || f.cat === fs.cat) && (!words.length || (h => words.every(w => h.includes(w)))(hay(f))))
     .sort((a, b) => L(a.f.name).localeCompare(L(b.f.name), loc()));
   const rowOf = ({ f, k }) => row({ title: esc(L(f.name)), sub: t('per100', f.kcal, nf(f.p), nf(f.c), nf(f.f)), a: 'foodPick', data: { k } });
-  let h = `<div class="group">${row({ title: `<span class="acc scan-row">${ic.barcode}${t('scanBarcode')}</span>`, a: 'scanOpen' })}${row({ title: `<span class="acc">${t('quickEntry')}</span>`, a: 'foodQuick' })}${row({ title: `<span class="acc">${t('manualEntry')}</span>`, a: 'foodManual' })}</div>`;
+  let h = `<div class="group">${row({ title: `<span class="acc scan-row">${ic.barcode}${t('scanBarcode')}</span>`, a: 'scanOpen' })}${row({ title: `<span class="acc">${t('quickEntry')}</span>`, a: 'foodQuick' })}${row({ title: `<span class="acc">${t('manualEntry')}</span>`, a: 'foodManual' })}${row({ title: `<span class="acc">${t('recNew')}</span>`, a: 'recNew' })}</div>`;
+  // v1.31 : mes recettes (valeurs pour 100 g de la recette cuite)
+  const recs = fs.cat ? [] : (S.nutri.recipes || []).filter(r => !words.length || words.every(w => norm(r.name).includes(w))).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  if (recs.length) h += sec(t('recMine')) + `<div class="group">${recs.map(r => { const f = recFood(r); return row({ title: esc(r.name), sub: t('per100', nf(f.kcal, 0), nf(f.p), nf(f.c), nf(f.f)) + ' · ' + t('recWeightShort', nf(recWeight(r), 0)), a: 'recPick', data: { id: r.id } }); }).join('')}</div>`;
   const chains = fs.cat ? [] : CHAINS.map((c, i) => ({ c, i })).filter(({ c }) => !words.length || words.every(w => norm([c.name, ...(c.k || []), ...['main', 'side', 'dessert'].flatMap(k => c[k].map(ffName))].join(' ')).includes(w)));
   if (chains.length) h += sec(t('fastFood')) + `<div class="chips ff-chips">${chains.map(({ c, i }) => `<button class="chip ff-chip" data-a="ffOpen" data-k="${i}">${ic[c.icon]}<span>${esc(c.name)}</span></button>`).join('')}</div>`;
   // Produits déjà scannés (gardés sur le téléphone : ils marchent sans réseau)
@@ -2005,6 +2018,230 @@ function foodList() {
   return h + `<p class="foot">${t('foodFoot', FOODS.length)}</p>`;
 }
 A.foodCat = d => { fs.cat = d.k; haptic(); refreshSheet(); };
+
+// ================= Recettes (v1.31) =================
+// S.nutri.recipes = [{ id, name, items: [{ name, ref?, code?, g, kcal, p, c, f, fib, mi? }], cooked (g une fois cuite, facultatif), parts, ts }]
+// Une recette se mange par portion en grammes : valeurs pour 100 g = total ÷ poids cuit (l'eau qui s'évapore change le poids, pas les nutriments).
+const r3 = v => { if (!v) return 0; const d = Math.max(0, 2 - Math.floor(Math.log10(Math.abs(v)))); return Math.round(v * 10 ** d) / 10 ** d; };
+const REC = id => (S.nutri.recipes || []).find(r => r.id === id);
+const recRaw = r => r.items.reduce((a, x) => a + (+x.g || 0), 0);
+const recWeight = r => +r.cooked > 0 ? +r.cooked : recRaw(r) || 100;
+function recTotals(r) {
+  const tot = sumLog(r.items);
+  // Vitamines et minéraux : seulement si au moins 80 % des kcal de la recette ont le détail
+  const known = r.items.filter(x => MC.itemMicros(x)), kIn = known.reduce((a, x) => a + (+x.kcal || 0), 0);
+  tot.mi = tot.kcal && kIn / tot.kcal >= 0.8 ? MC.sumMicros(known.map(MC.itemMicros)) : !tot.kcal ? MC.MK.map(() => 0) : null;
+  return tot;
+}
+function recFood(r) {
+  const tot = recTotals(r), k = 100 / recWeight(r);
+  return { name: { fr: r.name, en: r.name, it: r.name }, kcal: tot.kcal * k, p: tot.p * k, c: tot.c * k, f: tot.f * k, fib: tot.fib * k, mi: tot.mi && tot.mi.map(v => v * k) };
+}
+A.recPick = d => { if (!REC(d.id)) return; fs.rec = d.id; fs.sel = null; fs.prod = null; haptic(); refreshSheet(); };
+let rc = null; // recette en cours de création / modification
+A.recNew = () => { rc = { id: null, name: '', items: [], cooked: '', parts: '', q: '', text: '' }; openSheet(recView, { cls: 'rec-sheet' }); };
+A.recEdit = d => { const r = REC(d.id); if (!r) return; rc = { ...JSON.parse(JSON.stringify(r)), cooked: r.cooked || '', parts: r.parts || '', q: '', text: '' }; openSheet(recView, { cls: 'rec-sheet' }); };
+function recView() {
+  const tot = recTotals(rc), raw = recRaw(rc), W = +rc.cooked > 0 ? +rc.cooked : raw;
+  let h = sheetHead(t(rc.id ? 'recEdit' : 'recNew'), cancelBtn(), `<button class="txt bold" data-a="recSave">${t('save')}</button>`) + '<div class="sheet-body">';
+  h += `<div class="group top"><input class="cell-input" value="${esc(rc.name)}" data-in="recName" placeholder="${t('recNamePh')}" enterkeyhint="done"></div>`;
+  h += sec(tn('recIngr', rc.items.length)) + `<div class="group">${rc.items.map((x, k) => `<div class="row qrow"><div class="row-main"><div class="row-title">${esc(foodName(x))}</div><div class="row-sub mono">${nf(x.kcal, 0)} kcal · ${macroTxt(x)}</div></div><span class="qg"><input class="num mono" inputmode="decimal" value="${nf(x.g, 0)}" data-c="recG" data-k="${k}" aria-label="${t('quantity')}"> g</span><button class="icon-btn sm danger" data-a="recDel" data-k="${k}" aria-label="${t('delete')}">${ic.x}</button></div>`).join('') || `<div class="row"><div class="row-main"><div class="row-sub">${t('recEmpty')}</div></div></div>`}</div>`;
+  // Ajout : texte (« 200 g riz, 150 g poulet ») ou recherche dans la liste et les produits scannés
+  h += sec(t('recAdd')) + `<div class="group"><textarea class="notes" id="rcText" rows="2" placeholder="${t('recTextPh')}">${esc(rc.text)}</textarea></div><div class="pad top"><button class="btn-tinted" data-a="recParse">${t('recAddText')}</button></div>`;
+  h += `<div class="pad"><div class="search">${ic.search}<input type="search" placeholder="${t('searchFood')}" value="${esc(rc.q)}" data-in="recSearch"></div></div><div id="rclist">${recSearchList()}</div>`;
+  h += sec(t('recCooked')) + `<div class="group"><label class="frow"><span>${t('recCookedW')}</span><span><input class="num mono" inputmode="decimal" value="${rc.cooked ? nf(rc.cooked, 0) : ''}" placeholder="${nf(raw, 0)}" data-c="recCooked"> g</span></label>
+    <label class="frow"><span>${t('recParts')}</span><span><input class="num mono" inputmode="numeric" value="${rc.parts || ''}" placeholder="1" data-c="recParts"></span></label></div><p class="foot">${t('recCookedFoot')}</p>`;
+  if (rc.items.length) {
+    const k = W ? 100 / W : 0;
+    h += sec(t('recTotal')) + `<div class="group"><div class="row"><div class="row-main"><div class="row-title mono bold">${nf(tot.kcal, 0)} kcal · ${nf(W, 0)} g</div><div class="row-sub mono">${macroTxt(tot, ' g')} · ${t('fibShort', nf(tot.fib))} g</div><div class="row-sub mono">${t('per100', nf(tot.kcal * k, 0), nf(tot.p * k), nf(tot.c * k), nf(tot.f * k))}</div></div></div></div>`;
+    if (!tot.mi) h += `<p class="foot">${t('recNoMicros')}</p>`;
+  }
+  if (rc.id) h += `<div class="pad top"><button class="btn-tinted danger-t" data-a="recRemove">${ic.trash}<span>${t('recRemove')}</span></button></div>`;
+  return h + '</div>';
+}
+function recSearchList() {
+  const words = norm(rc.q).split(/[^a-z0-9]+/).filter(Boolean);
+  if (!words.length) return '';
+  const hay = f => norm([f.name.fr, f.name.en, f.name.it, ...(f.k || [])].join(' '));
+  const foods = FOODS.map((f, k) => ({ f, k })).filter(({ f }) => words.every(w => hay(f).includes(w))).slice(0, 25);
+  const prods = Object.values(S.nutri.scanned || {}).filter(x => words.every(w => norm(`${x.name} ${x.brand} ${x.code}`).includes(w))).slice(0, 10);
+  if (!foods.length && !prods.length) return `<div class="empty center">${t('noResult')}</div>`;
+  return `<div class="group">${prods.map(x => row({ title: `<span class="row-ic">${ic.plus}</span>${esc(prodLabel(x))}`, sub: t('per100', nf(x.kcal, 0), nf(x.p), nf(x.c), nf(x.f)), a: 'recAddProd', data: { k: x.code } })).join('')}${foods.map(({ f, k }) => row({ title: `<span class="row-ic">${ic.plus}</span>${esc(L(f.name))}`, sub: t('per100', f.kcal, nf(f.p), nf(f.c), nf(f.f)), a: 'recAddFood', data: { k } })).join('')}</div>`;
+}
+const recRound = it => { ['kcal', 'p', 'c', 'f', 'fib'].forEach(k => { it[k] = Math.round(it[k] * 10) / 10; }); return it; };
+const recRefresh = () => { const l = $('rclist'); if (l) l.innerHTML = recSearchList(); };
+I.recName = (d, el) => { rc.name = el.value; };
+I.recSearch = (d, el) => { rc.q = el.value; recRefresh(); };
+A.recAddFood = d => { const f = FOODS[+d.k]; rc.items.push(recRound(foodItem(f, f.u || 100))); rc.q = ''; haptic(); refreshSheet(); toast(t('recAdded', L(f.name))); };
+A.recAddProd = d => { const x = S.nutri.scanned?.[d.k]; if (!x) return; const g = x.serving || 100, k = g / 100; rc.items.push(recRound({ name: prodLabel(x), code: x.code, g, kcal: x.kcal * k, p: x.p * k, c: x.c * k, f: x.f * k, fib: (x.fib || 0) * k })); rc.q = ''; haptic(); refreshSheet(); toast(t('recAdded', x.name)); };
+A.recParse = () => {
+  rc.text = $('rcText').value;
+  const p = E.parseMeal(rc.text, FOODS, S.settings.lang), ok = p.filter(x => !x.miss);
+  ok.forEach(x => rc.items.push(recRound(foodItem(FOODS[x.i], x.g))));
+  const miss = p.filter(x => x.miss).map(x => x.miss);
+  rc.text = miss.join(', ');
+  if (miss.length) toast(t('notFound', miss.join(', '))); else if (!ok.length) toast(t('quickNone'));
+  haptic(); refreshSheet();
+};
+C.recG = (d, el) => {
+  const v = +pn(el.value), x = rc.items[+d.k]; if (!(v > 0) || !x) return;
+  const k = v / (x.g || 100); ['kcal', 'p', 'c', 'f', 'fib'].forEach(f => { x[f] = Math.round(x[f] * k * 10) / 10; }); if (x.mi) x.mi = x.mi.map(m => m * k); x.g = Math.round(v);
+  refreshSheet();
+};
+A.recDel = d => { rc.items.splice(+d.k, 1); haptic(); refreshSheet(); };
+C.recCooked = (d, el) => { const v = +pn(el.value); rc.cooked = v > 0 ? Math.round(v) : ''; refreshSheet(); };
+C.recParts = (d, el) => { const v = Math.round(+pn(el.value)); rc.parts = v > 1 ? Math.min(50, v) : ''; refreshSheet(); };
+A.recSave = () => {
+  const name = (document.querySelector('[data-in="recName"]')?.value ?? rc.name).trim();
+  if (!name) { toast(t('nameRequired')); return; }
+  if (!rc.items.length) { toast(t('recNeedItem')); return; }
+  const r = { id: rc.id || uid(), name, items: rc.items, cooked: +rc.cooked || null, parts: +rc.parts || null, ts: Date.now() };
+  const l = (S.nutri.recipes ||= []), i = l.findIndex(x => x.id === r.id);
+  if (i >= 0) l[i] = r; else l.push(r);
+  save(); closeSheet(); haptic(); toast(t('recSaved'));
+  if (sheets.length) { fs.rec = r.id; fs.sel = null; fs.prod = null; refreshSheet(); }
+};
+A.recRemove = async () => {
+  const v = await ask(t('recRemoveQ'), t('recRemoveMsg'), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('delete'), value: 1, style: 'destructive' }]);
+  if (!v) return;
+  S.nutri.recipes = (S.nutri.recipes || []).filter(r => r.id !== rc.id); save(); closeSheet(); haptic();
+  if (sheets.length) { fs.rec = null; refreshSheet(); }
+};
+
+// ================= Vitamines et minéraux (v1.32) =================
+// Sous les macros de Nutrition : jauges du jour ou moyenne des 7 derniers jours remplis ; fiche par nutriment
+const microNeed = () => MC.needs(S.nutri.profile, currentTargets()?.kcal, E.ageFromBirth);
+const MG = [['min', 'microMin'], ['vit', 'microVit'], ['other', 'microOther']];
+function microSpanDays() {
+  if (S.settings.microSpan !== 'w') return [S.nutri.log[nDay] || []];
+  const out = [], t0 = keyToTs(nDay) + 3600e3;
+  for (let i = 0; i < 7; i++) { const l = S.nutri.log[dayKey(t0 - i * 864e5)]; if (l && l.length) out.push(l); }
+  return out;
+}
+function microSummary() {
+  const days = microSpanDays().map(MC.dayMicros), n = days.length || 1, v = {};
+  for (const x of MC.NUTR) v[x.k] = days.reduce((a, d) => a + d.v[x.k], 0) / n;
+  return { v, n: days.length, kcalOut: days.reduce((a, d) => a + d.kcalOut, 0) / n };
+}
+const microCol = (n, r) => n.max ? (r > 1 ? 'var(--m-p)' : 'var(--m-fib)') : r >= 0.9 ? 'var(--m-fib)' : r >= 0.7 ? 'var(--m-f)' : 'var(--m-kcal)';
+const microFmt = (v, u) => nf(v, u === 'g' ? 1 : v < 10 ? 1 : 0);
+function microRow(n, v, need) {
+  const r = need ? v / need : 0, pct = Math.round(100 * r);
+  return `<button class="mbar micro" data-a="microInfo" data-k="${n.k}"><div class="mbar-top"><span class="mlab">${esc(L(n.name))}</span><span class="mono muted">${microFmt(v, n.u)}${n.max ? ' / max ' : ' / '}${microFmt(need, n.u)} ${n.u} · ${pct} %</span></div><div class="mbar-track"><div class="mbar-fill" style="width:${Math.min(100, pct)}%;background:${microCol(n, r)}"></div></div></button>`;
+}
+function microBlock() {
+  const open = !!S.settings.microOpen;
+  let h = `<button class="row micro-tog" data-a="microToggle" aria-expanded="${open}"><div class="row-main"><div class="row-title acc">${t('microTitle')}</div>${open ? '' : `<div class="row-sub">${t('microSub')}</div>`}</div><span class="chev${open ? ' up' : ' down'}">${ic.chev}</span></button>`;
+  if (!open) return h;
+  const nd = microNeed(), sm = microSummary(), w = S.settings.microSpan === 'w';
+  h += `<div class="pad micro-seg"><div class="seg">${[['d', t('microDay')], ['w', t('microWeek')]].map(([k, l]) => `<button class="${(k === 'w') === w ? 'on' : ''}" data-a="microSpan" data-k="${k}">${l}</button>`).join('')}</div></div>`;
+  for (const [g, l] of MG) h += `<div class="micro-sec">${t(l)}</div>` + MC.NUTR.filter(n => n.g === g).map(n => microRow(n, sm.v[n.k], nd.v[n.k])).join('');
+  const notes = [];
+  if (w) notes.push(sm.n ? tn('microWeekN', sm.n) : t('microWeekNone'));
+  if (sm.kcalOut > 0) notes.push(t('microUnknown', nf(sm.kcalOut, 0)));
+  if (!nd.known) notes.push(t('microDefault'));
+  notes.push(t('microFoot'));
+  return h + `<div class="micro-notes">${notes.map(x => `<p>${esc(x)}</p>`).join('')}</div>`;
+}
+A.microToggle = () => { S.settings.microOpen = !S.settings.microOpen; save(); haptic(); render(); };
+A.microSpan = d => { S.settings.microSpan = d.k; save(); haptic(); render(); };
+A.microInfo = d => openSheet(() => {
+  const n = MC.NUT[d.k]; if (!n) return '';
+  const nd = microNeed(), sm = microSummary(), v = sm.v[n.k], need = nd.v[n.k];
+  let h = sheetHead(L(n.name), '', doneBtn()) + '<div class="sheet-body">';
+  h += `<div class="group top">${microRow(n, v, need)}</div><p class="foot">${t(S.settings.microSpan === 'w' ? 'microInfoWeek' : 'microInfoDay')}</p>`;
+  const blk = (k, txt) => sec(t(k)) + `<div class="group"><div class="row"><div class="row-main"><div class="row-sub wrap supp-txt">${esc(txt)}</div></div></div></div>`;
+  h += blk('microRole', L(n.role)) + blk('microSrc', L(n.src));
+  const who = !nd.known ? t('microWhoDef') : t(nd.teen ? (nd.sex === 'f' ? 'microWhoTF' : 'microWhoTM') : (nd.sex === 'f' ? 'microWhoAF' : 'microWhoAM'));
+  h += sec(t('microNeedT')) + `<div class="group">${row({ title: n.max ? t('microMaxDay') : t('microNeedDay'), right: `<b class="mono">${microFmt(need, n.u)} ${n.u}</b>` })}${n.max ? '' : row({ title: t('microNeedWeek'), right: `<span class="mono">${microFmt(need * 7, n.u)} ${n.u}</span>` })}</div><p class="foot">${esc(n.max ? t('microMaxSrc') : who)}</p>`;
+  // D'où vient ce nutriment dans le journal du jour
+  const top = (S.nutri.log[nDay] || []).map(x => ({ x, m: MC.itemMicros(x) })).filter(o => o.m).map(o => ({ name: foodName(o.x), v: n.k === 'na' ? o.m[MC.MK.indexOf('na')] * 2.5 / 1000 : o.m[MC.MK.indexOf(n.k)] })).filter(o => o.v > 0).sort((a, b) => b.v - a.v).slice(0, 5);
+  if (top.length) h += sec(t('microTop')) + `<div class="group">${top.map(o => row({ title: esc(o.name), right: `<span class="mono">${microFmt(o.v, n.u)} ${n.u}</span>` })).join('')}</div>`;
+  if (n.note) h += `<div class="qz-notes"><p>${ic.info}<span>${esc(L(n.note))}</span></p></div>`;
+  if (n.supp && SUPP[n.supp]) h += `<div class="group top">${suppRow(SUPP[n.supp])}</div>`;
+  return h + `<p class="foot">${t('microSrcFoot')}</p></div>`;
+});
+
+// ================= Bilan des manques (v1.33) =================
+// 30 derniers jours, jours « complets » seulement ; une carte en Accueil et en Nutrition quand il y a assez de jours et un vrai manque
+function bilanData() {
+  const tg = currentTargets()?.kcal, days = [], t0 = Date.now();
+  for (let i = 0; i < MC.BILAN_DAYS; i++) { const l = S.nutri.log[dayKey(t0 - i * 864e5)]; if (l && l.length) { const d = MC.dayMicros(l); if (MC.completeDay(d, tg)) days.push(d); } }
+  const nd = microNeed(), res = MC.bilan(days, nd.v);
+  const low = res.filter(x => x.n.alert && x.lvl === 'low'), tight = res.filter(x => x.n.alert && x.lvl === 'tight');
+  return { n: days.length, ready: days.length >= MC.BILAN_MIN, res, low, tight, nd };
+}
+const bilanNames = l => l.map(x => L(x.n.name).replace(/ \(.*\)/, '')).join(', ');
+function bilanCard() {
+  const b = bilanData();
+  if (!b.ready || !b.low.length || (S.nutri.bilanSnooze || 0) > Date.now()) return '';
+  return homeCard(ic.drop, tn('bilanCardT', b.low.length), t('bilanCardS', bilanNames(b.low.slice(0, 3)) + (b.low.length > 3 ? '…' : ''), b.n), t('see'), 'bilanOpen', 'bilanSnooze');
+}
+A.bilanSnooze = () => { S.nutri.bilanSnooze = Date.now() + 30 * 864e5; save(); render(); };
+// Aliments de la liste les plus riches (compromis par 100 g et par calorie), hors sucreries, boissons, matières grasses et plats
+const richCache = {};
+const lowFirst = x => /^.[a-zà-ÿ]/.test(x) ? x[0].toLocaleLowerCase() + x.slice(1) : x;
+function richFoods(k) {
+  if (richCache[k]) return richCache[k];
+  const i = MC.MK.indexOf(k);
+  return (richCache[k] = FOODS.filter(f => MC.MI[f.name.fr] && !['sweet', 'drink', 'fat', 'sup', 'dish'].includes(f.cat) && f.kcal > 0)
+    .map(f => ({ f, s: MC.MI[f.name.fr][i] / Math.sqrt(f.kcal) })).sort((a, b) => b.s - a.s).slice(0, 6).map(o => lowFirst(L(o.f.name))));
+}
+const VERDICT = { fe: 'vdFe', mg: 'vdMg', zn: 'vdZn', b12: 'vdB12', o3: 'vdO3', d: 'vdD', ca: 'vdCa', k: 'vdK' };
+function bilanItem(x, open) {
+  const n = x.n, pct = Math.round(100 * x.r);
+  let h = `<div class="bl-item"><button class="row" data-a="microInfo" data-k="${n.k}"><div class="row-main"><div class="row-title">${esc(L(n.name))}</div><div class="row-sub mono">${t('bilanAvg', microFmt(x.avg, n.u), microFmt(x.avg / (x.r || 1) || 0, n.u), n.u, pct)}</div></div><span class="chev">${ic.chev}</span></button>`;
+  if (!open) return h + '</div>';
+  h += `<div class="bl-body"><p><b>${t('bilanEat')}</b> ${esc(richFoods(n.k).join(', '))}</p>`;
+  const s = n.supp && SUPP[n.supp];
+  h += `<p><b>${t('bilanSupp')}</b> ${esc(t(VERDICT[n.k] || 'vdNone'))}${s ? ` <span class="lv lv-p">${perMonth(s.price)}</span>` : ''}</p>`;
+  if (s) h += `<button class="txt acc bl-link" data-a="suppOpen" data-id="${s.id}">${t('bilanSeeSupp', L(s.name))}</button>`;
+  return h + '</div></div>';
+}
+A.bilanOpen = () => openSheet(() => {
+  const b = bilanData();
+  let h = sheetHead(t('bilanTitle'), '', doneBtn()) + '<div class="sheet-body">';
+  h += `<div class="qz-head"><span class="qz-emoji">${ic.drop}</span><h2 class="qz-q">${b.ready ? (b.low.length ? tn('bilanCardT', b.low.length) : t('bilanAllOk')) : t('bilanWait')}</h2><p class="qz-sub">${b.ready ? tn('bilanOn', b.n) : t('bilanWaitSub', b.n, MC.BILAN_MIN)}</p></div>`;
+  if (!b.ready) h += `<div class="pad"><div class="mbar-track bl-prog"><div class="mbar-fill" style="width:${Math.round(100 * b.n / MC.BILAN_MIN)}%;background:var(--accent)"></div></div></div>`;
+  // Avertissements, montrés à chaque fois (demande de Valentin)
+  h += `<div class="bl-warn">${['bilanW1', 'bilanW2', 'bilanW3', 'bilanW4'].map(k => `<p>${ic.info}<span>${esc(t(k))}</span></p>`).join('')}</div>`;
+  if (b.ready) {
+    if (b.low.length) h += sec(t('bilanLow')) + `<div class="group">${b.low.map(x => bilanItem(x, true)).join('')}</div>`;
+    if (b.tight.length) h += sec(t('bilanTight')) + `<div class="group">${b.tight.map(x => bilanItem(x, true)).join('')}</div>`;
+    const salt = b.res.find(x => x.n.k === 'na'), vd = b.res.find(x => x.n.k === 'd');
+    if (salt && salt.r > 1) h += sec(t('bilanSalt')) + `<div class="group">${bilanItem(salt, false)}</div><p class="foot">${t('bilanSaltFoot')}</p>`;
+    if (vd && vd.r < 0.9) h += sec(t('bilanD')) + `<div class="group">${bilanItem(vd, true)}</div>`;
+    const ok = b.res.filter(x => x.n.alert && x.lvl === 'ok');
+    if (ok.length) h += sec(t('bilanOk')) + `<p class="foot top">${esc(bilanNames(ok))}</p>`;
+  }
+  return h + `<p class="foot">${t('microSrcFoot')}</p></div>`;
+});
+
+// ================= Questionnaires de base (v1.33) : refaire ou réinitialiser =================
+const QZS = [
+  ['gear', 'stepGear', () => gearSet(), () => esc(gearSummary()), () => A.gearOpen()],
+  ['prog', 'stepProgram', () => S.programs.length > 0, () => tn('nPrograms', S.programs.length), () => A.quizOpen()],
+  ['macro', 'stepMacros', () => !!S.nutri.targets, () => t('targetsLine', nf(S.nutri.targets.kcal, 0), S.nutri.targets.p, S.nutri.targets.c, S.nutri.targets.f, S.nutri.targets.fib), () => A.macroQuiz()],
+  ['supp', 'stepSupps', () => !!S.suppA, () => suppMineSub(), () => A.suppQuiz()],
+];
+const qzsRows = () => QZS.map(([k, l, done, sub]) => row({ title: `<span class="wl-n${done() ? ' done' : ' todo'}">${done() ? ic.check : ''}</span>${t(l)}`, sub: done() ? sub() : t('qzsNotDone'), a: 'qzsMenu', data: { k }, chev: true })).join('');
+A.qzsMenu = async d => {
+  const q = QZS.find(x => x[0] === d.k); if (!q) return;
+  const items = [{ label: t(q[2]() ? 'qzsRedo' : 'qzsDo'), value: 'redo' }];
+  if (q[2]()) items.push({ label: t('qzReset'), value: 'reset', destructive: true });
+  const v = await menu(t(q[1]), items);
+  if (v === 'redo') return q[4]();
+  if (v !== 'reset') return;
+  const msg = { gear: 'qzsGearMsg', prog: 'qzsProgMsg', macro: 'mzResetMsg', supp: 'suppResetMsg' }[d.k];
+  const ok = await ask(t('qzResetTitle'), t(msg, S.programs.length), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('qzReset'), value: 1, style: 'destructive' }]);
+  if (!ok) return;
+  if (d.k === 'gear') { S.settings.gear = null; S.settings.gearAsked = false; }
+  else if (d.k === 'prog') S.programs = [];
+  else if (d.k === 'macro') { S.nutri.profile = null; S.nutri.targets = null; }
+  else S.suppA = null;
+  S.setupHide = false; // la carte « Termine de configurer » revient pour ce questionnaire
+  save(); refreshSheet(); render(); haptic(); toast(t('qzResetDone'));
+};
 // ---- Fast-food : menus à composer par enseigne (js/fastfood.js), valeurs par portion ----
 // Produit : [base, nom, taille, kcal, protéines, glucides, lipides, fibres]
 const FF_SLOTS = ['main', 'side', 'drink', 'sauce', 'sauce2', 'dessert'];
@@ -2069,6 +2306,8 @@ A.ffAdd = () => {
   const tot = ffTotal(), fmt = ffCur() ? L(ffCur().name) : t('ffCarte');
   const item = { name: `${ch.name} · ${fmt} : ${xs.map(ffName).join(', ')}`, g: 0 };
   ['kcal', 'p', 'c', 'f', 'fib'].forEach(k => { item[k] = Math.round(tot[k] * 10) / 10; });
+  const mis = xs.map(x => MC.MIF[x[1].fr || x[1]]);
+  if (mis.every(Boolean)) item.mi = MC.sumMicros(mis).map(r3);
   (S.nutri.log[nDay] ||= []).push(item); save();
   closeSheet(); closeSheet(); render(); haptic(); toast(t('ffAdded'));
 };
@@ -2076,7 +2315,7 @@ A.ffAdd = () => {
 I.foodSearch = (d, el) => { fs.q = el.value; $('flist').innerHTML = foodList(); };
 I.foodGrams = () => { const r = foodCalc(), el = $('fRes'); if (el) el.textContent = `${nf(r.kcal, 0)} kcal · ${macroTxt(r, ' g')}`; };
 A.foodPick = d => { fs.sel = +d.k; refreshSheet(); };
-A.foodBack = () => { fs.sel = null; fs.prod = null; fs.edit = null; refreshSheet(); };
+A.foodBack = () => { fs.sel = null; fs.prod = null; fs.edit = null; fs.rec = null; refreshSheet(); };
 A.foodPortion = d => { const el = $('fGrams'); if (!el) return; el.value = nf(+d.g); I.foodGrams(); haptic(); };
 A.foodManual = () => { fs.manual = true; refreshSheet(); };
 // Nom d'un aliment du journal dans la langue actuelle (les saisies manuelles gardent leur nom)
@@ -3108,11 +3347,12 @@ A.settings = () => openSheet(() => {
     ${canNotif() ? `<label class="frow"><span>${t('restNotif')}</span><input type="checkbox" switch class="switch" data-c="setRestNotif"${st.restNotif !== false && Notification.permission !== 'denied' ? ' checked' : ''}></label>` : ''}</div><p class="foot">${t('timerFoot')}</p>${canNotif() ? '' : `<p class="foot">${t('notifNeedHome')}</p>`}`;
   if (gameReady()) h += sec(t('tabAvatar')) + `<div class="group"><div class="frow col-f"><span>${t('avSexSet')}</span>${seg('setAvSex', avSex(), [['m', t('avSexM')], ['f', t('avSexF')]])}</div></div><p class="foot">${t('avSexFoot')}</p>`;
   h += sec(t('myGear')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.gDb}</span>${t('gearShort')}`, right: esc(gearSummary()), a: 'gearOpen', chev: true })}</div><p class="foot">${t('gearFoot')}</p>`;
+  h += sec(t('qzsSec')) + `<div class="group qzs">${qzsRows()}</div><p class="foot">${t('qzsFoot')}</p>`;
   h += sec(t('workoutSec')) + `<div class="group"><div class="frow col-f"><span>${t('effortScale')}</span>${seg('setEffort', rirMode() ? 'rir' : 'rpe', [['rir', t('effRir')], ['rpe', t('effRpe')]])}</div><label class="frow"><span>${t('warmupSetting')}</span><input type="checkbox" switch class="switch" data-c="setWarmup"${st.warmup !== false ? ' checked' : ''}></label>
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('effortFoot')}</p><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.30' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.33' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 A.setEffort = d => { S.settings.effort = d.k; save(); refreshSheet(); render(); haptic(); };
