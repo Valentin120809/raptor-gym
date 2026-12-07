@@ -309,9 +309,9 @@ export function lastNote(workouts, exId) {
 // ---- Rappel de sauvegarde : au moins 3 séances, dernière sauvegarde (ou 1re séance) il y a plus de 30 jours,
 // et pas de rappel ignoré dans les 7 derniers jours
 export function backupDue({ now = Date.now(), last = 0, snooze = 0, count = 0, first = 0 }) {
-  if (count < 3) return false;
-  const ref = last || first;
-  if (!ref || now - ref < 30 * 864e5) return false;
+  // v1.27 : dès la 1re séance si jamais sauvegardé, puis toutes les 2 semaines
+  if (count < 1) return false;
+  if (last && now - last < 14 * 864e5) return false;
   return !(snooze && now - snooze < 7 * 864e5);
 }
 

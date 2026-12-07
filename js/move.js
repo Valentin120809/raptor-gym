@@ -90,7 +90,8 @@ const plate = c => C(c, 11, 'mv-plate') + C(c, 3, 'mv-hub');
 const dumb = c => `${C(c, 5.5, 'mv-plate')}${C(c, 1.8, 'mv-hub')}`;
 const kettle = (c, dir = [0, 1]) => { const b = add(c, dir, 7); return `${Lsvg(c, b, 'mv-cable', 2)}${C(b, 6.5, 'mv-plate')}`; };
 const handle = c => C(c, 3, 'mv-hub');
-const cable = (c, from) => `${Lsvg(from, c, 'mv-cable', 1.6)}${C(from, 3.5, 'mv-pulley')}${handle(c)}`;
+// poulie : toujours sur son montant (colonne du vis-à-vis), pour qu'on voie la machine
+const cable = (c, from) => `${Lsvg([from[0], Math.min(from[1], 6)], [from[0], GROUND], 'mv-rail', 4)}${Lsvg(from, c, 'mv-cable', 1.6)}${C(from, 3.5, 'mv-pulley')}${handle(c)}`;
 const band = (c, from) => `${Lsvg(from, c, 'mv-band', 2.6)}${handle(c)}`;
 // objet tenu dans la main selon le matériel de l'exercice
 function held(eq, c, o = {}) {
@@ -109,6 +110,7 @@ const bar = (x0, x1, y) => `${Lsvg([x0, y], [x1, y], 'mv-rail', 3)}${Lsvg([x0, y
 const flatBench = (x0, x1, y) => `${rect(x0, y, x1 - x0, 6)}${Lsvg([x0 + 6, y + 6], [x0 + 6, GROUND], 'mv-rail', 2.5)}${Lsvg([x1 - 6, y + 6], [x1 - 6, GROUND], 'mv-rail', 2.5)}`;
 const seat = (x, y, w = 26) => `${rect(x - w / 2, y + 5, w, 6)}${Lsvg([x, y + 11], [x, GROUND], 'mv-rail', 3)}`;
 const backPad = (hip, tr, len = 46) => { const top = add(hip, D(tr), len), back = D(tr - 90); const a = add(hip, back, 6), b = add(top, back, 6); return Lsvg(a, b, 'mv-pad', 7); };
+const machineFront = J => `${Lsvg([52, 18], [52, GROUND], 'mv-rail', 4)}${Lsvg([168, 18], [168, GROUND], 'mv-rail', 4)}${Lsvg([52, 22], [168, 22], 'mv-rail', 3)}${Lsvg(add(J.hip, [0, -2]), J.neck, 'mv-pad', 16)}`;
 const box = (x, y, w) => rect(x, y, w, GROUND - y, 'mv-bench', 0, 2);
 
 // ---------- Mouvements ----------
@@ -133,7 +135,7 @@ export const MOVES = {
     props: (J, eq) => rect(40, 104, 46, 6) + Lsvg([52, 110], [52, GROUND], 'mv-rail', 2.5) + held(eq, J.wri) },
   stepup: { hl: LEGS, a: { ...ST, at: ['ank', 128, 110], th2: 6, sh2: 14 }, b: { ...ST, at: ['ank', 128, 110], th: 78, sh: -12, foot2: [100, GROUND - 3, 1] },
     props: (J, eq) => box(116, 113, 34) + held(eq, J.wri) },
-  hinge: { hl: ['th', 'tr'], a: S({}), b: S({ tr: 112, th: 66, sh: -26 }), props: (J, eq) => held(eq, J.wri) },
+  hinge: { hl: ['th', 'tr'], a: S({}), b: S({ tr: 112, th: 66, sh: -26 }), props: (J, eq, p) => (p.range < 1 ? Lsvg([146, 30], [146, GROUND], 'mv-rail', 4) + Lsvg([128, GROUND - 46], [158, GROUND - 46], 'mv-rail', 3) : '') + held(eq, J.wri) },
   rdl: { hl: ['th', 'tr'], a: S({}), b: S({ tr: 98, th: 18, sh: -8 }), props: (J, eq) => held(eq, J.wri) },
   goodmorning: { hl: ['th', 'tr'], a: S({ hr: [-6, -2, -1] }), b: S({ tr: 100, th: 12, sh: -6, hr: [-6, -2, -1] }), props: (J, eq) => (eq === 'smith' ? smithRails(J.sho[0]) : '') + plate(add(add(J.sho, D(J.tr + 90), 5), [0, 2])) },
   swing: { hl: ['th', 'tr'], a: S({ ua: 90, fa: 90 }), b: S({ tr: 118, th: 50, sh: -22, ua: -28, fa: -30 }), props: (J, eq) => held(eq === 'kettlebell' ? 'kettlebell' : eq, J.wri, { kdir: D(ang(sub(J.wri, J.elb))) }) },
@@ -171,7 +173,7 @@ export const MOVES = {
   decline: { hl: ['ua', 'fa'], a: { tr: 288, th: 120, sh: 40, ft: 110, at: ['hip', 124, 92], hand: [92, 62, -1] }, b: { tr: 288, th: 120, sh: 40, ft: 110, at: ['hip', 124, 92], hand: [96, 96, -1] },
     props: (J, eq) => Lsvg(add(J.sho, [-6, 8]), add(J.hip, [10, 5]), 'mv-pad', 6) + Lsvg([110, 104], [110, GROUND], 'mv-rail', 2.5) + held(eq, J.wri) + (eq === 'smith' ? smithRails(J.wri[0]) : '') },
   chestpress: { hl: ['ua', 'fa'], a: { tr: 188, th: 90, sh: 0, ft: 90, at: ['hip', 84, 98], hr: [44, 4, 1] }, b: { tr: 188, th: 90, sh: 0, ft: 90, at: ['hip', 84, 98], hr: [6, 6, 1] },
-    props: (J, eq) => seat(J.hip[0] + 6, J.hip[1], 30) + backPad(J.hip, 188, 46) + held(eq === 'cable' ? 'cable' : 'machine', J.wri, { from: [30, 34] }) },
+    props: (J, eq) => seat(J.hip[0] + 6, J.hip[1], 30) + backPad(J.hip, 188, 46) + (eq === 'cable' ? held('cable', J.wri, { from: [30, 34] }) : Lsvg([J.hip[0] + 66, 20], [J.hip[0] + 66, GROUND], 'mv-rail', 4) + Lsvg(J.wri, [J.hip[0] + 66, J.wri[1] - 4], 'mv-rail', 3) + handle(J.wri)) },
   pushup: { hl: ['ua', 'fa'], a: { tr: 117, th: 297, sh: 297, ft: 10, at: ['toe', 42, GROUND - 1], hand: [138, GROUND - 2, -1] }, b: { tr: 98, th: 278, sh: 278, ft: 6, at: ['toe', 42, GROUND - 1], hand: [138, GROUND - 2, -1] },
     props: (J, eq, p) => p.weighted ? rect(J.hip[0] - 12, J.hip[1] - 12, 22, 6, 'mv-plate') : '' },
   pushupknee: { hl: ['ua', 'fa'], a: { tr: 128, th: 300, sh: 270, ft: 0, at: ['kne', 78, GROUND - 4], hand: [124, GROUND - 2, -1] }, b: { tr: 104, th: 285, sh: 270, ft: 0, at: ['kne', 78, GROUND - 4], hand: [124, GROUND - 2, -1] } },
@@ -205,14 +207,14 @@ export const MOVES = {
   pulldown: { hl: ['ua', 'fa', 'tr'], a: { tr: 192, th: 90, sh: 0, ft: 90, at: ['hip', 98, 100], hr: [10, 8, -1] }, b: { tr: 186, th: 90, sh: 0, ft: 90, at: ['hip', 98, 100], hr: [4, -46, -1] },
     props: J => seat(J.hip[0] + 6, J.hip[1], 30) + C(add(J.kne, [0, -6]), 4.5, 'mv-padc') + `${Lsvg([J.wri[0] - 14, J.wri[1]], [J.wri[0] + 14, J.wri[1]], 'mv-rail', 3)}${Lsvg(J.wri, [J.wri[0], 4], 'mv-cable', 1.6)}${C([J.wri[0], 4], 3.5, 'mv-pulley')}` },
   straightarm: { hl: ['ua'], a: S({ tr: 160, th: 12, sh: -8, ua: 8, fa: 8 }), b: S({ tr: 160, th: 12, sh: -8, ua: 124, fa: 124 }), props: (J, eq) => held(eq, J.wri, { from: [J.sho[0] + 56, 8] }) },
-  row: { hl: ['ua', 'tr'], a: S({ tr: 112, th: 26, sh: -14, hr: [-14, 26, 1] }), b: S({ tr: 112, th: 26, sh: -14, hr: [2, 46, 1] }), props: (J, eq) => held(eq, J.wri) },
-  rowdb: { hl: ['ua', 'tr'], a: { tr: 98, th: 0, sh: -6, ft: 90, th2: 82, sh2: 270, ft2: 0, at: ['ank', 70, GROUND - 3], hr: [-14, 24, 1], hand2: [126, 98, 1] }, b: { tr: 98, th: 0, sh: -6, ft: 90, th2: 82, sh2: 270, ft2: 0, at: ['ank', 70, GROUND - 3], hr: [2, 44, 1], hand2: [126, 98, 1] },
+  row: { hl: ['ua', 'tr'], a: S({ tr: 112, th: 26, sh: -14, hr: [-14, 26, -1] }), b: S({ tr: 112, th: 26, sh: -14, hr: [2, 46, -1] }), props: (J, eq) => held(eq, J.wri) },
+  rowdb: { hl: ['ua', 'tr'], a: { tr: 98, th: 0, sh: -6, ft: 90, th2: 82, sh2: 270, ft2: 0, at: ['ank', 70, GROUND - 3], hr: [-14, 24, -1], hand2: [126, 98, 1] }, b: { tr: 98, th: 0, sh: -6, ft: 90, th2: 82, sh2: 270, ft2: 0, at: ['ank', 70, GROUND - 3], hr: [2, 44, -1], hand2: [126, 98, 1] },
     props: (J, eq) => flatBench(80, 150, 100) + held(eq, J.wri) },
-  rowcable: { hl: ['ua', 'tr'], a: { tr: 184, th: 84, sh: 96, ft: 180, at: ['hip', 82, 112], hr: [12, 22, 1] }, b: { tr: 158, th: 84, sh: 96, ft: 180, at: ['hip', 82, 112], hr: [46, 8, 1] },
-    props: (J, eq) => rect(64, 116, 40, 6) + Lsvg([84, 122], [84, GROUND], 'mv-rail', 3) + held(eq === 'cable' ? 'cable' : 'machine', J.wri, { from: [196, 108] }) + Lsvg(add(J.ank, [4, -10]), add(J.ank, [10, 10]), 'mv-pad', 4) },
-  rowchest: { hl: ['ua', 'tr'], a: { tr: 150, th: 72, sh: 0, ft: 90, at: ['hip', 82, 100], hr: [-12, 22, 1] }, b: { tr: 150, th: 72, sh: 0, ft: 90, at: ['hip', 82, 100], hr: [14, 44, 1] },
+  rowcable: { hl: ['ua', 'tr'], a: { tr: 184, th: 84, sh: 96, ft: 180, at: ['hip', 82, 112], hr: [12, 22, -1] }, b: { tr: 158, th: 84, sh: 96, ft: 180, at: ['hip', 82, 112], hr: [46, 8, -1] },
+    props: (J, eq) => rect(64, 116, 40, 6) + Lsvg([84, 122], [84, GROUND], 'mv-rail', 3) + held('cable', J.wri, { from: [196, 108] }) + Lsvg(add(J.ank, [4, -10]), add(J.ank, [10, 10]), 'mv-pad', 4) },
+  rowchest: { hl: ['ua', 'tr'], a: { tr: 150, th: 72, sh: 0, ft: 90, at: ['hip', 82, 100], hr: [-12, 22, -1] }, b: { tr: 150, th: 72, sh: 0, ft: 90, at: ['hip', 82, 100], hr: [14, 44, -1] },
     props: (J, eq) => Lsvg(add(J.hip, [14, -2]), add(J.sho, [14, 2]), 'mv-pad', 7) + seat(J.hip[0], J.hip[1], 26) + held(eq, J.wri) },
-  invrow: { hl: ['ua', 'tr'], a: { tr: 104, th: 284, sh: 284, ft: 180, at: ['ank', 34, GROUND - 4], hand: [140, 66, 1] }, b: { tr: 98, th: 278, sh: 278, ft: 180, at: ['ank', 34, GROUND - 4], hand: [140, 66, 1] },
+  invrow: { hl: ['ua', 'tr'], a: { tr: 116, th: 296, sh: 296, ft: 180, at: ['ank', 34, GROUND - 4], hand: [140, 66, -1] }, b: { tr: 98, th: 278, sh: 278, ft: 180, at: ['ank', 34, GROUND - 4], hand: [140, 66, -1] },
     props: () => bar(110, 176, 66) },
   facepull: { hl: ['ua'], a: S({ hr: [4, -10, -1] }), b: S({ hr: [46, 0, 1] }), props: (J, eq) => held(eq === 'band' ? 'band' : 'cable', J.wri, { from: [200, 30] }) },
   reversefly: { hl: ['ua'], front: 1, a: { at: ['f', 110, 70], hz: 90 }, b: { at: ['f', 110, 70], hz: 14 },
@@ -287,16 +289,16 @@ const RULES = [
   [/^(hip_thrust)/, 'hipthrust'], [/^glute_bridge/, 'bridge'], [/^cable_glute_kickback/, 'legcurlstand_kick'],
   [/^leg_extension/, 'legext'], [/^leg_curl_seated/, 'legcurlseat'], [/^leg_curl_uni/, 'legcurlstand'], [/^leg_curl/, 'legcurl'], [/^nordic/, 'nordic'],
   [/^seated_calf/, 'calfseat'], [/^standing_calf/, 'calf'], [/^tibialis/, 'tibialis'],
-  [/^hip_abduction_cable|^side_lying_abduction|^clamshell/, 'abduct'], [/^hip_abduction/, 'abductseat'], [/^hip_adduction/, 'adduct'], [/^band_lateral_walk/, 'latwalk'],
+  [/^side_lying_abduction|^clamshell/, 'abductlie'], [/^hip_abduction_cable/, 'abduct'], [/^hip_abduction/, 'abductseat'], [/^hip_adduction_cable/, 'adduct'], [/^hip_adduction/, 'adductseat'], [/^band_lateral_walk/, 'latwalk'],
   [/^copenhagen/, 'copenhagen'],
   [/^(machine_chest_press|chest_press_uni)$/, 'chestpress'],
   [/incline_bench|incline_db|chest_press_incline/, 'incline'], [/decline_bench|db_bench_decline|chest_press_decline/, 'decline'],
   [/^(bench_press|db_bench|close_grip)/, 'bench'],
-  [/^(cable_fly|pec_deck|db_fly)/, 'fly'], [/^push_up_knees/, 'pushupknee'], [/^push_up_incline/, 'pushupinc'], [/^push_up_decline/, 'pushupdec'], [/^push_up/, 'pushup'],
+  [/^db_fly/, 'flybench'], [/^pec_deck/, 'flyseat'], [/^cable_fly/, 'fly'], [/^push_up_knees/, 'pushupknee'], [/^push_up_incline/, 'pushupinc'], [/^push_up_decline/, 'pushupdec'], [/^push_up/, 'pushup'],
   [/^bench_dip/, 'benchdip'], [/^dips/, 'dips'], [/^db_pullover/, 'pullover'],
   [/^push_press/, 'pushpress'], [/^landmine/, 'landmine'], [/^(ohp_seated|machine_shoulder|arnold)/, 'ohpseat'], [/^(ohp|db_shoulder)/, 'ohp'],
-  [/^lateral_raise_seated/, 'latraiseseat'], [/^(lateral_raise|cable_lateral_raise|machine_lateral_raise)/, 'latraise'], [/^front_raise/, 'frontraise'], [/^upright_row/, 'upright'], [/^shrug/, 'shrug'],
-  [/^(rear_delt|band_pull_apart)/, 'reversefly'], [/^face_pull/, 'facepull'],
+  [/^lateral_raise_seated/, 'latraiseseat'], [/^machine_lateral_raise/, 'latraisemach'], [/^(lateral_raise|cable_lateral_raise)/, 'latraise'], [/^front_raise/, 'frontraise'], [/^upright_row/, 'upright'], [/^shrug/, 'shrug'],
+  [/^rear_delt_machine/, 'revflyseat'], [/^(rear_delt|band_pull_apart)/, 'reversefly'], [/^face_pull/, 'facepull'],
   [/^scap_pull_up/, 'scapup'], [/^scap_push_up/, 'scappush'], [/^serratus/, 'serratus'],
   [/^(pull_up|chin_up)/, 'pullup'], [/^lat_pulldown/, 'pulldown'], [/^straight_arm/, 'straightarm'],
   [/^inverted_row/, 'invrow'], [/^(cable_row|machine_row)/, 'rowcable'], [/^(db_row_chest|tbar_row_chest)/, 'rowchest'], [/^db_row/, 'rowdb'], [/^(barbell_row|tbar_row)/, 'row'],
@@ -316,11 +318,22 @@ const BY_MUSCLE = { pecs: 'bench', dos: 'pulldown', rhomboides: 'row', delt_ant:
 export function moveOf(e) {
   if (!e) return null;
   let k = (RULES.find(([re]) => re.test(e.id)) || [])[1];
-  const opt = { weighted: /weighted|lest/.test(e.id), assist: /assisted/.test(e.id) };
+  const opt = { weighted: /weighted|lest/.test(e.id), assist: /assisted/.test(e.id), range: /^rack_pull/.test(e.id) ? 0.55 : 1 };
   if (k === 'legcurlstand_kick') k = 'kick';
   if (!k) k = BY_MUSCLE[e.primaryMuscles?.[0]] || 'curl';
   return { k, eq: e.equipment, opt };
 }
+// v1.27 : écarté allongé sur le banc, vu du dessus (bras qui s'ouvrent sur les côtés)
+MOVES.flybench = { hl: ['ua', 'fa'], front: 1, top: 1, a: { at: ['f', 178, 12], rot: -90, hz: 12, l: 10, k: 0 }, b: { at: ['f', 178, 12], rot: -90, hz: 88, el: 10, l: 10 },
+  props: (J, eq) => `${rect(Math.min(J.head[0], J.hip[0]) - 12, J.hip[1] - 13, Math.abs(J.hip[0] - J.head[0]) + 26, 26, 'mv-bench', 0, 5)}` + frontHeld(J, eq, ['wriR', 'wriL'], []) };
+// v1.27 : abduction allongé sur le côté (jambe du dessus qui monte), vu de face
+MOVES.abductlie = { hl: ['th', 'sh'], front: 1, a: { at: ['f', 184, GROUND - 82], rot: -90, lR: 40, lL: 0, abL: 170, elL: 20, abR: 8 }, b: { at: ['f', 184, GROUND - 82], rot: -90, lR: 2, lL: 0, abL: 170, elL: 20, abR: 8 },
+  props: (J, eq) => eq === 'band' ? Lsvg(J.kneR, J.kneL, 'mv-band', 2.6) : '' };
+// v1.27 : machines assises vues de face (adducteurs, pec deck, oiseau, élévations)
+MOVES.adductseat = { ...MOVES.abductseat, a: MOVES.abductseat.b, b: MOVES.abductseat.a, props: J => rect(84, 100, 52, 6) + Lsvg([110, 106], [110, GROUND], 'mv-rail', 3) + C(add(J.kneR, [-4, 0]), 4, 'mv-padc') + C(add(J.kneL, [4, 0]), 4, 'mv-padc') };
+const seatFront = (M, extra) => ({ ...M, a: { ...M.a, at: ['f', 110, 98], lz: 30 }, b: { ...M.b, at: ['f', 110, 98], lz: 30 },
+  props: (J, eq) => machineFront(J) + rect(88, 100, 44, 6) + Lsvg([110, 106], [110, GROUND], 'mv-rail', 3) + frontHeld(J, 'machine', ['wriR', 'wriL'], []) });
+MOVES.flyseat = seatFront(MOVES.fly); MOVES.revflyseat = seatFront(MOVES.reversefly); MOVES.latraisemach = seatFront(MOVES.latraiseseat);
 // Kickback fessier (à la poulie) : jambe tendue vers l'arrière
 MOVES.kick = { hl: ['th'], a: { ...ST, tr: 166, th: -40, sh: -44, ft: 40, th2: 0, sh2: 0, at: ['ank2', 112, GROUND - 3], hand: [144, 60, 1] }, b: { ...ST, tr: 170, th: 8, sh: 2, ft: 90, th2: 0, sh2: 0, at: ['ank2', 112, GROUND - 3], hand: [144, 60, 1] },
   props: J => Lsvg([150, 54], [150, GROUND], 'mv-rail', 3) + cable(J.ank, [190, GROUND - 4]) };
@@ -353,10 +366,10 @@ function drawFront(p, M, eq, opt) {
 }
 export function frame(mv, s) {
   const M = MOVES[mv.k]; if (!M) return '';
-  const p = mix(M.a, M.b, s);
+  const p = mix(M.a, M.b, s * (mv.opt?.range ?? 1));
   const { body, props } = M.front ? drawFront(p, M, mv.eq, mv.opt) : drawSide(p, M, mv.eq, mv.opt, s);
   // tout le matériel passe derrière le corps (la tête et les mains restent visibles)
-  return `${M.hang ? '' : `<line class="mv-ground" x1="8" y1="${GROUND + 0.5}" x2="212" y2="${GROUND + 0.5}"/>`}${props}${body}`;
+  return `${M.hang || M.top ? '' : `<line class="mv-ground" x1="8" y1="${GROUND + 0.5}" x2="212" y2="${GROUND + 0.5}"/>`}${props}${body}`;
 }
 // ---------- Animation au rythme du tempo ----------
 const ease = t => 0.5 - Math.cos(Math.PI * t) / 2;
@@ -372,11 +385,11 @@ export function phaseAt(tp, t) {
 }
 export const moveHtml = e => {
   const mv = moveOf(e); if (!mv) return '';
-  return `<svg class="mv-fig" viewBox="0 0 220 ${MOVES[mv.k]?.hang ? 166 : 146}" role="img" data-k="${mv.k}" data-eq="${mv.eq}" data-w="${mv.opt.weighted ? 1 : 0}" data-as="${mv.opt.assist ? 1 : 0}">${frame(mv, MOVES[mv.k]?.timed ? 0.5 : 0)}</svg>`;
+  return `<svg class="mv-fig" viewBox="0 0 220 ${MOVES[mv.k]?.hang ? 166 : 146}" role="img" data-k="${mv.k}" data-eq="${mv.eq}" data-w="${mv.opt.weighted ? 1 : 0}" data-as="${mv.opt.assist ? 1 : 0}" data-r="${mv.opt.range}">${frame(mv, MOVES[mv.k]?.timed ? 0.5 : 0)}</svg>`;
 };
 export function startMove(wrap, tp, onPhase) {
   const svg = wrap.querySelector('svg.mv-fig'); if (!svg) return;
-  const mv = { k: svg.dataset.k, eq: svg.dataset.eq, opt: { weighted: svg.dataset.w === '1', assist: svg.dataset.as === '1' } };
+  const mv = { k: svg.dataset.k, eq: svg.dataset.eq, opt: { weighted: svg.dataset.w === '1', assist: svg.dataset.as === '1', range: +(svg.dataset.r || 1) } };
   const M = MOVES[mv.k]; if (!M) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { svg.innerHTML = frame(mv, 0.5); return; }
   const t0 = performance.now(); let last = -1, lastPh = -1, lastT = 0;
