@@ -1,3 +1,4 @@
+// v1.26 (rotation 360° de l'avatar)
 // Garde l'appli en cache pour qu'elle marche sans réseau.
 // Stratégie : réponse immédiate depuis le cache, mise à jour en arrière-plan.
 const CACHE = 'raptor-gym-v33';
