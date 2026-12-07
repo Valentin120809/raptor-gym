@@ -104,15 +104,31 @@ export function volume(workout) {
 // Protéines automatiques : 1,8 g/kg, 2 g/kg en perte de poids pour mieux garder le muscle
 export const autoProt = goalPct => (goalPct < 0 ? 2 : 1.8);
 // protPerKg peut valoir 'auto' ; fatMode 'auto' = 25 % des calories, sans descendre sous 0,7 g/kg
-export function macros({ sex, age, height, weight, activity, goalPct, protPerKg, fatPerKg, fatMode, fatPct }) {
+// v1.18 : objectif (goal 'lose' | 'keep' | 'gain') et rythme (rate, % du poids par semaine) à la place d'un % des calories.
+// 1 kg ≈ 7 700 kcal (repère courant). Perte : jamais plus de 25 % des dépenses ni sous le métabolisme de base.
+export function planDelta({ goal, rate, weight, tdee, bmr }) {
+  if ((goal !== 'lose' && goal !== 'gain') || !(rate > 0)) return { delta: 0, capped: false, rate: 0 };
+  const raw = (rate / 100) * weight * 7700 / 7;
+  if (goal === 'gain') return { delta: Math.round(raw), capped: false, rate };
+  const max = Math.max(0, Math.min(tdee * 0.25, tdee - bmr)), d = Math.min(raw, max);
+  return { delta: -Math.round(d), capped: d < raw - 1, rate: raw ? rate * d / raw : 0 };
+}
+// Semaines pour perdre / prendre kg au rythme donné (% du poids par semaine)
+export function weeksFor(kg, rate, weight) {
+  if (!(kg > 0) || !(rate > 0) || !(weight > 0)) return null;
+  return Math.max(1, Math.ceil(kg / (weight * rate / 100)));
+}
+export function macros({ sex, age, height, weight, activity, goalPct = 0, goal, rate, protPerKg, fatPerKg, fatMode, fatPct }) {
   const bmr = 10 * weight + 6.25 * height - 5 * age + (sex === 'f' ? -161 : 5);
   const tdee = bmr * activity;
-  const kcal = Math.round(tdee * (1 + goalPct / 100));
-  const p = Math.round((protPerKg === 'auto' ? autoProt(goalPct) : protPerKg) * weight);
+  const plan = goal ? planDelta({ goal, rate, weight, tdee, bmr }) : null;
+  const kcal = Math.round(plan ? tdee + plan.delta : tdee * (1 + goalPct / 100));
+  const sign = plan ? plan.delta : goalPct;
+  const p = Math.round((protPerKg === 'auto' ? autoProt(sign) : protPerKg) * weight);
   const f = fatMode === 'auto' ? Math.max(Math.round(kcal * 0.25 / 9), Math.round(0.7 * weight))
     : fatMode === 'pct' ? Math.round(kcal * fatPct / 100 / 9) : Math.round(fatPerKg * weight);
   const c = Math.max(0, Math.round((kcal - 4 * p - 9 * f) / 4));
-  return { bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, p, f, c, fib: fiberTarget(kcal) };
+  return { bmr: Math.round(bmr), tdee: Math.round(tdee), kcal, p, f, c, fib: fiberTarget(kcal), plan };
 }
 // Fibres : 14 g pour 1 000 kcal (repère des Dietary Guidelines for Americans), soit environ 30 g par jour pour 2 100 kcal
 export function fiberTarget(kcal) {
@@ -371,3 +387,31 @@ export function payloadToProgram(pl, known, newId, slotOk = () => false) {
   }).filter(d => d.items.length);
   return days.length ? { id: newId(), name: String(pl.n || '').slice(0, 60) || 'Programme', days } : null;
 }
+
+// v1.18 : séries prévues par semaine et par muscle d'après un programme (chaque jour fait une fois par semaine).
+// Exercice choisi : muscles principaux = toutes les séries, secondaires = la moitié (comme muscleSets) ;
+// créneau encore vide : le muscle du créneau. slotMuscle(slot) renvoie ce muscle.
+export function programTargets(program, exById, slotMuscle) {
+  const out = {};
+  const put = (m, n) => { if (m) out[m] = (out[m] || 0) + n; };
+  for (const d of program?.days || []) for (const it of d.items || []) {
+    const n = +it.sets || 0; if (!n) continue;
+    if (it.exId) { const e = exById(it.exId); e.primaryMuscles.forEach(m => put(m, n)); e.secondaryMuscles.forEach(m => put(m, n / 2)); }
+    else put(slotMuscle(it.slot), n);
+  }
+  return out;
+}
+// Avancement de la semaine : par muscle (ratio fait / prévu) et global (séries faites plafonnées à l'objectif)
+export function weekProgress(done, targets, min = 2) {
+  const per = {};
+  let sumT = 0, sumD = 0;
+  for (const [m, tg] of Object.entries(targets)) {
+    if (!(tg >= min)) continue;
+    const d = done[m] || 0;
+    per[m] = { done: d, target: tg, r: d / tg };
+    sumT += tg; sumD += Math.min(d, tg);
+  }
+  return { per, pct: sumT ? Math.round(100 * sumD / sumT) : 0 };
+}
+// Niveau de couleur : 0 rien, 1 moins de la moitié, 2 presque, 3 objectif atteint, 4 bien au-delà (≥ 150 %)
+export const progLvl = r => r <= 0 ? 0 : r < 0.5 ? 1 : r < 1 ? 2 : r < 1.5 ? 3 : 4;

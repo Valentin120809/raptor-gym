@@ -55,15 +55,16 @@ export function slotMatch(slot, e) {
   if (s.excl && s.excl.some(x => e.primaryMuscles.includes(x))) return false;
   return !(s.not || []).includes(e.id);
 }
-export function slotLists(slot, list, eq) {
+export function slotLists(slot, list, ok) {
   const s = SLOTS[slot]; if (!s) return { rec: [], other: [] };
   const all = list.filter(e => e.primaryMuscles.includes(s.m));
   let rec = all.filter(e => slotMatch(slot, e)), other = all.filter(e => !slotMatch(slot, e));
-  if (EQ_OK[eq]) {
-    // Matériel limité : les conseillés infaisables passent dans « Autres » ; si aucun n'est faisable, on prend les autres faisables
-    const ok = rec.filter(e => eqOk(eq, e));
-    if (ok.length) { other = [...other, ...rec.filter(e => !eqOk(eq, e))]; rec = ok; }
-    else { rec = other.filter(e => eqOk(eq, e)); other = all.filter(e => !rec.includes(e)); }
+  if (typeof ok === 'function') {
+    // Matériel limité (v1.18 : selon « Mon matériel ») : les conseillés infaisables passent dans « Autres » ;
+    // si aucun n'est faisable, on prend les autres faisables
+    const can = rec.filter(ok);
+    if (can.length) { other = [...other, ...rec.filter(e => !ok(e))]; rec = can; }
+    else { rec = other.filter(ok); other = all.filter(e => !rec.includes(e)); }
   }
   return { rec, other };
 }
@@ -94,12 +95,19 @@ export function autoRest(e, min, slot) {
   if (!e.timed && min != null && min <= 6) r = Math.max(r, e.category === 'compound' ? 150 : 120);
   return r;
 }
-// v1.16 : matériel accepté selon la réponse du questionnaire (salle complète = tout)
-export const EQ_OK = {
-  home: ['barbell', 'dumbbell', 'bodyweight', 'ezbar', 'kettlebell', 'band', 'plate'],
-  body: ['bodyweight', 'band'],
-};
-export const eqOk = (eq, e) => !EQ_OK[eq] || EQ_OK[eq].includes(e.equipment);
+// v1.18 : effort conseillé en RIR (répétitions en réserve) selon l'exercice.
+// Plus près de l'échec = un peu plus de muscle en moyenne (Robinson 2024), aller jusqu'à 0 ne fait pas mieux que 1-2
+// (Refalo 2024) ; la force dépend peu de la distance à l'échec. Gros mouvements lourds : 2-3 (technique et fatigue).
+export function rirTarget(e, min) {
+  if (!e || e.timed) return null;
+  if (e.category === 'compound') {
+    const pm = e.primaryMuscles || [];
+    const heavy = /^(deadlift|rack_pull|squat|front_squat|good_morning)/.test(e.id) || (min != null && min <= 5) ||
+      (['barbell', 'smith'].includes(e.equipment) && pm.some(m => BIG.includes(m)) && !/curl|upright|shrug|wrist/.test(e.id));
+    return heavy ? [2, 3] : [1, 2];
+  }
+  return [0, 2];
+}
 
 // ---- Splits proposés ----
 const I = (slot, sets, min, max) => ({ slot, sets, min: min ?? SLOTS[slot].min, max: max ?? SLOTS[slot].max });
@@ -161,7 +169,7 @@ export const SPLITS = [
 ];
 
 // ---- Questionnaire : programme conseillé ----
-// a = { days: 2-6, lvl: 'b' | 'i' | 'a', dur: 45 | 60 | 90, goal: 'm' | 'f' | 't', equip: 'gym' | 'home' | 'body',
+// a = { days: 2-6, lvl: 'b' | 'i' | 'a', dur: 45 | 60 | 90, goal: 'm' | 'f' | 'e' (endurance, v1.18 ; ancien 't'),
 //       prio: [muscles à faire progresser, 3 au plus] }
 // Pour chaque priorité : muscles qui font « travailler ce jour-là » (m) et créneau ajouté (add)
 export const PRIO = {
@@ -191,8 +199,11 @@ export function quizPlan(a) {
     const suf = k => n => Object.fromEntries(Object.entries(n).map(([l, v]) => [l, v + ' ' + k]));
     days = [...days.map(x => ({ name: suf('A')(x.name), items: x.items })), ...days.map(x => ({ name: suf('B')(x.name), items: x.items.map(y => ({ ...y })) }))];
   }
-  // Objectif (v1.16) : force = charges lourdes sur les gros mouvements ; tonus = séries plus longues
-  const GOAL = { f: [[4, 6], [8, 12], [10, 15]], t: [[10, 15], [12, 20], [15, 20]] }[a.goal];
+  // Objectif : force = charges lourdes sur les gros mouvements (v1.16) ; endurance musculaire = séries longues
+  // et repos courts (v1.18, repère ACSM : plus de 15 reps, moins de 90 s de repos)
+  const goal = a.goal === 't' ? 'e' : a.goal;
+  const GOAL = { f: [[4, 6], [8, 12], [10, 15]], e: [[12, 15], [15, 20], [15, 25]] }[goal];
+  const END_REST = [75, 60, 45];
   for (const day of days) {
     if (+a.dur <= 45) { day.items = day.items.slice(0, 5); day.items.forEach(x => { x.sets = Math.min(x.sets, 3); }); }
     else if (+a.dur >= 90) day.items.slice(0, 2).forEach(x => { x.sets = Math.min(5, x.sets + 1); });
@@ -206,6 +217,7 @@ export function quizPlan(a) {
     if (GOAL) day.items.forEach(x => {
       const s = SLOTS[x.slot], k = s.max >= 20 || SMALL.includes(s.m) ? 2 : s.c === 'compound' || (!s.c && BIG.includes(s.m)) ? 0 : 1;
       [x.min, x.max] = GOAL[k];
+      if (goal === 'e') x.rest = END_REST[k];
     });
     if (a.lvl === 'b') day.items.forEach(x => { if (x.min < 6) { x.min = 6; x.max = Math.max(x.max, 10); } });
   }
