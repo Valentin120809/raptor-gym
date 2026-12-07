@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../css/style.css">
+<style>body{background:#fff;margin:0;--card:#fff;--label:#000;--accent:#0a84ff;--sep:#ccc;font:11px Arial}
+.c{display:inline-block;width:var(--cw,300px);border:1px solid #ddd;margin:2px;vertical-align:top}.c svg{width:96px;height:auto;display:inline-block}.n{height:26px;overflow:hidden}</style>
+<div id="o"></div>
+<script type="module">
+import { EXERCISES } from '../js/data.js'; import * as MV from '../js/move.js';
+const q = new URLSearchParams(location.search), f = q.get('f') || '', from = +(q.get('from')||0), to = +(q.get('to')||999);
+let h = ''; if (q.get('mid')) { document.body.style.setProperty('--cw','405px'); document.body.style.setProperty('--sw','130px'); } if (q.get('big')) { document.body.style.setProperty('--cw','610px'); document.body.style.setProperty('--sw','200px'); }
+EXERCISES.filter(e => !f || new RegExp(f).test(e.id)).slice(from, to).forEach(e => {
+  const mv = MV.moveOf(e), M = MV.MOVES[mv.k], vb = `0 0 220 ${M.hang ? 166 : 146}`;
+  h += `<div class="c"><div class="n">${e.id} · <b>${mv.k}</b> · ${mv.eq}</div>` + [0, 0.5, 1].map(s => `<svg class="mv-fig" viewBox="${vb}" style="width:var(--sw,96px)">${MV.frame(mv, s)}</svg>`).join('') + '</div>';
+});
+document.getElementById('o').innerHTML = h; document.title = 'done';
+</script>
