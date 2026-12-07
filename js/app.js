@@ -2,6 +2,7 @@ import { EXERCISES, MUSCLES, EQUIPMENT, FOODS, MUSCLE_INFO, FOOD_CATS, FOCUS } f
 import { SLOTS, SPLITS, slotLists, defRange, slotRest, autoRest, quizPlan, weeklySlotSets, rirTarget } from './splits.js';
 import { GEAR, GEAR_KEYS, gearOk, gearLimited, LEGACY_EQ } from './gear.js';
 import { SUPPS, SUPP, suppAdvice, monthCost } from './supps.js';
+import * as AV from './avatar.js';
 import { T } from './i18n.js';
 import * as E from './engine.js';
 import { BODY } from './anatomy.js';
@@ -137,6 +138,10 @@ const ic = {
   moon: sv('<path d="M19.8 14.6A8 8 0 0 1 9.4 4.2a8 8 0 1 0 10.4 10.4z"/>'),
   sun: sv('<circle cx="12" cy="12" r="4"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/>'),
   drop: sv('<path d="M12 3.5s-6 6.6-6 11a6 6 0 0 0 12 0c0-4.4-6-11-6-11z"/>'),
+  avatar: sv('<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.8-6.5 7.5-6.5s6.7 2.5 7.5 6.5"/>'),
+  claw: sv('<path d="M6.5 4c-1.2 5.2-.2 11 3 16M12 3.5c-1.2 5.6-.2 11.6 3 16.5M17.5 4c-1.2 5.2-.2 11 3 15.5"/>'),
+  chest: sv('<rect x="3.5" y="9.5" width="17" height="10.5" rx="2"/><path d="M3.5 13.5h17M5.2 9.5a6.8 5 0 0 1 13.6 0M10.8 12.5h2.4v3h-2.4z"/>'),
+  shirt: sv('<path d="M8 3.5L3.5 7l2.5 3.5L8 9v11.5h8V9l2 1.5L20.5 7 16 3.5c-.6 1.8-2.2 3-4 3s-3.4-1.2-4-3z"/>'),
   joint: sv('<path d="M8.6 8.6l6.8 6.8"/><circle cx="7.4" cy="5.4" r="2.1"/><circle cx="5.4" cy="7.4" r="2.1"/><circle cx="18.6" cy="16.6" r="2.1"/><circle cx="16.6" cy="18.6" r="2.1"/>'),
 };
 
@@ -498,7 +503,7 @@ function barChart(vals, labels) {
 
 // ================= Navigation =================
 let tab = 'workout';
-const TABS = [['workout', 'tabWorkout'], ['progress', 'tabProgress'], ['nutrition', 'tabNutrition']]; // v1.18 : Exercices rangé dans Séance
+const TABS = [['workout', 'tabWorkout'], ['progress', 'tabProgress'], ['nutrition', 'tabNutrition'], ['avatar', 'tabAvatar']]; // v1.18 : Exercices rangé dans Séance ; v1.20 : Avatar
 let tabLang = '';
 function renderTabbar() {
   const bar = $('tabbar');
@@ -507,6 +512,7 @@ function renderTabbar() {
     bar.innerHTML = `<span class="tab-lens" aria-hidden="true"></span>` + TABS.map(([k, l]) => `<button data-a="goTab" data-tab="${k}">${ic[k]}<span>${t(l)}</span></button>`).join('');
     bar.querySelector('.tab-lens').style.transition = 'none';
   }
+  const avb = bar.querySelector('button[data-tab="avatar"]'); if (avb) avb.classList.toggle('dot', !gameReady() || claimable() > 0);
   bar.querySelectorAll('button').forEach(b => { const on = b.dataset.tab === tab; if (on && !b.classList.contains('on')) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); } b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   placeLens();
 }
@@ -548,7 +554,7 @@ addEventListener('resize', () => placeLens());
   bar.addEventListener('pointercancel', () => end(null));
   bar.addEventListener('pointerleave', e => { if (drag && !drag.moved) { drag = null; bar.classList.remove('press'); } });
 })();
-const VIEWS = { workout: vWorkout, progress: vProgress, nutrition: vNutrition };
+const VIEWS = { workout: vWorkout, progress: vProgress, nutrition: vNutrition, avatar: vAvatar };
 function render(anim) {
   const m = $('main');
   m.innerHTML = VIEWS[tab]();
@@ -558,6 +564,7 @@ function render(anim) {
   $('timer').innerHTML = '';
   renderTimer();
   if (tab === 'progress' && progSel) requestAnimationFrame(zoomProg);
+  if (tab === 'avatar' && gameReady() && !sheets.length) setTimeout(checkLevel, 300);
 }
 function renderAll() { applyTheme(); render(); sheets.forEach((_, i) => refreshSheet(i)); }
 
@@ -896,10 +903,10 @@ A.finishWorkout = async () => {
   };
   S.workouts.push(rec); S.active = null; S.timer = null; liveStop(); save(); render(); haptic();
   const nSets = rec.exercises.reduce((a, e) => a + e.sets.length, 0);
-  openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="done-hero"><div class="done-ic">${ic.check}</div><h2>${t('wellDone')}</h2><p>${esc(rec.name)}</p></div>
+  openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="done-hero">${doneHeroHtml(rec)}<h2>${t('wellDone')}</h2><p>${esc(rec.name)}</p></div>
     <div class="stats">${stat(dur(rec.end - rec.start), t('duration'))}${stat(nf(E.volume(rec), 0) + ' kg', t('volume'))}${stat(nSets, t('sets'))}</div>
     ${goals.length ? sec(t('goalReached')) + `<div class="group">${goals.map(x => row({ title: `<span class="pr">${ic.target}</span>${esc(exName(x.exId))}`, right: nf(x.g) + ' kg' })).join('')}</div>` : ''}
-    ${prs.length ? sec(t('newRecords')) + `<div class="group">${prs.map(p => row({ title: `<span class="pr">${ic.trophy}</span>${esc(exName(p.exId))}`, right: nf(p.e1rm) + ' kg' })).join('')}</div><p class="foot">${t('e1rmNote')}</p>` : ''}</div>`);
+    ${prs.length ? sec(t('newRecords')) + `<div class="group">${prs.map(p => row({ title: `<span class="pr">${ic.trophy}</span>${esc(exName(p.exId))}`, right: nf(p.e1rm) + ' kg' })).join('')}</div><p class="foot">${t('e1rmNote')}</p>` : ''}${doneFeatsHtml(rec)}</div>`);
 };
 const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${esc(l)}</span></div>`;
 
@@ -2477,6 +2484,248 @@ A.sqToggleNo = () => { sqShowNo = !sqShowNo; refreshSheet(); };
 A.suppResult = () => { if (!S.suppA) return A.suppQuiz(); sq = { step: 99, anim: true, askAge: false, a: { ...S.suppA, goals: [...(S.suppA.goals || [])], health: [...(S.suppA.health || [])] } }; openSheet(sqView, { sq: true, onClose: render }); };
 function suppMineSub() { const r = suppAdvice(S.suppA); return r.yes.length ? esc(r.yes.map(x => L(SUPP[x.id].name)).join(' · ')) : t('suppResNone'); }
 
+// ================= Perso, dinos, exploits et quêtes (v1.20) =================
+// S.game = { v: 2, name, eq: {slot: id}, owned, coins, xp, chests, claimed, wk: { ws, ids }, lvlSeen, dinos, pet, feats: {exId: {w, r, t}}, featN, pullN }
+// XP = 25 par séance terminée + XP des quêtes ; forme du perso = nombre de séances (avatar.js, STAGES)
+const gameReady = () => S.game?.v === 2;
+function gameInit() {
+  const o = S.game || {};
+  S.game = { v: 2, name: '', eq: { bg: 'bg_gym' }, owned: [...AV.STARTER], coins: 100, xp: 0, chests: 0, claimed: {}, wk: { ws: 0, ids: [] }, lvlSeen: 1, dinos: [], pet: '', feats: {}, featN: 0, pullN: 0, ...(o.v === 2 ? o : {}) };
+}
+function prCount() {
+  const best = {}; let n = 0;
+  [...S.workouts].sort((a, b) => a.start - b.start).forEach(w => w.exercises.forEach(e => {
+    if (noRecords(e.exId)) return;
+    const v = E.bestE1rm(E.workSets(e)); if (!(v > 0)) return;
+    if (best[e.exId] > 0 && v > best[e.exId] + 0.01) n++;
+    best[e.exId] = Math.max(best[e.exId] || 0, v);
+  }));
+  return n;
+}
+function gameStats() {
+  const ws = S.workouts, wk = E.weekStart(Date.now()), cs = w => w.exercises.reduce((a, e) => a + E.countSets(e), 0);
+  const days = Object.entries(S.nutri.log || {}).filter(([, l]) => l && l.length);
+  const tw = ws.filter(w => E.weekStart(w.start) === wk), g = S.game || {};
+  return {
+    workouts: ws.length, sets: ws.reduce((a, w) => a + cs(w), 0), kg: ws.reduce((a, w) => a + E.volume(w), 0), prs: prCount(), weeks: E.weekStreak(ws), nutriDays: days.length,
+    feats: g.featN || 0, pullFeats: g.pullN || 0, dinos: (g.dinos || []).filter(id => id !== 'gold').length,
+    has: { program: S.programs.length > 0, gear: gearSet(), macros: !!S.nutri.targets, supps: !!S.suppA, body: S.body.length > 0, photo: PHOTOS.length > 0, food: days.length > 0 },
+    wk: { sessions: tw.length, sets: tw.reduce((a, w) => a + cs(w), 0), ring: weekData().pct, nutri: days.filter(([k]) => E.weekStart(keyToTs(k)) === wk).length },
+  };
+}
+const curWeek = () => E.weekStart(Date.now());
+const qClaimed = q => q.grp === 'week' ? S.game.wk.ws === curWeek() && S.game.wk.ids.includes(q.id) : !!S.game.claimed[q.id];
+const qVal = (q, st) => Math.min(q.goal, Math.floor(q.get(st) || 0));
+const hatchable = (st = gameStats()) => AV.DINOS.filter(d => !S.game.dinos.includes(d.id) && d.get(st) >= d.goal);
+function claimable(st = gameStats()) { syncFeats(); return AV.QUESTS.filter(q => !qClaimed(q) && q.get(st) >= q.goal).length + featList().filter(f => f.done).length + hatchable(st).length; }
+const totalXp = () => (S.game?.xp || 0) + 25 * S.workouts.length;
+const avLvl = () => AV.levelOf(totalXp()).lvl;
+const avOpen = id => AV.unlocked(avLvl(), id);
+
+// ---- Exploits : un cran au-dessus de son propre record, figé à la création ----
+const PULLS = ['pull_up', 'chin_up', 'pull_up_neutral', 'pull_up_wide', 'pull_up_weighted', 'chin_up_weighted'];
+const BW_FIRST = { pull_up: 1, chin_up: 1, push_up: 10, dips: 5 };
+const isRepsOnly = id => !needW(id) && !exById(id)?.timed;
+function featBest(exId) { // poids du corps : max de reps en une série ; sinon meilleure série en 1RM estimé
+  let b = null; const reps = isRepsOnly(exId);
+  for (const w of S.workouts) for (const e of w.exercises) if (e.exId === exId) for (const s of E.workSets(e)) {
+    const v = reps ? +s.r : (+s.w > 0 ? E.epley(s.w, s.r) || 0 : 0);
+    if (v > 0 && (!b || v > b.v)) b = { w: +s.w || 0, r: +s.r, v };
+  }
+  return b;
+}
+function featTarget(exId) {
+  const b = featBest(exId);
+  if (isRepsOnly(exId)) return { w: 0, r: b ? b.r + (b.r < 5 ? 1 : b.r < 15 ? 2 : 3) : (BW_FIRST[exId] || 5) };
+  if (!b) return null;
+  if (b.r < 10) return { w: b.w, r: b.r + 1 };
+  const step = exById(exId).equipment === 'barbell' ? 2.5 : 2;
+  return { w: E.roundTo(b.w + step, step === 2.5 ? 2.5 : 1), r: Math.max(5, b.r - 3) };
+}
+function featPicks() { // 3 exercices avec charge les plus faits ces 2 derniers mois + 1 au poids du corps (tractions si possible)
+  const cnt = {}, since = Date.now() - 60 * 864e5;
+  S.workouts.filter(w => w.start >= since).forEach(w => w.exercises.forEach(e => { if (exById(e.exId) && !noRecords(e.exId)) cnt[e.exId] = (cnt[e.exId] || 0) + 1; }));
+  const ids = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
+  const out = ids.filter(id => !isRepsOnly(id) && featBest(id)).slice(0, 3);
+  const bw = ids.find(id => isRepsOnly(id) && exById(id).category === 'compound') || ids.find(id => PULLS.includes(id));
+  if (bw) out.push(bw); else if (S.workouts.length && canDo(exById('pull_up'))) out.push('pull_up');
+  return out;
+}
+function syncFeats() {
+  const g = S.game; if (!g) return;
+  for (const id of featPicks()) if (!g.feats[id]) { const tg = featTarget(id); if (tg) g.feats[id] = { ...tg, t: Date.now() }; }
+}
+function featHit(id, f) {
+  const reps = isRepsOnly(id);
+  return S.workouts.some(w => (w.end || w.start) >= f.t && w.exercises.some(e => e.exId === id && E.workSets(e).some(s => +s.r >= f.r && (reps || +s.w >= f.w))));
+}
+const featList = () => featPicks().filter(id => S.game.feats[id]).map(id => ({ id, ...S.game.feats[id], done: featHit(id, S.game.feats[id]) }));
+const featLabel = f => f.w ? t('featW', f.r, nf(f.w)) : f.r === 1 ? t('featBw1') : t('featBw', f.r);
+function featRow(f) {
+  const b = featBest(f.id), best = b ? (b.w && !isRepsOnly(f.id) ? `${b.r} × ${nf(b.w)} kg` : tn('nReps', b.r)) : '';
+  return `<div class="row quest feat${f.done ? ' ready' : ''}"><div class="row-main"><div class="row-title">${esc(exName(f.id))}</div><div class="feat-goal">${featLabel(f)}</div><div class="row-sub">${b ? t('featBest', best) : t('featNever')}</div><div class="q-rw"><span class="rw">${ic.claw}60</span><span class="rw">50 XP</span></div></div>${f.done ? `<button class="q-claim" data-a="avFeat" data-id="${f.id}">${t('avClaim')}</button>` : ''}</div>`;
+}
+
+// Passage de niveau : 50 griffes par niveau, un coffre tous les 5 niveaux, et parfois un débloquage
+function checkLevel() {
+  const { lvl } = AV.levelOf(totalXp()), g = S.game;
+  if (lvl <= g.lvlSeen) return;
+  const from = g.lvlSeen; let ch = 0;
+  for (let l = from + 1; l <= lvl; l++) if (l % 5 === 0) ch++;
+  const un = AV.UNLOCKS.filter(u => u.lvl > from && u.lvl <= lvl);
+  g.coins += 50 * (lvl - from); g.chests += ch; g.lvlSeen = lvl; save();
+  openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="av-up"><div class="av-solo cheer">${AV.heroHtml(avStage(), g.eq, 1.6, { aura: avOpen('aura') })}</div><p class="qz-step">${t('avLevelUp')}</p><h2 class="qz-q big">${t('avLvl', lvl)}</h2><p class="qz-sub">${t('avLevelGift', 50 * (lvl - from))}${ch ? ' ' + tn('avLevelChest', ch) : ''}</p>${un.map(u => `<p class="av-unl">${ic.check}${t('avUnlocked', esc(L(u.name)))}</p>`).join('')}</div></div>`, { cls: 'av-sheet' });
+}
+const avStage = () => AV.stageOf(S.workouts.length);
+const avScene = (o = {}) => AV.sceneHtml(S.game, avStage(), { aura: avOpen('aura'), ...o });
+let avSeg = 'quests', avSlot = 'head';
+function vAvatar() {
+  let h = titleBar(t('tabAvatar'));
+  if (!gameReady()) {
+    h += `<div class="av-intro"><div class="av-egg">${AV.itemHtml('egg', 'wob')}</div><h2 class="qz-q">${t('avIntroQ')}</h2><p class="qz-sub">${t('avIntroSub')}</p><div class="av-intro-row">${[0, 2, 4].map(i => AV.heroHtml(i, {}, 0.9)).join('')}${AV.dinoHtml('raptor', 0.9)}</div><div class="pad top"><button class="btn-primary" data-a="avStart">${t('avStart')}</button></div><p class="foot center">${t('avIntroFoot')}</p></div>`;
+    return h;
+  }
+  syncFeats();
+  const g = S.game, st = gameStats(), stage = avStage(), lv = AV.levelOf(totalXp()), next = AV.STAGES[stage + 1];
+  h += `<section class="av-top"><div class="av-pills"><span class="gpill acc">${ic.claw}<b>${nf(g.coins, 0)}</b></span><button class="gpill" data-a="avSeg" data-k="chests">${ic.chest}<b>${g.chests}</b></button></div>`;
+  h += `<button class="av-stage" data-a="avCheer" aria-label="${t('avCheerLbl')}">${avScene()}</button><div class="av-bubble" id="avBubble" hidden></div>`;
+  h += `<div class="av-id"><button class="av-name" data-a="avRename">${esc(g.name || t('avHeroName'))}${ic.edit}</button><span>${esc(L(AV.STAGES[stage].name))} · ${t('avLvl', lv.lvl)}</span></div>`;
+  h += `<div class="av-xp"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * lv.rest / lv.need)}%"></div></div><span class="mono">${lv.rest} / ${lv.need} XP</span></div></section>`;
+  // Parcours : les 5 formes
+  h += `<div class="av-path">${AV.STAGES.map((x, i) => `<div class="av-step${i === stage ? ' on' : i < stage ? ' done' : ''}"><span class="av-step-fig">${AV.heroHtml(i, {}, 0.62)}</span><b>${esc(L(x.name))}</b><span>${x.n ? tn('avNSess', x.n) : t('avFromStart')}</span></div>`).join('')}</div>`;
+  h += `<p class="foot center">${next ? tn('avNext', next.n - st.workouts, esc(L(next.name))) : t('avMax')}</p>`;
+  const nq = AV.QUESTS.filter(q => !qClaimed(q) && q.get(st) >= q.goal).length + featList().filter(f => f.done).length, nh = hatchable(st).length;
+  h += `<div class="pad"><div class="seg">${[['quests', t('avQuests') + (nq ? ` (${nq})` : '')], ['dinos', t('avDinos') + (nh ? ` (${nh})` : '')], ['wardrobe', t('avWardrobe')], ['chests', t('avChests') + (g.chests ? ` (${g.chests})` : '')]].map(([k, l]) => `<button class="${avSeg === k ? 'on' : ''}" data-a="avSeg" data-k="${k}">${l}</button>`).join('')}</div></div>`;
+  if (avSeg === 'quests') h += avQuests(st);
+  else if (avSeg === 'dinos') h += avDinos(st);
+  else if (avSeg === 'wardrobe') h += avWardrobe();
+  else h += avChests();
+  return h;
+}
+function questRow(q, st) {
+  const v = qVal(q, st), done = v >= q.goal, cl = qClaimed(q);
+  const rw = `<span class="rw">${ic.claw}${q.c}</span><span class="rw">${q.x} XP</span>${q.ch ? `<span class="rw ch">${ic.chest}</span>` : ''}`;
+  return `<div class="row quest${done && !cl ? ' ready' : ''}${cl ? ' claimed' : ''}"><div class="row-main"><div class="row-title">${esc(L(q.name))}</div><div class="q-bar"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * v / q.goal)}%"></div></div><span class="mono">${nf(v, 0)}/${nf(q.goal, 0)}</span></div><div class="q-rw">${rw}</div></div>${cl ? `<span class="q-ok">${ic.check}</span>` : done ? `<button class="q-claim" data-a="avClaim" data-id="${q.id}">${t('avClaim')}</button>` : ''}</div>`;
+}
+function avQuests(st) {
+  const Qs = AV.QUESTS, week = Qs.filter(q => q.grp === 'week'), start = Qs.filter(q => q.grp === 'start' && !qClaimed(q));
+  const series = {}; Qs.filter(q => q.grp === 'long').forEach(q => { const k = q.id.replace(/_\d+$/, ''); (series[k] ||= []).push(q); });
+  const long = Object.values(series).map(l => l.find(q => !qClaimed(q))).filter(Boolean).sort((a, b) => (qVal(b, st) >= b.goal) - (qVal(a, st) >= a.goal) || qVal(b, st) / b.goal - qVal(a, st) / a.goal);
+  const fl = featList().sort((a, b) => b.done - a.done);
+  let h = '';
+  if (hatchable(st).length) h += `<button class="av-ready" data-a="avSeg" data-k="dinos">${AV.itemHtml('egg', 'wob')}<b>${t('avHatchReady')}</b>${ic.chev}</button>`;
+  h += sec(t('avFeats')) + (fl.length ? `<div class="group">${fl.map(featRow).join('')}</div><p class="foot">${t('avFeatsFoot')}</p>` : `<p class="foot top0">${t('avFeatsNone')}</p>`);
+  h += sec(t('avWeekQ')) + `<p class="foot top0">${t('avWeekFoot')}</p><div class="group top">${week.map(q => questRow(q, st)).join('')}</div>`;
+  if (start.length) h += sec(t('avStartQ')) + `<div class="group">${start.map(q => questRow(q, st)).join('')}</div>`;
+  h += sec(t('avLongQ')) + `<div class="group">${long.map(q => questRow(q, st)).join('')}</div>`;
+  const done = Object.keys(S.game.claimed).length;
+  return h + `<p class="foot">${tn('avDoneN', done)} ${t('avQuestFoot')}</p>`;
+}
+function avDinos(st) {
+  const g = S.game;
+  let h = sec(t('avDinoN', g.dinos.length, AV.DINOS.length)) + `<div class="dino-grid">`;
+  h += AV.DINOS.map(d => {
+    const own = g.dinos.includes(d.id), ready = !own && d.get(st) >= d.goal, v = Math.min(d.goal, Math.floor(d.get(st) || 0));
+    const pic = own ? AV.dinoHtml(d.id, 1) : ready ? AV.itemHtml('egg', 'wob') : AV.dinoHtml(d.id, 1, 'shadow');
+    const foot = own ? (g.pet === d.id ? `<span class="it-tag on">${t('avPet')}</span>` : '') : ready ? `<span class="btn-mini">${t('avHatch')}</span>` : `<div class="q-bar"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * v / d.goal)}%"></div></div></div>`;
+    return `<button class="dino-card${own ? ' own' : ''}${ready ? ' ready' : ''}${g.pet === d.id ? ' on' : ''}" style="--rar:${AV.RAR_COL[d.rar]}" data-a="avDino" data-id="${d.id}"><span class="dino-pic">${pic}</span><b>${own || ready ? esc(L(d.name)) : '???'}</b><span class="it-rar">${t('rar_' + d.rar)}</span>${own ? '' : `<span class="dino-how">${esc(L(d.how))}</span>`}${foot}</button>`;
+  }).join('');
+  return h + `</div><p class="foot">${t('avDinoFoot')}</p>` + avUnlocks();
+}
+function avUnlocks() {
+  const lv = avLvl();
+  return sec(t('avUnlocks')) + `<div class="group">${AV.UNLOCKS.map(u => `<div class="row${lv >= u.lvl ? ' claimed' : ''}"><div class="row-main"><div class="row-title">${esc(L(u.name))}</div></div><span class="${lv >= u.lvl ? 'q-ok' : 'lvl-tag'}">${lv >= u.lvl ? ic.check : t('avLvlLock', u.lvl)}</span></div>`).join('')}</div>`;
+}
+const SLOT_L = { head: 'slHead', eyes: 'slEyes', neck: 'slNeck', waist: 'slWaist', back: 'slBack', floor: 'slFloor', bg: 'slBg' };
+// Verrou d'un objet pas encore à soi : boutique au niveau 2, décors au niveau 3
+const itemLock = x => x.chest ? 0 : x.slot === 'bg' && !avOpen('bg') ? 3 : !avOpen('shop') ? 2 : 0;
+function avWardrobe() {
+  const g = S.game;
+  let h = `<div class="chips">${AV.SLOTS_AV.map(k => `<button class="chip${avSlot === k ? ' on' : ''}" data-a="avSlot" data-k="${k}">${t(SLOT_L[k])}</button>`).join('')}</div>`;
+  const items = AV.ITEMS.filter(x => x.slot === avSlot);
+  const card = x => {
+    const own = g.owned.includes(x.id), on = g.eq[avSlot] === x.id, lk = !own && itemLock(x), lock = !own && x.chest;
+    const tag = on ? `<span class="it-tag on">${t('avWorn')}</span>` : own ? `<span class="it-tag">${t('avOwned')}</span>` : lock ? `<span class="it-tag lock">${ic.chest}${t('avInChest')}</span>` : lk ? `<span class="it-tag lock">${t('avLvlLock', lk)}</span>` : `<span class="it-tag buy">${ic.claw}${x.price}</span>`;
+    return `<button class="it-card${on ? ' on' : ''}${lock || lk ? ' locked' : ''}${x.slot === 'bg' ? ' bg' : ''}" style="--rar:${AV.RAR_COL[x.rar]}" data-a="avItem" data-id="${x.id}"><span class="it-prev">${AV.itemHtml(x.id)}</span><b>${esc(L(x.name))}</b><span class="it-rar">${t('rar_' + x.rar)}</span>${tag}</button>`;
+  };
+  h += `<div class="it-grid">${avSlot !== 'bg' ? `<button class="it-card none${g.eq[avSlot] ? '' : ' on'}" data-a="avItem" data-id=""><span class="it-prev"><span class="qmark">–</span></span><b>${t('avNone')}</b></button>` : ''}${items.map(card).join('')}</div>`;
+  return h + `<p class="foot">${t('avShopFoot')}</p>`;
+}
+function avChests() {
+  const g = S.game, pool = AV.ITEMS.filter(x => x.chest), got = pool.filter(x => g.owned.includes(x.id)).length;
+  let h = `<div class="chest-box"><div class="chest-ic${g.chests ? ' has' : ''}" id="chestIc">${AV.itemHtml('it_chest')}</div><b>${tn('avChestN', g.chests)}</b><span>${t('avChestHow')}</span>${g.chests ? `<button class="btn-primary" data-a="avOpenChest">${t('avOpen')}</button>` : ''}</div>`;
+  h += sec(t('avCollection', got, pool.length)) + `<div class="it-grid">${pool.map(x => { const own = g.owned.includes(x.id); return `<div class="it-card${own ? '' : ' locked'}${x.slot === 'bg' ? ' bg' : ''}" style="--rar:${AV.RAR_COL[x.rar]}"><span class="it-prev">${own ? AV.itemHtml(x.id) : AV.itemHtml(x.id, 'shadow')}</span><b>${own ? esc(L(x.name)) : '???'}</b><span class="it-rar">${t('rar_' + x.rar)}</span></div>`; }).join('')}</div>`;
+  return h;
+}
+A.avStart = () => { gameInit(); save(); haptic(); render(); setTimeout(checkLevel, 400); };
+A.avSeg = d => { avSeg = d.k; haptic(); render(); };
+A.avSlot = d => { avSlot = d.k; haptic(); render(); chipIntoView('avSlot'); };
+A.avRename = async () => { const v = await askText(t('avNameQ'), { value: S.game.name, placeholder: t('avHeroName') }); if (v == null) return; S.game.name = v.slice(0, 20); save(); render(); };
+let cheerT = 0;
+A.avCheer = () => {
+  const b = $('avBubble'), sc = document.querySelector('.av-stage'); if (!b || !sc) return;
+  b.textContent = L(AV.CHEERS[Math.floor(Math.random() * AV.CHEERS.length)]); b.hidden = false;
+  sc.classList.remove('cheer'); void sc.offsetWidth; sc.classList.add('cheer'); haptic();
+  clearTimeout(cheerT); cheerT = setTimeout(() => { b.hidden = true; }, 2800);
+};
+A.avClaim = d => {
+  const q = AV.QUEST[d.id], st = gameStats(); if (!q || qClaimed(q) || q.get(st) < q.goal) return;
+  const g = S.game;
+  if (q.grp === 'week') { if (g.wk.ws !== curWeek()) g.wk = { ws: curWeek(), ids: [] }; g.wk.ids.push(q.id); } else g.claimed[q.id] = Date.now();
+  g.coins += q.c; g.xp += q.x; g.chests += q.ch; save(); haptic();
+  toast(t('avGot', q.c, q.x) + (q.ch ? ' · ' + t('avGotChest') : ''));
+  render(); checkLevel();
+};
+A.avFeat = d => {
+  const g = S.game, f = g.feats[d.id]; if (!f || !featHit(d.id, f)) return;
+  delete g.feats[d.id]; g.featN++; if (PULLS.includes(d.id)) g.pullN++;
+  g.coins += 60; g.xp += 50; syncFeats(); save(); haptic();
+  toast(t('avGot', 60, 50)); render(); checkLevel();
+};
+A.avDino = d => {
+  const g = S.game, x = AV.DINO[d.id], st = gameStats();
+  if (g.dinos.includes(x.id)) { g.pet = g.pet === x.id ? '' : x.id; save(); haptic(); render(); return; }
+  if (x.get(st) < x.goal) { toast(L(x.how)); return; }
+  g.dinos.push(x.id); if (!g.pet || g.dinos.length === 1) g.pet = x.id; save(); haptic(); render();
+  openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="av-up"><div class="hatch" id="hatchBox" style="--rar:${AV.RAR_COL[x.rar]}">${AV.itemHtml('egg_hatch', 'shake')}</div><p class="qz-step" style="color:${AV.RAR_COL[x.rar]}">${t('rar_' + x.rar)}</p><h2 class="qz-q">${t('avHatched', esc(L(x.name)))}</h2><p class="qz-sub">${t('avHatchedSub')}</p></div></div>`, { cls: 'av-sheet' });
+  setTimeout(() => { const b = $('hatchBox'); if (b) { b.innerHTML = AV.dinoHtml(x.id, 2.2, 'reveal'); haptic(); } }, 1100);
+};
+A.avItem = async d => {
+  const g = S.game, x = AV.ITEM[d.id];
+  if (!d.id) { delete g.eq[avSlot]; save(); render(); return; }
+  if (g.owned.includes(x.id)) { if (g.eq[x.slot] === x.id && x.slot !== 'bg') delete g.eq[x.slot]; else g.eq[x.slot] = x.id; save(); haptic(); render(); return; }
+  if (x.chest) { toast(t('avOnlyChest')); return; }
+  const lk = itemLock(x); if (lk) { toast(t('avLockedLvl', lk)); return; }
+  if (g.coins < x.price) { toast(t('avNotEnough', x.price - g.coins)); return; }
+  const v = await ask(t('avBuyQ', L(x.name)), t('avBuyMsg', x.price, nf(g.coins, 0)), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('avBuy'), value: 1 }]);
+  if (!v) return;
+  g.coins -= x.price; g.owned.push(x.id); g.eq[x.slot] = x.id; save(); haptic(); toast(t('avBought')); render();
+};
+A.avOpenChest = () => {
+  const g = S.game; if (!g.chests) return;
+  const ic0 = $('chestIc'); if (ic0) { ic0.classList.remove('shake'); void ic0.offsetWidth; ic0.classList.add('shake'); }
+  haptic();
+  setTimeout(() => {
+    const r = AV.openChest(g.owned); g.chests--;
+    if (r.item) g.owned.push(r.item); else g.coins += r.coins;
+    save(); render();
+    const x = r.item && AV.ITEM[r.item];
+    openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="av-up">${x ? `<div class="av-loot reveal${x.slot === 'bg' ? ' bg' : ''}" style="--rar:${AV.RAR_COL[x.rar]}">${AV.itemHtml(x.id)}</div><p class="qz-step" style="color:${AV.RAR_COL[x.rar]}">${t('rar_' + x.rar)}</p><h2 class="qz-q">${esc(L(x.name))}</h2><div class="pad top"><button class="btn-primary" data-a="avWear" data-id="${x.id}">${t('avWearIt')}</button></div>` : `<div class="chest-ic has">${ic.claw}</div><h2 class="qz-q">${t('avGotCoins', r.coins)}</h2><p class="qz-sub">${t('avAllOwned')}</p>`}</div></div>`, { cls: 'av-sheet' });
+  }, 650);
+};
+A.avWear = d => { const x = AV.ITEM[d.id]; S.game.eq[x.slot] = x.id; save(); closeSheet(); render(); haptic(); };
+// Fin de séance : le perso (et le dino au niveau 7) + les exploits réussis
+function doneHeroHtml(rec) {
+  if (!gameReady()) return `<div class="done-ic">${ic.check}</div>`;
+  const g = S.game, party = avOpen('victory');
+  return `<div class="done-av${party ? ' party' : ''}">${AV.heroHtml(avStage(), g.eq, 1.3, { aura: avOpen('aura') })}${party && g.pet ? AV.dinoHtml(g.pet, 1.05, 'pet') : ''}</div><span class="done-xp">${t('avXpGain')}</span>`;
+}
+function doneFeatsHtml(rec) {
+  if (!gameReady()) return '';
+  const hit = Object.entries(S.game.feats).filter(([id, f]) => rec.exercises.some(e => e.exId === id) && featHit(id, f));
+  return hit.length ? sec(t('featDone')) + `<div class="group">${hit.map(([id, f]) => row({ title: `<span class="pr">${ic.trophy}</span>${esc(exName(id))}`, right: featLabel(f) })).join('')}</div><p class="foot">${t('featDoneSub')}</p>` : '';
+}
+
 // ================= Comparer deux séances (depuis l'historique) =================
 let cmp = { a: null, b: null };
 const sameType = (w, x) => x.id !== w.id && (w.dayId ? x.dayId === w.dayId : norm(x.name) === norm(w.name));
@@ -2694,7 +2943,7 @@ A.settings = () => openSheet(() => {
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('effortFoot')}</p><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.19' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.20' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 A.setEffort = d => { S.settings.effort = d.k; save(); refreshSheet(); render(); haptic(); };
