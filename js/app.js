@@ -73,7 +73,7 @@ const ic = {
   workout: sv('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'),
   programs: sv('<rect x="4" y="3.5" width="16" height="17" rx="3.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/>'),
   exercises: sv('<path d="M5 6.5a3 3 0 0 1 3-3h10v13H8a3 3 0 0 0-3 3z"/><path d="M5 19.5a3 3 0 0 0 3 1h10v-4"/>'),
-  progress: sv('<path d="M4 20h16M7 16v-3M12 16V8M17 16v-6"/>'),
+  progress: sv('<circle cx="12" cy="4.8" r="2.3"/><path d="M12 8.6v6.4M6 11.4c3.8-1.6 8.2-1.6 12 0M12 15l-3.4 5.6M12 15l3.4 5.6"/>'),
   nutrition: sv('<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16.5 21V3c-2.2 1.2-3.5 4-3.5 7.5 0 1.7 1.3 3 3 3h.5"/>'),
   gear: sv('<circle cx="12" cy="12" r="7.6" stroke-width="3.2" stroke-dasharray="2.98 2.99"/><circle cx="12" cy="12" r="5.7"/><circle cx="12" cy="12" r="2.2"/>'),
   plus: sv('<path d="M12 5v14M5 12h14"/>'),
@@ -503,8 +503,8 @@ function barChart(vals, labels) {
   }).join('')}<text x="${W - 4}" y="10" text-anchor="end">${nf(max, 0)} kg</text></svg>`;
 }
 
-// v1.22 : onglet Avatar = mini raptor au trait (de profil, tourné vers la droite)
-ic.avatar = `<svg class="raptor-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.8 8.2C5.5 10.6 8.8 11 11.8 10.4C13.9 10 15 8.3 15.9 6.3L20.4 5.2L22 6.9L18.3 8.2L17.6 9.7C17.1 12.4 15.1 14.6 12.1 14.6C8.8 14.6 6 12.6 1.8 8.2Z"/><path d="M10.4 14.3L9.6 18.2L11.3 20.6H12.7M13.7 14.4L14.6 17.6L13.2 20.6H15.2M16.4 11.2L18.4 12.4L18 13.6"/><circle cx="18.1" cy="6.4" r=".45"/></svg>`;
+// v1.28 : onglet Avatar = buste simple (même style que les autres onglets)
+ic.avatar = sv('<circle cx="12" cy="8" r="3.6"/><path d="M5 20.5c0-4 3.1-6.6 7-6.6s7 2.6 7 6.6"/>');
 // ================= Navigation =================
 let tab = 'workout';
 const TABS = [['workout', 'tabWorkout'], ['progress', 'tabProgress'], ['nutrition', 'tabNutrition'], ['avatar', 'tabAvatar']]; // v1.18 : Exercices rangé dans Séance ; v1.20 : Avatar
@@ -3109,7 +3109,7 @@ A.settings = () => openSheet(() => {
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('effortFoot')}</p><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.27' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.28' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 A.setEffort = d => { S.settings.effort = d.k; save(); refreshSheet(); render(); haptic(); };
@@ -3343,3 +3343,22 @@ gameFix(); // v1.21 : coffres par type, sexe de l'avatar
 if ((S.welcome === 'todo' || S.welcome == null) && !S.active) setTimeout(A.welcomeOpen, 350);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+// v1.28 : sélecteurs segmentés (RIR / RPE, etc.) : la pastille glisse d'un choix à l'autre comme sur iPhone
+{
+  const prevSeg = {};
+  const fit = root => {
+    root.querySelectorAll?.('.seg:not(.cp-seg):not([data-sd])').forEach(sg => {
+      const bs = [...sg.querySelectorAll(':scope > button')]; if (bs.length < 2) return;
+      sg.dataset.sd = '1'; sg.classList.add('sd');
+      const i = Math.max(0, bs.findIndex(b => b.classList.contains('on'))), key = (bs[0].dataset.a || '') + ':' + bs.length;
+      const th = document.createElement('span'); th.className = 'seg-thumb'; th.setAttribute('aria-hidden', 'true');
+      th.style.setProperty('--n', bs.length); sg.prepend(th);
+      const from = prevSeg[key]; prevSeg[key] = i;
+      if (from != null && from !== i) { th.style.transition = 'none'; th.style.setProperty('--i', from); void th.offsetWidth; th.style.transition = ''; }
+      th.style.setProperty('--i', i);
+    });
+  };
+  new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches?.('.seg')) fit(n.parentNode); fit(n); } }); }).observe(document.body, { childList: true, subtree: true });
+  fit(document.body);
+}

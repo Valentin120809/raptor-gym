@@ -289,12 +289,12 @@ const RULES = [
   [/^(hip_thrust)/, 'hipthrust'], [/^glute_bridge/, 'bridge'], [/^cable_glute_kickback/, 'legcurlstand_kick'],
   [/^leg_extension/, 'legext'], [/^leg_curl_seated/, 'legcurlseat'], [/^leg_curl_uni/, 'legcurlstand'], [/^leg_curl/, 'legcurl'], [/^nordic/, 'nordic'],
   [/^seated_calf/, 'calfseat'], [/^standing_calf/, 'calf'], [/^tibialis/, 'tibialis'],
-  [/^side_lying_abduction|^clamshell/, 'abductlie'], [/^hip_abduction_cable/, 'abduct'], [/^hip_abduction/, 'abductseat'], [/^hip_adduction_cable/, 'adduct'], [/^hip_adduction/, 'adductseat'], [/^band_lateral_walk/, 'latwalk'],
+  [/^clamshell/, 'clamshell'], [/^side_lying_abduction/, 'abductlie'], [/^hip_abduction_cable/, 'abduct'], [/^hip_abduction/, 'abductseat'], [/^hip_adduction_cable/, 'adduct'], [/^hip_adduction/, 'adductseat'], [/^band_lateral_walk/, 'latwalk'],
   [/^copenhagen/, 'copenhagen'],
   [/^(machine_chest_press|chest_press_uni)$/, 'chestpress'],
   [/incline_bench|incline_db|chest_press_incline/, 'incline'], [/decline_bench|db_bench_decline|chest_press_decline/, 'decline'],
   [/^(bench_press|db_bench|close_grip)/, 'bench'],
-  [/^db_fly/, 'flybench'], [/^pec_deck/, 'flyseat'], [/^cable_fly/, 'fly'], [/^push_up_knees/, 'pushupknee'], [/^push_up_incline/, 'pushupinc'], [/^push_up_decline/, 'pushupdec'], [/^push_up/, 'pushup'],
+  [/^db_fly_incline/, 'flyinc'], [/^db_fly_decline/, 'flydec'], [/^db_fly/, 'flybench'], [/^pec_deck/, 'flyseat'], [/^cable_fly/, 'fly'], [/^push_up_knees/, 'pushupknee'], [/^push_up_incline/, 'pushupinc'], [/^push_up_decline/, 'pushupdec'], [/^push_up/, 'pushup'],
   [/^bench_dip/, 'benchdip'], [/^dips/, 'dips'], [/^db_pullover/, 'pullover'],
   [/^push_press/, 'pushpress'], [/^landmine/, 'landmine'], [/^(ohp_seated|machine_shoulder|arnold)/, 'ohpseat'], [/^(ohp|db_shoulder)/, 'ohp'],
   [/^lateral_raise_seated/, 'latraiseseat'], [/^machine_lateral_raise/, 'latraisemach'], [/^(lateral_raise|cable_lateral_raise)/, 'latraise'], [/^front_raise/, 'frontraise'], [/^upright_row/, 'upright'], [/^shrug/, 'shrug'],
@@ -406,3 +406,11 @@ export function startMove(wrap, tp, onPhase) {
   };
   requestAnimationFrame(loop);
 }
+
+// v1.28 : écarté incliné / décliné vu de profil (banc incliné, bras presque tendus qui descendent en arc)
+const noHand = ({ hand, ...r }) => r;
+MOVES.flyinc = { ...MOVES.incline, a: { ...noHand(MOVES.incline.a), hr: [2, -45, -1] }, b: { ...noHand(MOVES.incline.b), hr: [14, -26, -1] } };
+MOVES.flydec = { ...MOVES.decline, a: { ...noHand(MOVES.decline.a), hr: [2, -45, -1] }, b: { ...noHand(MOVES.decline.b), hr: [14, -26, -1] } };
+// v1.28 : clamshell = couché sur le côté, genoux pliés, le genou du dessus s'ouvre (pieds restent collés), élastique aux genoux
+MOVES.clamshell = { hl: ['th', 'sh'], front: 1, a: { at: ['f', 184, GROUND - 82], rot: -90, lR: 62, kR: 110, lL: 30, kL: 60, abL: 170, elL: 20, abR: 8 }, b: { at: ['f', 184, GROUND - 82], rot: -90, lR: 30, kR: 60, lL: 30, kL: 60, abL: 170, elL: 20, abR: 8 },
+  props: (J, eq) => eq === 'band' ? Lsvg(J.kneR, J.kneL, 'mv-band', 2.6) : '' };
