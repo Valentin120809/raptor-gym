@@ -1127,3 +1127,14 @@ html.dark .av-step:not(.done):not(.on) .spr.body, html.dark .spr.shadow { filter
 .mv-pulley { fill: var(--card); stroke: color-mix(in srgb, var(--label) 40%, var(--card)); stroke-width: 2; }
 .mv-ph { position: absolute; top: 10px; left: 14px; font-size: 0.78rem; font-weight: 600; color: var(--label2); padding: 3px 9px; border-radius: 999px; background: var(--fill); transition: color .2s, background .2s; }
 .mv-ph.on { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+/* v1.25 : tenues (aperçu), respiration de l'avatar, pose « muscles gonflés » au toucher */
+.it-prev .fit-ic { width: 40px; height: 44px; }
+.it-prev .fit-ic.shadow { filter: brightness(0) opacity(.25); }
+.av-ground .rig > canvas.wear:not(.turn-out):not(.turn-in) { animation: avBreath 3.4s ease-in-out infinite; }
+@keyframes avBreath { 0%, 100% { transform: none; } 45% { transform: scale(1.012, 1.022); } }
+.av-stage.cheer .rig > canvas.wear:not(.turn-out):not(.turn-in) { animation: avFlex .95s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes avFlex { 0% { transform: none; } 22% { transform: scale(1.09, .95); } 40% { transform: scale(.98, 1.03); } 58% { transform: scale(1.07, .96); } 100% { transform: none; } }
+.av-spark { position: absolute; z-index: 3; pointer-events: none; width: 14px; height: 14px; background: #FFD84D; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); animation: avSpark .9s ease-out forwards; }
+@keyframes avSpark { 0% { transform: scale(.2) rotate(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(90deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .av-ground .rig > canvas.wear, .av-spark { animation: none !important; } }
