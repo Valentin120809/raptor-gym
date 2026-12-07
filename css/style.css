@@ -1136,3 +1136,11 @@ html.dark .av-step:not(.done):not(.on) .spr.body, html.dark .spr.shadow { filter
 .av-spark { position: absolute; z-index: 3; pointer-events: none; width: 14px; height: 14px; background: #FFD84D; clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); animation: avSpark .9s ease-out forwards; }
 @keyframes avSpark { 0% { transform: scale(.2) rotate(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.1) rotate(90deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .av-ground .rig canvas.wear, .av-spark { animation: none !important; } }
+
+/* v1.28 : pastille glissante des sélecteurs segmentés */
+.seg.sd { position: relative; }
+.seg.sd > button { position: relative; z-index: 1; }
+.seg.sd > button.on { background: none; box-shadow: none; }
+.seg-thumb { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--n)); border-radius: 8px; background: var(--card); box-shadow: 0 3px 8px rgba(0, 0, 0, .12); transform: translateX(calc(var(--i) * 100%)); transition: transform .32s cubic-bezier(.3, 1.25, .5, 1); z-index: 0; pointer-events: none; }
+html.dark .seg-thumb { background: #636366; }
+@media (prefers-reduced-motion: reduce) { .seg-thumb { transition: none; } }
