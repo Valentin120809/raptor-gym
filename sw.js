@@ -1,7 +1,7 @@
 // v1.26 (rotation 360° de l'avatar)
 // Garde l'appli en cache pour qu'elle marche sans réseau.
 // Stratégie : réponse immédiate depuis le cache, mise à jour en arrière-plan.
-const CACHE = 'raptor-gym-v36';
+const CACHE = 'raptor-gym-v37';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/engine.js', 'js/data.js', 'js/i18n.js', 'js/anatomy.js', 'js/content-tr.js', 'js/exercises-more.js', 'js/muscles-more.js', 'js/photos.js', 'js/foods-more.js', 'js/focus.js', 'js/fastfood.js', 'js/splits.js', 'js/gear.js', 'js/supps.js', 'js/avatar.js', 'js/wear.js', 'js/rig360.js', 'js/move.js', 'js/scan.js', 'js/zxing.js', 'js/zxing_reader.wasm',
