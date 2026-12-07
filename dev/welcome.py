@@ -1,5 +1,5 @@
-# Test de la bienvenue (v1.29) : python3 dev/welcome.py  (PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers)
-# Tout premier lancement → page 1 (réglages de base) → page 2 (4 questionnaires) → compléments → retour.
+# Test de la bienvenue (v1.29, refait en v1.34 : 4 écrans d'affilée) : python3 dev/welcome.py  (PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers)
+# Tout premier lancement → écrans langue / repos / fin du repos / écran allumé → « Pour bien démarrer » (4 questionnaires) → compléments → retour.
 import json, os, subprocess, time
 from playwright.sync_api import sync_playwright
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -17,27 +17,56 @@ try:
         pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
         pg.goto('http://localhost:8773/'); pg.wait_for_timeout(1300)
         top = lambda: pg.locator('.sheet-wrap.open').last
+        shot = lambda n: pg.screenshot(path=f'/tmp/wl_{n}.png')
+        nxt = lambda: (top().locator('[data-a="wlNext"]').click(), pg.wait_for_timeout(500))
+        # écran 1 : langue seule
         txt = top().inner_text()
-        ok('Temps de repos' in txt and 'À la fin du repos' in txt, '1er lancement : page 1 = réglages de base')
-        pg.screenshot(path='/tmp/wl1.png', full_page=False)
-        top().locator('[data-a="wlRest"][data-k="fixed"]').click(); pg.wait_for_timeout(300)
-        ok(top().locator('select[data-c="setRest"]').count() == 1, 'repos fixe → choix de la durée')
-        top().locator('select[data-c="setRest"]').select_option('120'); pg.wait_for_timeout(300)
-        ok(st(pg)['settings']['rest'] == 120, 'repos 2:00 enregistré')
-        top().locator('[data-c="setSound"]').click(); pg.wait_for_timeout(200)
-        top().locator('[data-c="setAwake"]').click(); pg.wait_for_timeout(200)
-        s = st(pg)['settings']; ok(s['sound'] is False and s['awake'] is False, 'son et écran allumé coupés')
+        ok('Bienvenue dans Raptor Gym' in txt and 'Français' in txt and 'Temps de repos' not in txt, 'écran 1 = langue seule')
+        shot('1_lang')
         top().locator('[data-a="welcomeLang"][data-k="en"]').click(); pg.wait_for_timeout(300)
-        ok('When rest ends' in top().inner_text(), 'langue changée sur la page 1')
+        ok('Welcome to Raptor Gym' in top().inner_text() and st(pg)['settings']['lang'] == 'en', 'langue changée (EN) sur l’écran 1')
         top().locator('[data-a="welcomeLang"][data-k="fr"]').click(); pg.wait_for_timeout(300)
-        top().locator('[data-a="wlSetupNext"]').last.click(); pg.wait_for_timeout(600)  # « Passer »
+        ok(top().locator('[data-a="wlBack"]').count() == 0 and top().locator('[data-a="wlSkip"]').count() == 0, 'écran 1 : ni retour ni Passer')
+        nxt()
+        # écran 2 : repos entre les séries
         txt = top().inner_text()
-        ok('Pour bien démarrer'.upper() in txt.upper() and 'Mes compléments' in txt, 'page 2 : 4 étapes dont compléments')
-        ok(st(pg)['settings'].get('setupDone') is True and st(pg)['settings']['rest'] == 120, 'Passer : réglages gardés, page 1 vue')
-        pg.screenshot(path='/tmp/wl2.png')
-        top().locator('[data-a="wlSetupBack"]').click(); pg.wait_for_timeout(500)
-        ok('Temps de repos' in top().inner_text(), 'retour à la page 1')
-        top().locator('[data-a="wlSetupNext"]').first.click(); pg.wait_for_timeout(500)
+        ok('Temps de repos entre les séries' in txt and 'Conseillé' in txt, 'écran 2 = repos entre les séries')
+        shot('2_rest_auto')
+        top().locator('[data-a="wlRest"][data-k="fixed"]').click(); pg.wait_for_timeout(300)
+        ok(top().locator('.ob-chip').count() == 11, 'repos fixe → 11 durées au choix')
+        top().locator('.ob-chip', has_text='2:00').click(); pg.wait_for_timeout(300)
+        ok(st(pg)['settings']['rest'] == 120, 'repos 2:00 enregistré')
+        shot('3_rest_fixed')
+        nxt()
+        # écran 3 : fin du repos
+        txt = top().inner_text()
+        ok('À la fin du repos' in txt and 'Son' in txt and 'Vibration' in txt, 'écran 3 = fin du repos')
+        top().locator('[data-c="setSound"]').click(); pg.wait_for_timeout(200)
+        ok(st(pg)['settings']['sound'] is False, 'son coupé')
+        shot('4_end')
+        nxt()
+        # écran 4 : écran allumé
+        ok('Écran allumé pendant la séance' in top().inner_text(), 'écran 4 = écran allumé')
+        top().locator('[data-c="setAwake"]').click(); pg.wait_for_timeout(200)
+        ok(st(pg)['settings']['awake'] is False, 'écran allumé coupé')
+        shot('5_awake')
+        # retour puis avance
+        top().locator('[data-a="wlBack"]').click(); pg.wait_for_timeout(450)
+        ok('À la fin du repos' in top().inner_text(), 'flèche retour : écran 3')
+        nxt()
+        nxt()
+        txt = top().inner_text()
+        ok('Pour bien démarrer'.upper() in txt.upper() and 'Mes compléments' in txt, 'après l’écran 4 : « Pour bien démarrer » (4 étapes)')
+        ok(st(pg)['settings'].get('setupDone') is True and st(pg)['settings']['rest'] == 120, 'réglages gardés, écrans vus')
+        shot('6_steps')
+        top().locator('[data-a="wlBack"]').click(); pg.wait_for_timeout(500)
+        ok('Écran allumé pendant la séance' in top().inner_text(), 'retour depuis « Pour bien démarrer » : écran 4')
+        # « Passer » saute les écrans restants
+        top().locator('[data-a="wlBack"]').click(); pg.wait_for_timeout(400)
+        top().locator('[data-a="wlBack"]').click(); pg.wait_for_timeout(400)
+        ok('Temps de repos entre les séries' in top().inner_text(), 'retour à l’écran 2')
+        top().locator('[data-a="wlSkip"]').click(); pg.wait_for_timeout(500)
+        ok('Pour bien démarrer'.upper() in top().inner_text().upper() and st(pg)['settings']['rest'] == 120, 'Passer → « Pour bien démarrer », réglages gardés')
         # Questionnaire des compléments depuis la bienvenue : muscle + sommeil + endurance
         top().locator('[data-a="suppQuiz"]').click(); pg.wait_for_timeout(500)
         for g in ['muscle', 'sleep', 'endu']: top().locator(f'[data-a="sqPick"][data-v="{g}"]').click(); pg.wait_for_timeout(120)
@@ -66,6 +95,12 @@ try:
         top().locator('[data-a="welcomeLater"]').click(); pg.wait_for_timeout(600)
         main = pg.locator('#app, main').first.inner_text()
         ok('Mon matériel' in main and 'Mes compléments' not in main, 'carte « Termine de configurer » sans les compléments faits')
+        # Réglages → « Revoir la page de bienvenue » : repart de l'écran 1 (langue)
+        pg.locator('[data-a="settings"]').first.click(); pg.wait_for_timeout(500)
+        top().locator('[data-a="welcomeSee"]').click(); pg.wait_for_timeout(700)
+        ok('Bienvenue dans Raptor Gym' in top().inner_text() and 'Français' in top().inner_text(), 'Réglages → Revoir la bienvenue : écran 1 (langue)')
+        pg.screenshot(path='/tmp/wl_7_see.png')
+        top().locator('[data-a="wlSkip"]').count() == 0 and None
         # 2e lancement : plus de page 1
         pg.reload(); pg.wait_for_timeout(1000)
         ok(pg.locator('.sheet-wrap.open').count() == 0, '2e lancement (Plus tard) : pas de page de bienvenue forcée')
@@ -82,7 +117,7 @@ try:
         pg.goto('http://localhost:8773/'); pg.wait_for_timeout(1200)
         top = lambda: pg.locator('.sheet-wrap.open').last
         ok(pg.locator('.sheet-wrap.open').count() == 1 and 'Pour bien démarrer'.upper() in top().inner_text().upper(), 'ancien utilisateur jamais passé par la bienvenue : elle s’ouvre (page 2)')
-        top().locator('.sheet-bg').click(position={'x': 20, 'y': 20}); pg.wait_for_timeout(600)
+        top().locator('[data-a="welcomeLater"]').click(); pg.wait_for_timeout(600)
         main = pg.locator('#app, main').first.inner_text()
         ok('Calculer mes macros · Mes compléments' in main and 'Mon matériel' not in main, 'carte : macros + compléments (pas le matériel fait)')
         pg.reload(); pg.wait_for_timeout(1000)

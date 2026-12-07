@@ -50,9 +50,16 @@ try:
         pg.locator('[data-a="microToggle"]').scroll_into_view_if_needed(); pg.evaluate('window.scrollBy(0, -60)'); pg.wait_for_timeout(300)
         pg.screenshot(path='/tmp/nu_micros.png')
         pg.locator('[data-a="microSpan"][data-k="w"]').click(); pg.wait_for_timeout(500)
-        ok('jours remplis' in pg.locator('.micro-notes').inner_text(), 'moyenne 7 jours')
+        ok('sur les 7 derniers' in pg.locator('.micro-notes').inner_text(), 'moyenne 7 jours')
+        # v1.34 : moyenne sur 30 jours + besoins selon l'âge et le sexe
+        pg.locator('[data-a="microSpan"][data-k="m"]').click(); pg.wait_for_timeout(500)
+        notes = pg.locator('.micro-notes').inner_text()
+        ok('sur les 30 derniers' in notes, 'moyenne 30 jours (' + notes.split('\n')[0] + ')')
+        ok('Micronutriments' in pg.locator('[data-a="microToggle"]').inner_text(), 'titre « Micronutriments »')
+        ok('garçon de 15 à 17 ans' in notes, 'besoins calculés pour un garçon de 15-17 ans')
+        pg.screenshot(path='/tmp/nu_micros30.png')
         pg.locator('button.mbar.micro[data-k="fe"]').click(); pg.wait_for_timeout(500)
-        t = top().inner_text(); ok('À QUOI ÇA SERT' in t.upper() and 'Anses 2021, garçon' in t, 'fiche Fer (besoin ado garçon)')
+        t = top().inner_text(); ok('À QUOI ÇA SERT' in t.upper() and 'garçon de 15 à 17 ans' in t and 'sur les 30 derniers' in t, 'fiche Fer (besoin ado garçon, moyenne 30 jours)')
         pg.screenshot(path='/tmp/nu_fer.png')
         top().locator('.sheet-head [data-a="closeSheet"]').click(); pg.wait_for_timeout(500)
         # ---- Recette ----
