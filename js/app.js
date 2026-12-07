@@ -612,13 +612,9 @@ const tile = (icon, title, sub, a) => `<button class="tile" data-a="${a}"><span 
 const lastWeekStart = () => E.shiftWeek(E.weekStart(Date.now()), -1);
 function homeCards() {
   let h = '';
-  if (S.welcome === 'later') {
-    const left = [!gearSet() && t('stepGear'), !S.programs.length && t('stepProgram'), !S.nutri.targets && t('stepMacros'), !S.suppA && t('stepSupps')].filter(Boolean);
-    if (left.length) h += homeCard(ic.spark, t('setupTitle'), left.join(' · '), t('continue'), 'welcomeOpen', 'welcomeSkip');
-  } else if (!gearSet() && !S.settings.gearAsked && S.welcome === 'done') {
-    // v1.18 : les anciens utilisateurs n'ont jamais indiqué leur matériel
-    h += homeCard(ic.gDb, t('gearNewTitle'), t('gearNewSub'), t('choose'), 'gearOpen', 'gearLater');
-  }
+  // v1.30 : une seule carte qui liste tous les questionnaires de base pas faits (matériel, programme, macros, compléments)
+  const left = [!gearSet() && t('stepGear'), !S.programs.length && t('stepProgram'), !S.nutri.targets && t('stepMacros'), !S.suppA && t('stepSupps')].filter(Boolean);
+  if (left.length && !S.setupHide && S.welcomeSeen) h += homeCard(ic.spark, t('setupTitle'), left.join(' · '), t('continue'), 'welcomeOpen', 'welcomeSkip');
   const lw = lastWeekStart();
   if ((S.recapSeen || 0) < lw) {
     const r = E.weekRecap(S.workouts, exById, lw);
@@ -635,8 +631,7 @@ function homeCards() {
 }
 const homeCard = (icon, title, sub, btn, a, x, data = {}) => `<div class="pad"><div class="sug home"><span class="sug-ic">${icon}</span><span class="sug-txt"><b>${esc(title)}</b><span>${esc(sub)}</span></span><button class="sug-btn" data-a="${a}"${Object.entries(data).map(([k, v]) => ` data-${k}="${v}"`).join('')}>${esc(btn)}</button><button class="sug-x" data-a="${x}" aria-label="${t('ignore')}">${ic.x}</button></div></div>`;
 const daysAgo = ts => Math.max(0, Math.floor((Date.now() - ts) / 864e5));
-A.welcomeSkip = () => { S.welcome = 'done'; save(); render(); };
-A.gearLater = () => { S.settings.gearAsked = true; save(); render(); };
+A.welcomeSkip = () => { S.setupHide = true; save(); render(); };
 A.skipRecap = () => { S.recapSeen = lastWeekStart(); save(); render(); };
 A.snoozeBackup = () => { S.backupSnooze = Date.now(); save(); render(); };
 // v1.25 : stagnation (S.light = {exId: fin de la semaine légère}, S.stallSeen = {exId: date de la séance déjà signalée})
@@ -3117,7 +3112,7 @@ A.settings = () => openSheet(() => {
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('effortFoot')}</p><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.29' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.30' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 A.setEffort = d => { S.settings.effort = d.k; save(); refreshSheet(); render(); haptic(); };
@@ -3282,7 +3277,7 @@ C.importFile = async (d, el) => {
     if (!v) return;
     const b = defaults();
     const { photos: _p, ...rest } = data;
-    S = { ...b, ...rest, welcome: rest.welcome ?? S.welcome, settings: { ...b.settings, ...data.settings }, nutri: { ...b.nutri, ...data.nutri } };
+    S = { ...b, ...rest, welcome: rest.welcome ?? S.welcome, welcomeSeen: rest.welcomeSeen ?? S.welcomeSeen, setupHide: rest.setupHide ?? S.setupHide, settings: { ...b.settings, ...data.settings }, nutri: { ...b.nutri, ...data.nutri } };
     migrateRest(); gameFix(); save();
     // Photos : remplacées seulement si la sauvegarde en contient
     if (phs) {
@@ -3333,6 +3328,7 @@ function welcomeView() {
 const wlAll = () => gearSet() && S.programs.length && S.nutri.targets && S.suppA;
 A.welcomeOpen = () => {
   if (sheets.some(x => x.hub)) return;
+  if (!S.welcomeSeen) { S.welcomeSeen = true; save(); }
   wlPage = S.welcome === 'todo' && !S.settings.setupDone ? 'setup' : 'steps';
   openSheet(welcomeView, { hub: true, cls: 'wl-sheet', onClose: () => { if (S.welcome !== 'done') S.welcome = wlAll() ? 'done' : 'later'; S.settings.setupDone = true; save(); render(); } });
 };
@@ -3374,7 +3370,11 @@ if (S.welcome == null && S.programs.length && S.nutri.targets) { S.welcome = 'do
 applyTheme();
 render();
 gameFix(); // v1.21 : coffres par type, sexe de l'avatar
-if ((S.welcome === 'todo' || S.welcome == null) && !S.active) setTimeout(A.welcomeOpen, 350);
+// v1.30 : la page de bienvenue s'affiche au moins une fois chez tout le monde (welcomeSeen), puis plus jamais d'elle-même :
+// la carte « Termine de configurer » d'Accueil suffit. « Plus tard » = déjà vue → pas de 2e affichage forcé.
+if (S.welcomeSeen == null && S.welcome === 'later') { S.welcomeSeen = true; save(); }
+if (!S.welcomeSeen && !S.active) setTimeout(A.welcomeOpen, 350);
+// Séance en cours au lancement : elle s'ouvrira au lancement suivant
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
