@@ -1154,3 +1154,31 @@ html.dark .seg-thumb { background: #636366; }
 @keyframes wlInR { from { transform: translateX(28px); opacity: 0; } }
 @keyframes wlInL { from { transform: translateX(-28px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .wl-in-r, .wl-in-l { animation: none; } }
+
+/* v1.32 : vitamines et minéraux sous les macros ; v1.33 : bilan, questionnaires */
+.micro-tog { margin-top: 4px; border-top: 0.5px solid var(--sep); }
+.micro-tog .chev svg { width: 16px; height: 16px; }
+.micro-seg { padding-top: 2px; padding-bottom: 4px; }
+.micro-sec { padding: 12px 16px 0; font-size: 0.765rem; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; color: var(--label2); }
+button.mbar.micro { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 6px 16px; }
+button.mbar.micro:active { background: var(--fill); }
+.mbar.micro .mbar-top { font-size: 0.824rem; gap: 8px; }
+.mbar.micro .mlab { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mbar.micro .mono { white-space: nowrap; font-size: 0.765rem; }
+.mbar.micro .mbar-track { height: 6px; margin-top: 4px; }
+.micro-notes { padding: 6px 16px 12px; }
+.micro-notes p { margin: 6px 0 0; font-size: 0.765rem; color: var(--label2); line-height: 1.35; }
+.bl-item + .bl-item { border-top: 0.5px solid var(--sep); }
+.bl-body { padding: 0 16px 12px; font-size: 0.882rem; line-height: 1.4; }
+.bl-body p { margin: 0 0 6px; }
+.bl-body .lv { margin-left: 4px; }
+.bl-link { padding: 2px 0; font-size: 0.882rem; }
+.bl-prog { height: 8px; }
+.qzs .wl-n { margin-right: 10px; vertical-align: middle; }
+.qzs .row-title { display: flex; align-items: center; }
+.micro-tog .chev.down svg { transform: rotate(90deg); }
+.micro-tog .chev.up svg { transform: rotate(-90deg); }
+.wl-n.todo { background: none; border: 1.5px solid var(--label3, rgba(60,60,67,.3)); }
+.bl-warn { margin: 4px 16px 0; padding: 10px 14px; border-radius: 14px; background: var(--fill); }
+.bl-warn p { display: flex; gap: 8px; margin: 6px 0; font-size: 0.824rem; line-height: 1.35; color: var(--label2); }
+.bl-warn svg { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--label2); }
