@@ -1144,3 +1144,13 @@ html.dark .av-step:not(.done):not(.on) .spr.body, html.dark .spr.shadow { filter
 .seg-thumb { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--n)); border-radius: 8px; background: var(--card); box-shadow: 0 3px 8px rgba(0, 0, 0, .12); transform: translateX(calc(var(--i) * 100%)); transition: transform .32s cubic-bezier(.3, 1.25, .5, 1); z-index: 0; pointer-events: none; }
 html.dark .seg-thumb { background: #636366; }
 @media (prefers-reduced-motion: reduce) { .seg-thumb { transition: none; } }
+
+/* v1.29 : page 1 de la bienvenue (réglages de base) */
+.wl-setup { padding-top: 22px; }
+.wl-logo.sm { width: 72px; height: 72px; border-radius: 17px; margin-bottom: 14px; }
+.wl-top { text-align: left; margin: -14px 8px 6px; }
+.wl-in-r { animation: wlInR .32s cubic-bezier(.2, .9, .3, 1); }
+.wl-in-l { animation: wlInL .32s cubic-bezier(.2, .9, .3, 1); }
+@keyframes wlInR { from { transform: translateX(28px); opacity: 0; } }
+@keyframes wlInL { from { transform: translateX(-28px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wl-in-r, .wl-in-l { animation: none; } }
