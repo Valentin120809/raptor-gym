@@ -501,6 +501,8 @@ function barChart(vals, labels) {
   }).join('')}<text x="${W - 4}" y="10" text-anchor="end">${nf(max, 0)} kg</text></svg>`;
 }
 
+// v1.22 : onglet Avatar = mini raptor au trait (de profil, tourné vers la droite)
+ic.avatar = `<svg class="raptor-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M1.8 8.2C5.5 10.6 8.8 11 11.8 10.4C13.9 10 15 8.3 15.9 6.3L20.4 5.2L22 6.9L18.3 8.2L17.6 9.7C17.1 12.4 15.1 14.6 12.1 14.6C8.8 14.6 6 12.6 1.8 8.2Z"/><path d="M10.4 14.3L9.6 18.2L11.3 20.6H12.7M13.7 14.4L14.6 17.6L13.2 20.6H15.2M16.4 11.2L18.4 12.4L18 13.6"/><circle cx="18.1" cy="6.4" r=".45"/></svg>`;
 // ================= Navigation =================
 let tab = 'workout';
 const TABS = [['workout', 'tabWorkout'], ['progress', 'tabProgress'], ['nutrition', 'tabNutrition'], ['avatar', 'tabAvatar']]; // v1.18 : Exercices rangé dans Séance ; v1.20 : Avatar
@@ -2236,7 +2238,7 @@ A.openCalc = d => {
     const r = calcMacros(), age = E.ageFromBirth(cp.birth);
     const opt = (arr, v, f) => arr.map(x => `<option value="${x}"${String(v) === String(x) ? ' selected' : ''}>${f(x)}</option>`).join('');
     let h = sheetHead(t('macroCalc'), cancelBtn()) + '<div class="sheet-body">';
-    h += `<div class="group top">${row({ title: `<span class="row-ic">${ic.spark}</span><span class="acc">${t('mzRedo')}</span>`, a: 'macroQuiz', chev: true })}</div>`;
+    h += `<div class="group top">${row({ title: `<span class="row-ic">${ic.spark}</span><span class="acc">${t('mzRedo')}</span>`, a: 'macroQuiz', chev: true })}${S.nutri.targets ? row({ title: `<span class="danger">${t('mzReset')}</span>`, a: 'macroReset' }) : ''}</div>`;
     h += `<div class="pad top"><div class="seg">${['m', 'f'].map(s => `<button class="${cp.sex === s ? 'on' : ''}" data-a="calcSex" data-k="${s}">${t(s === 'm' ? 'male' : 'female')}</button>`).join('')}</div></div>`;
     h += `<div class="group top">
       <label class="frow"><span>${t('birthDate')}</span><input class="num mono date-in" inputmode="numeric" autocomplete="bday" maxlength="10" placeholder="${t('birthPh')}" value="${esc(isoToDmy(cp.birth))}" data-in="birthIn" data-c="calcBirth"></label>
@@ -2384,6 +2386,11 @@ A.mzSave = () => {
 };
 A.mzDetail = () => { const pre = mzProfile(); closeSheet(); A.openCalc({ form: 1, pre }); };
 C.calcFat = (d, el) => { cp.fat = el.value; refreshSheet(); };
+A.macroReset = async () => {
+  const v = await ask(t('qzResetTitle'), t('mzResetMsg'), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('qzReset'), value: 1, style: 'destructive' }]);
+  if (!v) return;
+  S.nutri.profile = null; S.nutri.targets = null; save(); closeSheet(); render(); haptic(); toast(t('qzResetDone'));
+};
 A.useTargets = () => { const r = calcMacros(); if (!r) { toast(t('needBirth')); return; } S.nutri.profile = { ...cp }; S.nutri.targets = { kcal: r.kcal, p: r.p, c: r.c, f: r.f, fib: r.fib }; save(); closeSheet(); render(); haptic(); toast(t('targetsSaved')); };
 
 // ================= Compléments (v1.19) =================
@@ -2391,8 +2398,8 @@ A.useTargets = () => { const r = calcMacros(); if (!r) { toast(t('needBirth')); 
 const isMinor = () => { const a = E.ageFromBirth(S.nutri.profile?.birth); return a != null ? a < 18 : S.suppA?.minor === true; };
 const lvBadge = s => `<span class="lv lv-${s.lvl}">${t('sLvl' + s.lvl)}</span>`;
 const perMonth = p => t('perMonth', p[0], p[1]);
-const suppRow = (s, sub) => row({ title: `<span class="row-ic">${ic[s.ic] || ic.pill}</span>${esc(L(s.name))}`, sub: sub ?? esc(L(s.what)), right: `<span class="mono small">${perMonth(s.price)}</span>`, a: 'suppOpen', data: { id: s.id }, chev: true, cls: 'wrap-sub supp-row' });
-const SG_F = [['', 'all', 'pill'], ['muscle', 'sgMuscle', 'muscle'], ['endu', 'sgEndu', 'wave'], ['fat', 'sgFat', 'flame'], ['health', 'sgHealth', 'sun'], ['sleep', 'sgSleep', 'moon'], ['joint', 'sgJoint', 'joint'], ['D', 'sgAvoid', 'x']];
+const suppRow = (s, sub) => row({ title: `<span class="row-ic">${ic[s.ic] || ic.pill}</span>${esc(L(s.name))}`, sub: sub ?? esc(L(s.when)), right: `<span class="mono small">${perMonth(s.price)}</span>`, a: 'suppOpen', data: { id: s.id }, chev: true, cls: 'wrap-sub supp-row' });
+const SG_F = [['', 'all', 'pill'], ['muscle', 'sgMuscle', 'muscle'], ['endu', 'sgEndu', 'wave'], ['fat', 'sgFat', 'flame'], ['health', 'sgHealth', 'sun'], ['sleep', 'sgSleep', 'moon'], ['joint', 'sgJoint', 'joint'], ['3', 'sgAvoid', 'x']];
 let sgF = '';
 const minorNote = () => `<div class="qz-notes warn"><p>${ic.info}<span>${t('suppMinorNote')}</span></p></div>`;
 function suppGuideView() {
@@ -2401,10 +2408,11 @@ function suppGuideView() {
   if (isMinor()) h += minorNote();
   h += `<div class="pad"><button class="btn-primary" data-a="suppQuiz">${ic.spark}<span>${t(S.suppA ? 'suppRedo' : 'suppQuiz')}</span></button></div>`;
   h += `<div class="chips">${SG_F.map(([k, l]) => `<button class="chip${sgF === k ? ' on' : ''}" data-a="sgF" data-k="${k}">${t(l)}</button>`).join('')}</div>`;
-  const list = SUPPS.filter(x => !sgF || (sgF === 'D' ? x.lvl === 'D' : x.goals.includes(sgF)));
-  for (const lv of ['A', 'B', 'C', 'D']) {
-    const l = list.filter(x => x.lvl === lv); if (!l.length) continue;
-    h += `<div class="sec-row"><h2 class="sec flat">${t('sLvlT' + lv)}</h2>${lvBadge({ lvl: lv })}</div><p class="foot lv-foot">${t('sLvlD' + lv)}</p><div class="group top">${l.map(x => suppRow(x)).join('')}</div>`;
+  // v1.22 : rangés du plus utile au moins utile pour la plupart des gens (ordre de SUPPS), en 3 groupes
+  const list = SUPPS.filter(x => !sgF || (sgF === '3' ? x.tier === 3 : x.goals.includes(sgF) && x.tier < 3));
+  for (const tr of [1, 2, 3]) {
+    const l = list.filter(x => x.tier === tr); if (!l.length) continue;
+    h += sec(t('sTier' + tr)) + `<p class="foot lv-foot">${t('sTierD' + tr)}</p><div class="group top">${l.map(x => suppRow(x)).join('')}</div>`;
   }
   return h + `<p class="foot">${t('suppGuideFoot')}</p><p class="foot">${t('suppSources')}</p></div>`;
 }
@@ -2416,9 +2424,9 @@ A.suppOpen = d => openSheet(() => {
   h += `<div class="qz-head"><span class="qz-emoji lv-ic lv-${x.lvl}">${ic[x.ic] || ic.pill}</span><h2 class="qz-q">${esc(L(x.name))}</h2><p class="supp-tags">${lvBadge(x)}<span class="lv lv-p">${perMonth(x.price)}</span></p></div>`;
   if (isMinor() && x.minor !== 'ok') h += `<div class="qz-notes warn"><p>${ic.info}<span>${t(x.minor === 'no' ? 'suppMinorNo' : 'suppMinorDoc')}</span></p></div>`;
   const blk = (k, v, cls = '') => sec(t(k)) + `<div class="group${cls}"><div class="row"><div class="row-main"><div class="row-sub wrap supp-txt">${esc(v)}</div></div></div></div>`;
-  h += blk('sWhat', L(x.what)) + blk('sGain', L(x.gain)) + blk('sDose', L(x.dose));
+  h += blk('sWhen', L(x.when), ' when') + blk('sWhat', L(x.what)) + blk('sGain', L(x.gain)) + blk('sDose', L(x.dose));
   h += sec(t('sPrice')) + `<div class="group">${row({ title: t('sPerMonth'), right: `<b class="mono">${x.price[0]}–${x.price[1]} €</b>` })}${row({ title: t('sPerYear'), right: `<b class="mono">${x.price[0] * 12}–${x.price[1] * 12} €</b>` })}</div><p class="foot">${t('sPriceFoot')}</p>`;
-  h += blk('sWhy', L(x.why)) + blk('sRisk', L(x.risk), ' risk');
+  h += blk('sRisk', L(x.risk), ' risk');
   h += `<p class="foot">${t('sLvlD' + x.lvl)}</p><p class="foot">${t('suppGuideFoot')}</p>`;
   return h + '</div>';
 });
@@ -2428,16 +2436,21 @@ A.suppOpen = d => openSheet(() => {
 const SQ = [
   { k: 'goals', q: 'sqGoals', multi: 3, sub: 'sqGoalsSub', o: [['muscle', 'sgMuscleL', '', 'muscle'], ['force', 'sgForceL', '', 'bolt'], ['endu', 'sgEnduL', '', 'wave'], ['fat', 'sgFatL', '', 'flame'], ['health', 'sgHealthL', '', 'sun'], ['sleep', 'sgSleepL', '', 'moon'], ['joint', 'sgJointL', '', 'joint']] },
   { k: 'minor', q: 'sqAge', age: true, o: [[1, 'sqAgeMinor', '', 'spark'], [0, 'sqAgeAdult', '', 'body']] },
-  { k: 'prot', q: 'sqProt', o: [['yes', 'sqProtYes', 'sqProtYesSub', 'check'], ['some', 'sqProtSome', '', 'equal'], ['no', 'sqProtNo', 'sqProtNoSub', 'down2'], ['unk', 'sqProtUnk', 'sqProtUnkSub', 'info']] },
+  { k: 'sex', q: 'sqSex', ask: () => !S.nutri.profile?.sex, o: [['m', 'male', '', 'body'], ['f', 'female', '', 'body']] },
+  { k: 'prot', q: 'sqProt', ask: a => (a.goals || []).some(k => ['muscle', 'force', 'fat'].includes(k)), o: [['yes', 'sqProtYes', 'sqProtYesSub', 'check'], ['some', 'sqProtSome', '', 'equal'], ['no', 'sqProtNo', 'sqProtNoSub', 'down2'], ['unk', 'sqProtUnk', 'sqProtUnkSub', 'info']] },
   { k: 'diet', q: 'sqDiet', o: [['omni', 'sqDietOmni', 'sqDietOmniSub', 'nutrition'], ['veg', 'sqDietVeg', 'sqDietVegSub', 'drop'], ['vegan', 'sqDietVegan', 'sqDietVeganSub', 'drop']] },
-  { k: 'fish', q: 'sqFish', o: [[1, 'sqYesWeek', '', 'check'], [0, 'sqRarely', '', 'x']] },
+  { k: 'lactose', q: 'sqLact', sub: 'sqLactSub', ask: a => a.diet !== 'vegan' && a.prot !== 'yes' && (a.goals || []).some(k => ['muscle', 'force', 'fat'].includes(k)), o: [[0, 'sqLactOk', '', 'check'], [1, 'sqLactBad', 'sqLactBadSub', 'x']] },
+  { k: 'fish', q: 'sqFish', ask: a => a.diet === 'omni', o: [[1, 'sqYesWeek', '', 'check'], [0, 'sqRarely', '', 'x']] },
+  { k: 'mg', q: 'sqMg', sub: 'sqMgSub', o: [[1, 'sqMgYes', '', 'check'], [0, 'sqRarely', '', 'x']] },
   { k: 'sun', q: 'sqSun', sub: 'sqSunSub', o: [[1, 'sqSunYes', '', 'sun'], [0, 'sqSunNo', '', 'moon']] },
-  { k: 'caf', q: 'sqCaf', o: [['ok', 'sqCafOk', '', 'check'], ['sens', 'sqCafSens', 'sqCafSensSub', 'bolt'], ['none', 'sqCafNone', '', 'x']] },
+  { k: 'caf', q: 'sqCaf', ask: a => (a.goals || []).some(k => ['muscle', 'force', 'endu'].includes(k)), o: [['ok', 'sqCafOk', '', 'check'], ['sens', 'sqCafSens', 'sqCafSensSub', 'bolt'], ['none', 'sqCafNone', '', 'x']] },
   { k: 'health', q: 'sqHealth', multi: 5, none: true, sub: 'sqHealthSub', o: [['kidney', 'sqKidney'], ['heart', 'sqHeart'], ['preg', 'sqPreg'], ['meds', 'sqMeds'], ['thyroid', 'sqThyroid']] },
   { k: 'budget', q: 'sqBudget', o: [[10, 'sqB10', '', '10'], [30, 'sqB30', '', '30'], [60, 'sqB60', '', '60'], [0, 'sqB0', '', 'spark']] },
 ];
 let sq = null;
-const sqSteps = () => SQ.filter(q => !q.age || sq.askAge);
+const sqSteps = () => SQ.filter(q => (!q.age || sq.askAge) && (!q.ask || q.ask(sq.a)));
+// Grossesse : proposée seulement aux femmes (ou si le sexe est inconnu)
+const sqOpts = q => q.o.filter(o => o[0] !== 'preg' || (S.nutri.profile?.sex || sq.a.sex) !== 'm');
 A.suppQuiz = () => {
   const age = E.ageFromBirth(S.nutri.profile?.birth);
   sq = { step: 0, anim: true, askAge: age == null, a: { goals: [], health: [], ...(age != null ? { minor: age < 18 ? 1 : 0 } : {}) } };
@@ -2451,11 +2464,11 @@ function sqView() {
   const q = steps[sq.step], cur = sq.a[q.k];
   h += qzBar(sq.step, steps.length) + `<div class="qz-body${anim}"><div class="qz-head"><p class="qz-step">${t('qzStep', sq.step + 1, steps.length)}</p><h2 class="qz-q">${t(q.q)}</h2>${q.sub ? `<p class="qz-sub">${t(q.sub)}</p>` : q.multi && !q.none ? `<p class="qz-sub">${t('qzPrioSub', q.multi)}</p>` : ''}</div>`;
   const on = o => q.multi ? cur.includes(o[0]) : String(cur) === String(o[0]);
-  h += `<div class="qz-opts${q.multi && !q.none ? ' grid' : ''}">${q.o.map(o => qzOpt(o, on(o), !!q.multi, 'sqPick')).join('')}</div>`;
+  h += `<div class="qz-opts${q.multi && !q.none ? ' grid' : ''}">${sqOpts(q).map(o => qzOpt(o, on(o), !!q.multi, 'sqPick')).join('')}</div>`;
   if (q.multi) h += `<div class="pad top"><button class="btn-primary" data-a="sqNext"${!q.none && !cur.length ? ' disabled' : ''}>${t(q.none && !cur.length ? 'sqNone' : 'continue')}</button></div>`;
   return h + '</div></div>';
 }
-const sqAnswers = () => { const a = sq.a; return { ...a, minor: !!+a.minor, fish: !!+a.fish, sun: !!+a.sun, budget: +a.budget || 0, prot: a.prot === 'unk' ? 'some' : a.prot, sex: S.nutri.profile?.sex }; };
+const sqAnswers = () => { const a = sq.a; return { ...a, minor: !!+a.minor, fish: !!+a.fish, sun: !!+a.sun, mg: a.mg == null ? undefined : !!+a.mg, lactose: a.lactose == null ? false : !!+a.lactose, budget: +a.budget || 0, prot: a.prot === 'unk' ? 'some' : a.prot === undefined ? 'yes' : a.prot, sex: S.nutri.profile?.sex || a.sex }; };
 const sqGo = () => { sq.step++; sq.anim = true; refreshSheet(); qzTop(); };
 A.sqPick = d => {
   const q = sqSteps()[sq.step], o = q.o.find(x => String(x[0]) === d.v);
@@ -2482,8 +2495,14 @@ function suppResultHtml(a) {
   h += `<div class="pad top"><button class="disc" data-a="sqToggleNo" aria-expanded="${sqShowNo}">${tn(sqShowNo ? 'suppHideNo' : 'suppShowNo', r.no.length)}${sqShowNo ? ic.up : ic.down}</button></div>`;
   if (sqShowNo) h += list(t('suppNo'), r.no, ' dim');
   h += `<p class="foot">${t('suppGuideFoot')}</p><div class="pad top"><button class="btn-tinted" data-a="suppGuide">${ic.pill}<span>${t('suppGuide')}</span></button></div>`;
+  h += `<div class="pad top"><button class="btn-tinted danger-t" data-a="suppReset">${ic.trash}<span>${t('qzReset')}</span></button></div>`;
   return h;
 }
+A.suppReset = async () => {
+  const v = await ask(t('qzResetTitle'), t('suppResetMsg'), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('qzReset'), value: 1, style: 'destructive' }]);
+  if (!v) return;
+  S.suppA = null; save(); closeSheet(); render(); haptic(); toast(t('qzResetDone'));
+};
 A.sqToggleNo = () => { sqShowNo = !sqShowNo; refreshSheet(); };
 A.suppResult = () => { if (!S.suppA) return A.suppQuiz(); sq = { step: 99, anim: true, askAge: false, a: { ...S.suppA, goals: [...(S.suppA.goals || [])], health: [...(S.suppA.health || [])] } }; openSheet(sqView, { sq: true, onClose: render }); };
 function suppMineSub() { const r = suppAdvice(S.suppA); return r.yes.length ? esc(r.yes.map(x => L(SUPP[x.id].name)).join(' · ')) : t('suppResNone'); }
@@ -2502,6 +2521,8 @@ function gameFix() {
   const g = S.game; if (!g || g.v !== 2) return;
   g.box ||= { w: 0, s: 0, g: 0 }; g.pep ||= 0; g.sex ||= 'm';
   if (g.chests > 0) { g.box.s += g.chests; g.chests = 0; }
+  // v1.22 : salles des quêtes déjà réussies avant la mise à jour
+  AV.ITEMS.filter(x => x.quest && g.claimed?.[x.quest] && !g.owned.includes(x.id)).forEach(x => g.owned.push(x.id));
 }
 const boxN = () => { const b = S.game?.box || {}; return (b.w || 0) + (b.s || 0) + (b.g || 0); };
 const addBox = (type, n = 1) => { if (type) S.game.box[type] = (S.game.box[type] || 0) + n; };
@@ -2633,9 +2654,35 @@ function vAvatar() {
 }
 function questRow(q, st) {
   const v = qVal(q, st), done = v >= q.goal, cl = qClaimed(q);
-  const rw = `<span class="rw">${ic.claw}${q.c}</span><span class="rw">${q.x} XP</span>${q.ch ? `<span class="rw ch box-${q.ch}">${AV.itemHtml(AV.CHEST[q.ch].img, 'rw-ic')}</span>` : ''}`;
-  return `<div class="row quest${done && !cl ? ' ready' : ''}${cl ? ' claimed' : ''}"><div class="row-main"><div class="row-title">${esc(L(q.name))}</div><div class="q-bar"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * v / q.goal)}%"></div></div><span class="mono">${nf(v, 0)}/${nf(q.goal, 0)}</span></div><div class="q-rw">${rw}</div></div>${cl ? `<span class="q-ok">${ic.check}</span>` : done ? `<button class="q-claim" data-a="avClaim" data-id="${q.id}">${t('avClaim')}</button>` : ''}</div>`;
+  const rw = `<span class="rw">${ic.claw}${q.c}</span><span class="rw">${q.x} XP</span>${q.ch ? `<span class="rw ch box-${q.ch}">${AV.itemHtml(AV.CHEST[q.ch].img, 'rw-ic')}</span>` : ''}${q.bg ? `<span class="rw bgrw"><img class="rw-bg" src="img/av/${q.bg}.png" alt="">${esc(L(AV.ITEM[q.bg].name))}</span>` : ''}`;
+  const go = !done && !cl; // v1.22 : une quête pas finie mène à l'endroit où on la fait
+  return `<div class="row quest${done && !cl ? ' ready' : ''}${cl ? ' claimed' : ''}${go ? ' go' : ''}"${go ? ` data-a="questGo" data-id="${q.id}" role="button" tabindex="0"` : ''}><div class="row-main"><div class="row-title">${esc(L(q.name))}</div><div class="q-bar"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * v / q.goal)}%"></div></div><span class="mono">${nf(v, 0)}/${nf(q.goal, 0)}</span></div><div class="q-rw">${rw}</div></div>${cl ? `<span class="q-ok">${ic.check}</span>` : done ? `<button class="q-claim" data-a="avClaim" data-id="${q.id}">${t('avClaim')}</button>` : `<span class="chev">${ic.chev}</span>`}</div>`;
 }
+// v1.22 : toucher une quête emmène là où elle se fait (onglet + feuille à ouvrir)
+function questTab(k, then) {
+  closeAll(); tab = k; render(); window.scrollTo(0, 0);
+  if (then) setTimeout(then, 280);
+}
+A.questGo = d => {
+  const k = String(d.id || '').replace(/_\d+$/, ''); haptic();
+  const W = () => questTab('workout');
+  ({
+    st_program: () => questTab('workout', () => A.progCreate()),
+    st_gear: () => questTab('workout', () => A.gearOpen()),
+    st_macros: () => questTab('nutrition', () => A.openCalc()),
+    st_food: () => questTab('nutrition', () => A.addFood()), q_food: () => questTab('nutrition', () => A.addFood()),
+    w_food: () => questTab('nutrition', () => A.addFood()), w_prot: () => questTab('nutrition', () => A.addFood()),
+    st_scan: () => questTab('nutrition', () => { A.addFood(); setTimeout(() => A.scanOpen(), 350); }),
+    st_supps: () => questTab('nutrition', () => A.suppQuiz()),
+    st_body: () => { progSeg = 'body'; questTab('progress', () => A.addBody()); },
+    q_body: () => { progSeg = 'body'; questTab('progress', () => A.addBody()); },
+    w_body: () => { progSeg = 'body'; questTab('progress', () => A.addBody()); },
+    st_photo: () => { progSeg = 'body'; questTab('progress', () => A.openPhotos()); },
+    w_ring50: () => { progSeg = 'week'; questTab('progress'); }, w_ring100: () => { progSeg = 'week'; questTab('progress'); },
+    st_name: () => A.avRename(),
+    q_dino: () => { avSeg = 'dinos'; render(); window.scrollTo(0, 0); },
+  }[k] || W)();
+};
 function avQuests(st) {
   const Qs = AV.QUESTS.filter(q => qShown(q, st)), week = Qs.filter(q => q.grp === 'week'), start = Qs.filter(q => q.grp === 'start' && !qClaimed(q));
   const series = {}; Qs.filter(q => q.grp === 'long').forEach(q => { const k = q.id.replace(/_\d+$/, ''); (series[k] ||= []).push(q); });
@@ -2667,14 +2714,14 @@ function avUnlocks() {
 }
 const SLOT_L = { head: 'slHead', eyes: 'slEyes', neck: 'slNeck', waist: 'slWaist', back: 'slBack', floor: 'slFloor', bg: 'slBg' };
 // Verrou d'un objet pas encore à soi : boutique au niveau 2, décors au niveau 3
-const itemLock = x => x.chest ? 0 : x.slot === 'bg' && !avOpen('bg') ? 3 : !avOpen('shop') ? 2 : 0;
+const itemLock = x => x.chest || x.quest ? 0 : x.slot === 'bg' && !avOpen('bg') ? 3 : !avOpen('shop') ? 2 : 0;
 function avWardrobe() {
   const g = S.game;
   let h = `<div class="chips">${AV.SLOTS_AV.map(k => `<button class="chip${avSlot === k ? ' on' : ''}" data-a="avSlot" data-k="${k}">${t(SLOT_L[k])}</button>`).join('')}</div>`;
   const items = AV.ITEMS.filter(x => x.slot === avSlot);
   const card = x => {
-    const own = g.owned.includes(x.id), on = g.eq[avSlot] === x.id, lk = !own && itemLock(x), lock = !own && x.chest;
-    const tag = on ? `<span class="it-tag on">${t('avWorn')}</span>` : own ? `<span class="it-tag">${t('avOwned')}</span>` : lock ? `<span class="it-tag lock">${ic.chest}${t('avInChest')}</span>` : lk ? `<span class="it-tag lock">${t('avLvlLock', lk)}</span>` : `<span class="it-tag buy">${ic.claw}${x.price}</span>`;
+    const own = g.owned.includes(x.id), on = g.eq[avSlot] === x.id, lk = !own && itemLock(x), lock = !own && (x.chest || x.quest);
+    const tag = on ? `<span class="it-tag on">${t('avWorn')}</span>` : own ? `<span class="it-tag">${t('avOwned')}</span>` : x.quest ? `<span class="it-tag lock">${t('avByQuest')}</span>` : lock ? `<span class="it-tag lock">${ic.chest}${t('avInChest')}</span>` : lk ? `<span class="it-tag lock">${t('avLvlLock', lk)}</span>` : `<span class="it-tag buy">${ic.claw}${x.price}</span>`;
     return `<button class="it-card${on ? ' on' : ''}${lock || lk ? ' locked' : ''}${x.slot === 'bg' ? ' bg' : ''}" style="--rar:${AV.RAR_COL[x.rar]}" data-a="avItem" data-id="${x.id}"><span class="it-prev">${AV.itemHtml(x.id)}</span><b>${esc(L(x.name))}</b><span class="it-rar">${t('rar_' + x.rar)}</span>${tag}</button>`;
   };
   h += `<div class="it-grid">${avSlot !== 'bg' ? `<button class="it-card none${g.eq[avSlot] ? '' : ' on'}" data-a="avItem" data-id=""><span class="it-prev"><span class="qmark">–</span></span><b>${t('avNone')}</b></button>` : ''}${items.map(card).join('')}</div>`;
@@ -2709,8 +2756,10 @@ A.avClaim = d => {
   const q = AV.QUEST[d.id], st = gameStats(); if (!q || qClaimed(q) || q.get(st) < q.goal) return;
   const g = S.game;
   if (q.grp === 'week') { if (g.wk.ws !== curWeek()) g.wk = { ws: curWeek(), ids: [] }; g.wk.ids.push(q.id); } else g.claimed[q.id] = Date.now();
-  g.coins += q.c; g.xp += q.x; addBox(q.ch); save(); haptic();
-  toast(t('avGot', q.c, q.x) + (q.ch ? ' · ' + t('avGotChest') : ''));
+  g.coins += q.c; g.xp += q.x; addBox(q.ch);
+  const nbg = q.bg && !g.owned.includes(q.bg); if (nbg) g.owned.push(q.bg); // v1.22 : salle offerte
+  save(); haptic();
+  toast(t('avGot', q.c, q.x) + (q.ch ? ' · ' + t('avGotChest') : '') + (nbg ? ' · ' + t('avGotBg', L(AV.ITEM[q.bg].name)) : ''));
   render(); checkLevel();
 };
 A.avFeat = d => {
@@ -2732,6 +2781,7 @@ A.avItem = async d => {
   if (!d.id) { delete g.eq[avSlot]; save(); render(); return; }
   if (g.owned.includes(x.id)) { if (g.eq[x.slot] === x.id && x.slot !== 'bg') delete g.eq[x.slot]; else g.eq[x.slot] = x.id; save(); haptic(); render(); return; }
   if (x.chest) { toast(t('avOnlyChest')); return; }
+  if (x.quest) { toast(t('avQuestBg', L(AV.QUEST[x.quest].name))); return; }
   const lk = itemLock(x); if (lk) { toast(t('avLockedLvl', lk)); return; }
   if (g.coins < x.price) { toast(t('avNotEnough', x.price - g.coins)); return; }
   const v = await ask(t('avBuyQ', L(x.name)), t('avBuyMsg', x.price, nf(g.coins, 0)), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('avBuy'), value: 1 }]);
@@ -2985,7 +3035,7 @@ A.settings = () => openSheet(() => {
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('effortFoot')}</p><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.21' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.22' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 A.setEffort = d => { S.settings.effort = d.k; save(); refreshSheet(); render(); haptic(); };

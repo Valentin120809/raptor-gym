@@ -34,17 +34,19 @@ export const UNLOCKS = [
 ];
 export const unlocked = (lvl, id) => lvl >= (UNLOCKS.find(u => u.id === id)?.lvl || 0);
 
-// ---- Personnage : 5 sprites (img/av/hero0..4.png) et points d'accroche des accessoires (en pixels natifs) ----
+// ---- Personnage : 5 sprites (img/av/hero0..4.png, redessinés plus finement en v1.22) et points d'accroche des accessoires (en pixels natifs) ----
 // hx = centre de la tête, ex/ey = centre des yeux, n = cou, wx/wy = taille (haut du short), ww = largeur du short, sy/sw = épaules
 // hk = taille de la tête par rapport à celle du gars (accessoires de tête)
 const R = (o) => ({ ey: 13.5, hk: 1, wx: o.nx, ...o });
 export const RIG = [
-  R({ w: 32, h: 103, hx: 15.5, ex: 14, nx: 15, ny: 22, wy: 56, ww: 23, sy: 25, sw: 20 }),
-  R({ w: 38, h: 104, hx: 19.5, ex: 18, nx: 18.5, ny: 22, wy: 54, ww: 25, sy: 25, sw: 26 }),
-  R({ w: 44, h: 105, hx: 22.5, ex: 21, nx: 22, ny: 21, wy: 50, ww: 26, sy: 24, sw: 30 }),
-  R({ w: 49, h: 108, hx: 25.5, ex: 24, nx: 25, ny: 21, wy: 52, ww: 31, sy: 23, sw: 36 }),
-  R({ w: 55, h: 110, hx: 27.5, ex: 26, nx: 27, ny: 20, wy: 54, ww: 33, sy: 22, sw: 40 }),
+  R({ w: 46, h: 122, hx: 24.0, ex: 23.0, ey: 28.0, hk: 1.07, nx: 24.0, ny: 36.0, wy: 72.0, ww: 24.0, sy: 39.0, sw: 25.3 }),
+  R({ w: 60, h: 126, hx: 30.5, ex: 29.4, ey: 23.0, hk: 1.24, nx: 30.5, ny: 31.0, wy: 74.0, ww: 31.0, sy: 38.0, sw: 29.9 }),
+  R({ w: 76, h: 130, hx: 41.5, ex: 41.5, ey: 23.0, hk: 1.17, nx: 41.5, ny: 31.0, wy: 78.0, ww: 35.0, sy: 38.0, sw: 36.8 }),
+  R({ w: 129, h: 137, hx: 68.5, ex: 68.5, ey: 24.0, hk: 1.4, nx: 68.5, ny: 36.0, wy: 86.0, ww: 49.0, sy: 29.9, sw: 57.5 }),
+  R({ w: 131, h: 137, hx: 71.5, ex: 71.5, ey: 24.0, hk: 1.3, nx: 71.5, ny: 36.0, wy: 84.0, ww: 46.0, sy: 31.0, sw: 57.5 }),
 ];
+// Hauteur à l'écran (en pixels « du gars » de la v1.20) : les deux versions, dessinées plus finement, sont réduites à cette taille
+export const SHOW_H = [103, 104, 105, 108, 110];
 // Version féminine (img/av/heroF0..4.png) : dessinée un peu plus finement, affichée à la même hauteur que le gars
 export const RIG_F = [
   R({ w: 37, h: 124, hx: 21.5, ex: 21.5, ey: 19.5, nx: 21.5, ny: 30, wx: 20.5, wy: 64, ww: 23, sy: 31, sw: 22 }),
@@ -98,6 +100,11 @@ export const ITEMS = [
   I('bg_beach', 'bg', 'Plage', 'Beach', 'Spiaggia', 220, 'r'),
   I('bg_jungle', 'bg', 'Jungle préhistorique', 'Prehistoric jungle', 'Giungla preistorica', 0, 'e', { chest: 1 }),
   I('bg_volcano', 'bg', 'Volcan', 'Volcano', 'Vulcano', 0, 'l', { chest: 1 }),
+  // v1.22 : salles gagnées seulement avec des quêtes (pas en boutique ni dans les coffres), pour les deux avatars
+  I('bg_garage', 'bg', 'Salle old school', 'Old school gym', 'Palestra old school', 0, 'r', { quest: 'q_wk_10' }),
+  I('bg_neon', 'bg', 'Salle néon', 'Neon gym', 'Palestra al neon', 0, 'r', { quest: 'q_weeks_4' }),
+  I('bg_studio', 'bg', 'Studio pastel', 'Pastel studio', 'Studio pastello', 0, 'e', { quest: 'q_wk_25' }),
+  I('bg_roof', 'bg', 'Salle sur le toit', 'Rooftop gym', 'Palestra sul tetto', 0, 'l', { quest: 'q_wk_50' }),
 ];
 export const ITEM = Object.fromEntries(ITEMS.map(x => [x.id, x]));
 export const SLOTS_AV = ['head', 'eyes', 'neck', 'waist', 'back', 'floor', 'bg'];
@@ -116,7 +123,7 @@ const randInt = (a, b, rnd) => a + Math.floor(rnd() * (b - a + 1) / 5) * 5;
 // Objet tiré selon le coffre : bois → communs / rares ; argent → rares / épiques ; or → épiques / légendaires (exclusifs des coffres d'abord)
 function chestItem(type, owned, rnd) {
   const ok = { w: ['c', 'r'], s: ['r', 'e'], g: ['e', 'l'] }[type];
-  const free = ITEMS.filter(x => !owned.includes(x.id));
+  const free = ITEMS.filter(x => !owned.includes(x.id) && !x.quest);
   let pool = free.filter(x => ok.includes(x.rar) && (type === 'w' ? !x.chest : true));
   if (type === 'g' && pool.some(x => x.chest)) pool = pool.filter(x => x.chest);
   if (!pool.length) pool = free.filter(x => !x.chest || type !== 'w');
@@ -211,7 +218,7 @@ const ACC = {
 const FLOOR_W = { it_db: 26, it_kb: 15, it_shaker: 11, it_wrist: 20, it_gloves: 24, it_shoes: 26, it_trophy: 19, it_bottle: 9, it_rope: 22, it_plate: 18, it_pinkdb: 24, it_mat: 22, it_tub: 13 };
 // Personnage habillé ; u = taille d'un pixel natif à l'écran
 export function heroHtml(stage, eq = {}, u = 2, { aura = false, sex = 'm' } = {}) {
-  const r = rigOf(stage, sex), k = RIG[stage].h / r.h; // même hauteur à l'écran pour les deux versions
+  const r = rigOf(stage, sex), k = SHOW_H[stage] / r.h; // même hauteur à l'écran pour les deux versions
   const uu = u * k;
   const acc = id => { if (!ITEM[id]) return ''; const [x, y, w, tx, ty] = accPos(id, r, 1 / k); return spr(id, `left:${px(x * uu)};top:${px(y * uu)};width:${px(w * uu)};transform:translate(${tx}%,${ty}%)`, 'acc'); };
   const back = eq.back ? acc(eq.back) : '', front = ['floor', 'waist', 'neck', 'eyes', 'head'].map(s => eq[s] ? acc(eq[s]) : '').join('');
@@ -274,6 +281,8 @@ export const QUESTS = [
   Q('w_body', 'week', 'Noter ton poids cette semaine', 'Log your weight this week', 'Annota il tuo peso questa settimana', s => s.wk.body, 1, 20, 15),
 ];
 export const QUEST = Object.fromEntries(QUESTS.map(q => [q.id, q]));
+// v1.22 : quêtes qui offrent une salle (décor)
+ITEMS.filter(x => x.quest).forEach(x => { if (QUEST[x.quest]) QUEST[x.quest].bg = x.id; else throw new Error('quête inconnue ' + x.quest); });
 // Phrases quand on touche l'avatar : soutien, jamais de pression
 export const CHEERS = [
   T3('Chaque séance compte, même les petites.', 'Every workout counts, even the small ones.', 'Ogni allenamento conta, anche quelli piccoli.'),

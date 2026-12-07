@@ -2,7 +2,7 @@
 
 export const MUSCLES = {
   pecs: { fr: 'Pectoraux', en: 'Chest', it: 'Pettorali' },
-  dos: { fr: 'Dos', en: 'Back', it: 'Dorso' },
+  dos: { fr: 'Grand dorsal', en: 'Lats', it: 'Gran dorsale' }, // v1.22 : c'est le grand dorsal (trapèzes, rhomboïdes, lombaires à part)
   traps: { fr: 'Trapèzes', en: 'Traps', it: 'Trapezi' },
   lombaires: { fr: 'Lombaires', en: 'Lower back', it: 'Lombari' },
   epaules: { fr: 'Épaules', en: 'Shoulders', it: 'Spalle' },
