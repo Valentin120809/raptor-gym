@@ -467,6 +467,28 @@ D.it_wings = (T, a, c) => {
   if (c.view === 'b') { T.outline(c.body, c.o, p.o); } else { L.outline(c.body, c.o, null); c.back.over(L); }
 };
 
+// ---------- Tenues (v1.25) ----------
+const FITS = {
+  fit_red: { top: '#D7263D' }, fit_green: { top: '#2FA35A' }, fit_white: { top: '#EEF0F4' }, fit_black: { top: '#2A2830' },
+  fit_pink: { top: '#F06BA8', bot: '#3A2F45' }, fit_grey: { bot: '#8A8F98' }, fit_raptor: { top: '#5E8C3A', bot: '#C9A86A' },
+  fit_purple: { top: '#7C4DDB', bot: '#26203A' }, fit_gold: { top: '#E8B923', bot: '#1E1E22' },
+};
+function hsl(c) { const [r, g, b] = rgbOf(c).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)); const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [(h * 60 + 360) % 360, s, l]; }
+// Couleur cible modulée par la luminosité du pixel d'origine (les plis et ombres restent)
+function shadeTo(target, l, l0) { const k = Math.max(0.25, Math.min(1.75, l / l0)); const [r, g, b] = rgbOf(hex(target)); return pack(...[r, g, b].map(v => Math.max(0, Math.min(255, Math.round(k <= 1 ? v * k : v + (255 - v) * (k - 1) * 0.7))))); }
+function recolor(body, fit, a) {
+  const top = [], bot = [];
+  body.each((x, y, c) => {
+    const [h, s, l] = hsl(c);
+    if (fit.top && h >= 195 && h <= 262 && s > 0.22 && l > 0.12 && l < 0.85) top.push([x, y, l]);
+    else if (fit.bot && y >= a.wy - 3 && y <= a.hip + 2 && s < 0.2 && l < 0.33 && l > 0.03) bot.push([x, y, l]);
+  });
+  const med = L => { const v = L.map(p => p[2]).sort((p, q) => p - q); return v[v.length >> 1] || 0.5; };
+  const t0 = med(top), b0 = med(bot);
+  top.forEach(([x, y, l]) => body.set(x, y, shadeTo(fit.top, l, t0)));
+  bot.forEach(([x, y, l]) => body.set(x, y, shadeTo(fit.bot, l, b0)));
+}
+
 // ---------- Rendu complet (corps + accessoires) ----------
 const imgs = new Map();
 function loadImg(src) {
@@ -476,7 +498,7 @@ function loadImg(src) {
 export const bodySrc = (stage, sex, view) => `img/av/${sex === 'f' ? (view === 'b' ? 'heroFB' : 'heroF') : (view === 'b' ? 'heroB' : 'hero')}${stage}.png`;
 const cache = new Map(), ready = new Map();
 export async function render(stage, sex, view, eq) {
-  const key = [stage, sex, view, ...['head', 'eyes', 'neck', 'waist', 'back'].map(k => eq[k] || '')].join('|');
+  const key = [stage, sex, view, ...['head', 'eyes', 'neck', 'waist', 'back', 'fit'].map(k => eq[k] || '')].join('|');
   if (cache.has(key)) return cache.get(key);
   const p = (async () => {
     const im = await loadImg(bodySrc(stage, sex, view));
@@ -488,6 +510,8 @@ export async function render(stage, sex, view, eq) {
     const mk = () => new Lay(W, H, PX, PT);
     const body = mk(); body.d.set(new Uint32Array(id.data.buffer));
     const back = mk(), front = mk();
+    // v1.25 : tenue (débardeur / short recolorés, ombres gardées)
+    const fit = eq.fit && FITS[eq.fit]; if (fit) recolor(body, fit, a);
     const ctx = {
       body, back, front, sex, view, o: hex(sex === 'f' ? '#2d1c24' : '#46002d'),
       // efface les cheveux au-dessus d'une ligne, hors de l'objet (bonnet, casquette, casque) ; la queue de cheval reste
@@ -528,10 +552,10 @@ export async function render(stage, sex, view, eq) {
 export function paintAll(root = document) {
   root.querySelectorAll('canvas[data-wear]:not([data-done])').forEach(cv => {
     cv.dataset.done = '1';
-    const [stage, sex, view, head, eyes, neck, waist, back] = cv.dataset.wear.split('|');
+    const [stage, sex, view, head, eyes, neck, waist, back, fit] = cv.dataset.wear.split('|');
     const done = ready.get(cv.dataset.wear);
     if (done) { cv.getContext('2d').drawImage(done, 0, 0); return; }
-    render(+stage, sex, view, { head, eyes, neck, waist, back }).then(src => { const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(src, 0, 0); }).catch(() => {});
+    render(+stage, sex, view, { head, eyes, neck, waist, back, fit }).then(src => { const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(src, 0, 0); }).catch(() => {});
   });
 }
 if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {

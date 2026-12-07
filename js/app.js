@@ -624,6 +624,9 @@ function homeCards() {
     const r = E.weekRecap(S.workouts, exById, lw);
     if (r.count) h += homeCard(ic.recap, t('recapReady'), tn('nWorkouts', r.count) + (r.prs.length ? ' · ' + tn('nRecords', r.prs.length) : ''), t('see'), 'openRecap', 'skipRecap', { w: lw });
   }
+  // v1.25 : exercices qui stagnent depuis 3 séances → semaine plus légère proposée
+  const st = stalledList();
+  if (st.length) h += homeCard(ic.pause, t('stallTitle'), t('stallSub', st.slice(0, 2).map(id => exName(id)).join(', ') + (st.length > 2 ? ' +' + (st.length - 2) : '')), t('stallLight'), 'stallLight', 'stallLater');
   const first = S.workouts.reduce((m, w) => Math.min(m, w.start), Infinity);
   if (E.backupDue({ last: S.lastBackup, snooze: S.backupSnooze, count: S.workouts.length, first: isFinite(first) ? first : 0 })) {
     h += homeCard(ic.save, t('backupDue'), S.lastBackup ? t('lastBackupAgo', daysAgo(S.lastBackup)) : t('neverBackedUp'), t('backupNow'), 'exportData', 'snoozeBackup');
@@ -636,6 +639,20 @@ A.welcomeSkip = () => { S.welcome = 'done'; save(); render(); };
 A.gearLater = () => { S.settings.gearAsked = true; save(); render(); };
 A.skipRecap = () => { S.recapSeen = lastWeekStart(); save(); render(); };
 A.snoozeBackup = () => { S.backupSnooze = Date.now(); save(); render(); };
+// v1.25 : stagnation (S.light = {exId: fin de la semaine légère}, S.stallSeen = {exId: date de la séance déjà signalée})
+const lightOn = id => (S.light?.[id] || 0) > Date.now();
+function stalledList() {
+  const ids = [...new Set(S.workouts.filter(w => Date.now() - w.start < 21 * 864e5).flatMap(w => w.exercises.map(e => e.exId)))];
+  return ids.filter(id => { if (noRecords(id) || lightOn(id)) return false; const r = E.stall(E.sessionsFor(S.workouts, id)); return r && (S.stallSeen?.[id] || 0) < E.sessionsFor(S.workouts, id)[0].date; });
+}
+A.stallLight = async () => {
+  const ids = stalledList(); if (!ids.length) return;
+  const ok = await ask(t('stallTitle'), t('stallExpl', ids.map(id => exName(id)).join(', ')), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('stallLight'), value: 1 }]);
+  if (!ok) return;
+  S.light = S.light || {}; ids.forEach(id => { S.light[id] = Date.now() + 7 * 864e5; });
+  save(); haptic(); render(); toast(t('stallOn'));
+};
+A.stallLater = () => { S.stallSeen = S.stallSeen || {}; stalledList().forEach(id => { S.stallSeen[id] = E.sessionsFor(S.workouts, id)[0].date; }); save(); render(); };
 
 function mkEx(exId, it) {
   // Hors programme : fourchette logique selon l'exercice (v1.15) et suggestion de progression quand même
@@ -717,7 +734,7 @@ const sugOpts = ex => ({ ...ex, assist: !!exById(ex.exId).assist });
 const noRecords = id => { const e = exById(id); return !!(e.assist || e.timed); };
 function exCard(ex, i, w) {
   const sess = E.sessionsFor(S.workouts, ex.exId);
-  const sug = ex.prog && !ex.sugDone && !exById(ex.exId).timed ? E.suggest(sess, sugOpts(ex)) : null;
+  const sug = ex.sugDone || exById(ex.exId).timed ? null : lightOn(ex.exId) ? E.lightWeek(sess, sugOpts(ex)) : ex.prog ? E.suggest(sess, sugOpts(ex)) : null;
   const linkedPrev = i > 0 && w.exercises[i - 1].ss;
   const rest = restOf(ex);
   let h = `<section class="card ex-card${ex.ss || linkedPrev ? ' ss' : ''}">`;
@@ -753,6 +770,7 @@ function sugBadge(s, i) {
   let txt, icon;
   if (s.kind === 'load') { txt = t('sugLoad', nf(s.weight), s.reps[0]); icon = ic.up; }
   else if (s.kind === 'reps') { txt = t('sugReps', nf(s.weight)); icon = ic.plus; }
+  else if (s.kind === 'light') { txt = t('sugLight', nf(s.weight)); icon = ic.pause; }
   else { txt = t('sugHold', nf(s.weight), nf(s.deload)); icon = ic.pause; }
   return `<div class="sug"><span class="sug-ic">${icon}</span><span class="sug-txt">${txt}</span><button class="sug-btn" data-a="applySug" data-i="${i}">${s.kind === 'hold' ? t('keep') : t('apply')}</button>${s.kind === 'hold' ? `<button class="sug-btn alt" data-a="applySug" data-i="${i}" data-deload="1">${s.deload > s.weight ? '+5 %' : '−5 %'}</button>` : ''}<button class="sug-x" data-a="dismissSug" data-i="${i}" aria-label="${t('ignore')}">${ic.x}</button></div>`;
 }
@@ -833,7 +851,8 @@ A.restPick = async d => {
 };
 A.applySug = d => {
   const ex = AX(d);
-  const sug = E.suggest(E.sessionsFor(S.workouts, ex.exId), sugOpts(ex)); if (!sug) return;
+  const sess = E.sessionsFor(S.workouts, ex.exId), sug = lightOn(ex.exId) ? E.lightWeek(sess, sugOpts(ex)) : E.suggest(sess, sugOpts(ex)); if (!sug) return;
+  if (sug.kind === 'light' && sug.drop && ex.sets.filter(s => s.type !== 'w' && !s.done).length > 2) { const k = ex.sets.map(s => s.type !== 'w' && !s.done).lastIndexOf(true); if (k >= 0) ex.sets.splice(k, 1); }
   const plan = E.planSets(sug, Math.max(1, ex.sets.filter(s => s.type !== 'w').length), !!d.deload);
   let k = 0;
   ex.sets.forEach(s => { if (s.type === 'w') return; const pl = plan[Math.min(k++, plan.length - 1)]; if (!s.done) { s.w = pl.w; s.r = pl.r; } });
@@ -1429,6 +1448,8 @@ A.exDetail = d => {
     if (sess.length && !noRecords(id)) {
       h += sec(t('records')) + `<div class="stats">${stat(rec.e1rm ? nf(rec.e1rm) + ' kg' : '–', t('e1rm'))}${stat(nf(rec.maxW) + ' kg', t('maxLoad'))}${stat(rec.bestSet ? nf(rec.bestSet.w) + '×' + rec.bestSet.r : '–', t('bestSet'))}</div>`;
       h += goalRow(id, rec.e1rm);
+      if (lightOn(id)) h += `<p class="foot acc">${t('stallActive')}</p>`;
+      else if (E.stall(sess)) h += `<p class="foot">${t('stallEx')}</p>`;
       const pts = [...sess].reverse().map(s => ({ x: s.date, y: E.bestE1rm(s.sets) })).filter(p => p.y > 0);
       h += sec(t('e1rmEvolution')) + `<div class="group chart">${lineChart(pts)}</div>`;
     }
@@ -2732,7 +2753,7 @@ function avUnlocks() {
   const lv = avLvl();
   return sec(t('avUnlocks')) + `<div class="group">${AV.UNLOCKS.map(u => `<div class="row${lv >= u.lvl ? ' claimed' : ''}"><div class="row-main"><div class="row-title">${esc(L(u.name))}</div></div><span class="${lv >= u.lvl ? 'q-ok' : 'lvl-tag'}">${lv >= u.lvl ? ic.check : t('avLvlLock', u.lvl)}</span></div>`).join('')}</div>`;
 }
-const SLOT_L = { head: 'slHead', eyes: 'slEyes', neck: 'slNeck', waist: 'slWaist', back: 'slBack', floor: 'slFloor', bg: 'slBg' };
+const SLOT_L = { fit: 'slFit', head: 'slHead', eyes: 'slEyes', neck: 'slNeck', waist: 'slWaist', back: 'slBack', floor: 'slFloor', bg: 'slBg' };
 // Verrou d'un objet pas encore à soi : boutique au niveau 2, décors au niveau 3
 const itemLock = x => x.chest || x.quest ? 0 : x.slot === 'bg' && !avOpen('bg') ? 3 : !avOpen('shop') ? 2 : 0;
 function avWardrobe() {
@@ -2793,6 +2814,14 @@ A.avCheer = () => {
   if (avSex() === 'f') c = c.replace('Fier de toi', 'Fière de toi').replace('champion.', 'championne.').replace('Fiero di te', 'Fiera di te').replace('campione.', 'campionessa.');
   b.textContent = c; b.hidden = false;
   sc.classList.remove('cheer'); void sc.offsetWidth; sc.classList.add('cheer'); haptic();
+  // v1.25 : le perso gonfle les muscles, petites étoiles autour de lui
+  const rig = sc.querySelector('.rig'), box = sc.getBoundingClientRect(), r = rig?.getBoundingClientRect();
+  if (r) for (let i = 0; i < 6; i++) {
+    const s2 = document.createElement('span'), ang = (i / 6) * Math.PI * 2 + Math.random() * 0.5;
+    s2.className = 'av-spark'; s2.style.left = (r.left - box.left + r.width / 2 - 7) + 'px'; s2.style.top = (r.top - box.top + r.height * 0.35) + 'px';
+    s2.style.setProperty('--dx', Math.round(Math.cos(ang) * (r.width * 0.7 + 10)) + 'px'); s2.style.setProperty('--dy', Math.round(Math.sin(ang) * (r.height * 0.45)) + 'px');
+    s2.style.animationDelay = (i * 40) + 'ms'; sc.appendChild(s2); setTimeout(() => s2.remove(), 1200);
+  }
   clearTimeout(cheerT); cheerT = setTimeout(() => { b.hidden = true; }, 2800);
 };
 A.avClaim = d => {
@@ -3078,7 +3107,7 @@ A.settings = () => openSheet(() => {
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('effortFoot')}</p><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.24' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.25' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeOpen' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 A.setEffort = d => { S.settings.effort = d.k; save(); refreshSheet(); render(); haptic(); };
@@ -3263,11 +3292,12 @@ C.importFile = async (d, el) => {
 const appIcon = () => document.querySelector('link[rel="apple-touch-icon"]')?.href || 'icons/icon-180.png';
 function welcomeView() {
   const gd = gearSet(), pd = S.programs.length > 0, md = !!S.nutri.targets, all = gd && pd && md;
-  const step = (n, done, title, sub, a, data = {}) => row({ title: `<span class="wl-n${done ? ' done' : ''}">${done ? ic.check : n}</span><span${done ? '' : ' class="acc"'}>${title}</span>`, sub, a, data, chev: !done, right: done ? `<span class="wl-ok">${t('stepDone')}</span>` : '' });
+  // v1.25 : une étape faite reste touchable (refaire le QCM des macros ou du programme, changer le matériel)
+  const step = (n, done, title, sub, a, data = {}) => row({ title: `<span class="wl-n${done ? ' done' : ''}">${done ? ic.check : n}</span><span${done ? '' : ' class="acc"'}>${title}</span>`, sub, a, data, chev: true, right: done ? `<span class="wl-ok">${t('stepRedo')}</span>` : '' });
   let h = '<div class="sheet-body wl">';
   h += `<img class="wl-logo" src="${appIcon()}" alt=""><h1 class="wl-title">${t('welcomeTitle')}</h1><p class="wl-txt">${t('welcomeTxt')}</p>`;
   h += `<div class="pad"><div class="seg wl-lang">${[['fr', 'Français'], ['en', 'English'], ['it', 'Italiano']].map(([k, l]) => `<button class="${S.settings.lang === k ? 'on' : ''}" data-a="welcomeLang" data-k="${k}">${l}</button>`).join('')}</div></div>`;
-  h += sec(t('welcomeSteps')) + `<div class="group">${step(1, gd, t('stepGear'), gd ? esc(gearSummary()) : t('stepGearSub'), 'gearOpen')}${step(2, pd, t('stepProgram'), t('stepProgramSub'), pd ? '' : 'quizOpen', { onb: 1 })}${step(3, md, t('stepMacros'), t('stepMacrosSub'), md ? '' : 'macroQuiz', { onb: 1 })}</div>`;
+  h += sec(t('welcomeSteps')) + `<div class="group">${step(1, gd, t('stepGear'), gd ? esc(gearSummary()) : t('stepGearSub'), 'gearOpen')}${step(2, pd, t('stepProgram'), t('stepProgramSub'), 'quizOpen', { onb: 1 })}${step(3, md, t('stepMacros'), t('stepMacrosSub'), 'macroQuiz', { onb: 1 })}</div>`;
   h += `<p class="foot">${t('welcomeFoot')}</p>`;
   if (all) h += `<div class="pad top"><button class="btn-primary" data-a="welcomeDone">${t('letsGo')}</button></div>`;
   else h += `<div class="pad top"><button class="btn-primary" data-a="welcomeNext">${t(gd || pd || md ? 'continue' : 'start')}</button></div><div class="pad"><button class="btn-tinted" data-a="welcomeLater">${t('later')}</button></div>`;

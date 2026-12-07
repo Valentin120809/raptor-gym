@@ -97,6 +97,16 @@ export const ITEMS = [
   I('it_mat', 'floor', 'Tapis de yoga', 'Yoga mat', 'Tappetino yoga', 80, 'c'),
   I('it_plate', 'floor', 'Disque de 20 kg', '20 kg plate', 'Disco da 20 kg', 90, 'c'),
   I('it_tub', 'floor', 'Pot de protéines', 'Protein tub', 'Barattolo di proteine', 100, 'r'),
+  // v1.25 : tenues (débardeur + short recolorés sur le perso) — top / bot = couleurs ; null = couleur d'origine
+  I('fit_red', 'fit', 'Tenue rouge', 'Red outfit', 'Completo rosso', 120, 'c', { top: '#D7263D' }),
+  I('fit_green', 'fit', 'Tenue verte', 'Green outfit', 'Completo verde', 120, 'c', { top: '#2FA35A' }),
+  I('fit_white', 'fit', 'Débardeur blanc', 'White tank top', 'Canotta bianca', 140, 'c', { top: '#EEF0F4' }),
+  I('fit_black', 'fit', 'Tout en noir', 'All black', 'Tutto nero', 160, 'r', { top: '#2A2830' }),
+  I('fit_pink', 'fit', 'Tenue rose', 'Pink outfit', 'Completo rosa', 160, 'r', { top: '#F06BA8', bot: '#3A2F45' }),
+  I('fit_grey', 'fit', 'Short gris', 'Grey shorts', 'Pantaloncini grigi', 140, 'r', { bot: '#8A8F98' }),
+  I('fit_raptor', 'fit', 'Tenue raptor', 'Raptor outfit', 'Completo raptor', 0, 'e', { chest: 1, top: '#5E8C3A', bot: '#C9A86A' }),
+  I('fit_purple', 'fit', 'Tenue violette', 'Purple outfit', 'Completo viola', 0, 'e', { chest: 1, top: '#7C4DDB', bot: '#26203A' }),
+  I('fit_gold', 'fit', 'Tenue de légende', 'Legend outfit', 'Completo leggendario', 0, 'l', { chest: 1, top: '#E8B923', bot: '#1E1E22' }),
   I('bg_gym', 'bg', 'Salle de muscu', 'Gym', 'Palestra', 0, 'c'),
   I('bg_beach', 'bg', 'Plage', 'Beach', 'Spiaggia', 220, 'r'),
   I('bg_jungle', 'bg', 'Jungle préhistorique', 'Prehistoric jungle', 'Giungla preistorica', 0, 'e', { chest: 1 }),
@@ -108,7 +118,7 @@ export const ITEMS = [
   I('bg_roof', 'bg', 'Salle sur le toit', 'Rooftop gym', 'Palestra sul tetto', 0, 'l', { quest: 'q_wk_50' }),
 ];
 export const ITEM = Object.fromEntries(ITEMS.map(x => [x.id, x]));
-export const SLOTS_AV = ['head', 'eyes', 'neck', 'waist', 'back', 'floor', 'bg'];
+export const SLOTS_AV = ['fit', 'head', 'eyes', 'neck', 'waist', 'back', 'floor', 'bg'];
 export const STARTER = ['bg_gym'];
 export const RAR_COL = { c: '#8E8E93', r: '#2F6FE0', e: '#8B5CF6', l: '#D4A20B' };
 // ---- Coffres (v1.21) : bois = 1 récompense, argent = 2, or = 3 ----
@@ -192,7 +202,7 @@ const FLOOR_W = { it_db: 26, it_kb: 15, it_shaker: 11, it_wrist: 20, it_gloves: 
 // Personnage habillé ; u = taille d'un pixel natif à l'écran
 // v1.23 : le perso et ses accessoires portés sont peints dans une toile (js/wear.js) sur la même grille de pixels ;
 // view = 'f' (face) ou 'b' (dos). Seuls les objets posés au sol restent des images à côté des pieds.
-const WEAR_SLOTS = ['head', 'eyes', 'neck', 'waist', 'back'];
+const WEAR_SLOTS = ['head', 'eyes', 'neck', 'waist', 'back', 'fit'];
 export const wearKey = (stage, eq = {}, sex = 'm', view = 'f') => [stage, sex === 'f' ? 'f' : 'm', view === 'b' ? 'b' : 'f', ...WEAR_SLOTS.map(k => ITEM[eq[k]] ? eq[k] : '')].join('|');
 export function heroHtml(stage, eq = {}, u = 2, { aura = false, sex = 'm', view = 'f' } = {}) {
   const r = rigOf(stage, sex), k = SHOW_H[stage] / r.h; // même hauteur à l'écran pour les deux versions
@@ -203,7 +213,8 @@ export function heroHtml(stage, eq = {}, u = 2, { aura = false, sex = 'm', view 
 // Largeur affichée (en pixels « du gars ») : les bébés restent petits
 const DINO_W = { raptor: 68, blue: 69, trex: 66, trice: 73, ptero: 82, stego: 81, anky: 72, spino: 90, brachio: 73, gold: 75, braptor: 46, btrex: 42, btrice: 48, mraptor: 66, para: 66, pachy: 62, dilo: 64, diplo: 80 };
 export const dinoHtml = (id, u = 2, cls = '') => spr('dino_' + id, `height:auto;width:${px((DINO_W[id] || 70) * u)}`, 'dino' + (cls ? ' ' + cls : ''));
-export const itemHtml = (id, cls = '') => spr(id, '', 'it ' + cls);
+const fitSvg = x => `<svg class="it fit-ic" viewBox="0 0 40 44" aria-hidden="true"><path d="M12 3h4c1 3 7 3 8 0h4l1 5c0 4 3 5 3 9v10H8V17c0-4 3-5 3-9z" fill="${x.top || '#3A5FCD'}" stroke="rgba(0,0,0,.35)" stroke-width="1.4"/><path d="M8 28h24v8l-3 6h-7l-2-5-2 5h-7l-3-6z" fill="${x.bot || '#232228'}" stroke="rgba(0,0,0,.35)" stroke-width="1.4"/></svg>`;
+export const itemHtml = (id, cls = '') => ITEM[id]?.slot === 'fit' ? fitSvg(ITEM[id]).replace('class="it fit-ic"', `class="it fit-ic ${cls}"`) : spr(id, '', 'it ' + cls);
 // Scène complète : décor + personnage + dino compagnon
 export function sceneHtml(g, stage, { u = 2.2, aura = false, cls = '', view = 'f' } = {}) {
   const bg = g.eq?.bg || 'bg_gym';

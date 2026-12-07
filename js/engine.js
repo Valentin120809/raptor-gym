@@ -65,6 +65,24 @@ export function suggest(sessions, { min = 8, max = 12, inc = 2.5, assist = false
   return { kind: 'hold', weight, reps, deload: dl(weight) };
 }
 
+// v1.25 : stagnation. Les n dernières séances d'un exercice (les plus récentes en premier) ne battent pas
+// la meilleure performance d'avant (1RM estimé, ou reps max au poids du corps) → stagne. Seulement si l'exercice
+// a été fait récemment (21 jours) et s'il y a au moins n + 1 séances.
+export function stall(sessions, { n = 3, now = Date.now(), recent = 21 * 864e5 } = {}) {
+  if (!sessions || sessions.length < n + 1 || now - sessions[0].date > recent) return null;
+  const score = s => { const e = bestE1rm(s.sets); return e > 0 ? e : Math.max(0, ...s.sets.map(x => num(x.r) || 0)); };
+  const last = sessions.slice(0, n).map(score), before = Math.max(...sessions.slice(n, n + 8).map(score));
+  if (!(before > 0) || Math.max(...last) > before + 0.01) return null;
+  return { best: before, since: sessions[n - 1].date };
+}
+// Semaine légère : −10 % de charge (arrondi), mêmes reps que la dernière fois, une série de moins
+export function lightWeek(sessions, { inc = 2.5, assist = false } = {}) {
+  if (!sessions || !sessions.length) return null;
+  const last = sessions[0].sets, w = Math.max(0, ...last.map(s => num(s.w) || 0));
+  const step = Math.min(inc, 2.5) || 2.5;
+  return { kind: 'light', weight: roundTo(assist ? w * 1.1 : w * 0.9, step), reps: last.map(s => num(s.r) || 0), drop: last.length > 2 ? 1 : 0 };
+}
+
 // Transforme une suggestion en valeurs pour n séries
 export function planSets(sug, n, useDeload = false) {
   const out = [];
