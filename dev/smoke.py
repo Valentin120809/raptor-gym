@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv = subprocess.Popen(['python3', '-m', 'http.server', '8772'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 now = int(time.time() * 1000)
-state = {'v': 1, 'welcome': 'done', 'workouts': [{'id': 'w1', 'name': 'Test', 'start': now - 2 * 864e5, 'end': now - 2 * 864e5 + 3600e3, 'exercises': []}]}
+state = {'v': 1, 'welcome': 'done', 'welcomeSeen': True, 'setupHide': True, 'workouts': [{'id': 'w1', 'name': 'Test', 'start': now - 2 * 864e5, 'end': now - 2 * 864e5 + 3600e3, 'exercises': []}]}
 bad = []
 def ok(c, m):
     print(('OK  ' if c else 'ÉCHEC ') + m)

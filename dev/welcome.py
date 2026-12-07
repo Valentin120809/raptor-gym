@@ -72,6 +72,24 @@ try:
         pg.locator('.sug-btn[data-a="welcomeOpen"]').click(); pg.wait_for_timeout(600)
         ok('Pour bien démarrer'.upper() in top().inner_text().upper(), 'carte Continuer → page 2 directement')
         ok(not errs, f'0 erreur JS {errs[:3]}')
+        ctx.close()
+        # v1.30 : ancien utilisateur (welcome 'done', jamais vu la page) → la page s'ouvre une fois, puis la carte suffit
+        ctx = b.new_context(viewport={'width': 393, 'height': 852}, is_mobile=True, has_touch=True)
+        pg = ctx.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        old = {'v': 1, 'welcome': 'done', 'settings': {'lang': 'fr', 'gear': ['gym']}, 'programs': [{'id': 'p', 'name': 'P', 'days': []}]}
+        pg.add_init_script(f"if (!sessionStorage.x) {{ localStorage.setItem('raptorgym.v1', {json.dumps(json.dumps(old))}); sessionStorage.x = 1; }}")
+        pg.goto('http://localhost:8773/'); pg.wait_for_timeout(1200)
+        top = lambda: pg.locator('.sheet-wrap.open').last
+        ok(pg.locator('.sheet-wrap.open').count() == 1 and 'Pour bien démarrer'.upper() in top().inner_text().upper(), 'ancien utilisateur jamais passé par la bienvenue : elle s’ouvre (page 2)')
+        top().locator('.sheet-bg').click(position={'x': 20, 'y': 20}); pg.wait_for_timeout(600)
+        main = pg.locator('#app, main').first.inner_text()
+        ok('Calculer mes macros · Mes compléments' in main and 'Mon matériel' not in main, 'carte : macros + compléments (pas le matériel fait)')
+        pg.reload(); pg.wait_for_timeout(1000)
+        ok(pg.locator('.sheet-wrap.open').count() == 0, 'pas de 2e affichage forcé')
+        pg.locator('.sug-x[data-a="welcomeSkip"]').click(); pg.wait_for_timeout(400)
+        ok(pg.locator('[data-a="welcomeOpen"].sug-btn').count() == 0, 'croix : carte masquée')
+        ok(not errs, f'ancien utilisateur : 0 erreur JS {errs[:3]}')
         ctx.close(); b.close()
 finally:
     srv.terminate()
