@@ -1224,3 +1224,14 @@ html.dark .sheet .ob-chip { background: #2c2c2e; }
 .ob-chip.on { border-color: var(--accent); color: var(--accent); }
 .ob-foot { color: var(--label2); font-size: 0.882rem; text-align: center; line-height: 1.4; margin: 16px 8px 0; }
 .ob-bottom { flex: none; padding: 10px 22px 0; }
+
+/* v1.35 : compléments du jour (cases rondes) + aliments évités */
+.sd-row { align-items: center; }
+.sd-chk { flex: none; width: 1.5rem; height: 1.5rem; margin-right: .75rem; border-radius: 50%; border: 2px solid var(--sep-strong, rgba(128,128,128,.45)); display: grid; place-items: center; transition: background .2s, border-color .2s, transform .25s cubic-bezier(.3,1.6,.5,1); }
+.sd-chk svg { width: 1rem; height: 1rem; stroke: #fff; stroke-width: 3; opacity: 0; transform: scale(.4); transition: opacity .15s, transform .25s cubic-bezier(.3,1.6,.5,1); }
+.sd-chk.on { background: var(--accent); border-color: var(--accent); transform: scale(1.05); }
+.sd-chk.on svg { opacity: 1; transform: scale(1); }
+.sd-ok { color: var(--m-fib); }
+.ban-tag { font-size: .75rem; font-weight: 600; color: var(--muted, #8e8e93); background: var(--fill, rgba(128,128,128,.15)); border-radius: 999px; padding: .1rem .5rem; margin-left: .3rem; white-space: nowrap; }
+.ban-btn { display: block; margin: 0 auto; }
+.exp-box .btn-tinted { width: 100%; } .exp-box .foot { margin: 0 0 .25rem; }

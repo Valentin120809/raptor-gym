@@ -701,6 +701,7 @@ function vActive() {
   let h = `<div class="wk-top glass-bar"><button class="txt danger" data-a="cancelWorkout">${t('cancel')}</button><span class="elapsed mono" id="elapsed">${elapsed()}</span><button class="txt bold" data-a="finishWorkout">${t('finish')}</button></div>`;
   h += `<div class="pad"><input class="title-input" value="${esc(w.name)}" data-c="wName" aria-label="${t('workoutName')}"></div>`;
   h += `<div class="quick">${quickToggles()}</div>`;
+  h += expressBox(w);
   if (!w.exercises.length) h += `<div class="pad"><div class="hint">${t('emptyWorkoutHint')}</div></div>`;
   w.exercises.forEach((ex, i) => { h += exCard(ex, i, w); });
   h += `<div class="pad"><button class="btn-tinted" data-a="addExToWorkout">${ic.plus}<span>${t('addExercise')}</span></button></div>`;
@@ -708,6 +709,30 @@ function vActive() {
   return h;
 }
 
+// v1.35 : séance express (~30 min) : 2 séries de travail par exercice, 1 échauffement max, repos raccourcis, puis on retire les derniers exercices si besoin
+const EXP_MAX = 30 * 60;
+function estSecs(w) { // ~40 s par série + repos, ~1 min 30 pour passer d'un exercice à l'autre
+  return w.exercises.reduce((a, ex) => a + 90 + ex.sets.reduce((b, st) => b + (st.type === 'w' ? 70 : 40 + restOf(ex)), 0), 0);
+}
+const anyDone = w => w.exercises.some(ex => ex.sets.some(st => st.done));
+function expressBox(w) {
+  if (w.exp) return `<div class="pad exp-box"><p class="foot">${t('expOn', Math.round(estSecs(w) / 60))}</p>${anyDone(w) ? '' : `<button class="txt acc" data-a="wkFull">${t('expUndo')}</button>`}</div>`;
+  if (anyDone(w) || w.exercises.length < 2 || estSecs(w) <= EXP_MAX + 120) return '';
+  return `<div class="pad exp-box"><button class="btn-tinted" data-a="wkExpress">${ic.clock}<span>${t('expAsk', Math.round(estSecs(w) / 60))}</span></button></div>`;
+}
+A.wkExpress = () => {
+  const w = S.active; if (!w || anyDone(w)) return;
+  w.full = JSON.parse(JSON.stringify(w.exercises));
+  for (const ex of w.exercises) {
+    const warm = ex.sets.filter(st => st.type === 'w').slice(0, 1), work = ex.sets.filter(st => st.type !== 'w');
+    ex.sets = [...warm, ...work.slice(0, Math.min(2, work.length))];
+    const e = exById(ex.exId);
+    ex.rest = Math.min(restOf(ex), e?.category === 'compound' ? 120 : 75);
+  }
+  while (w.exercises.length > 2 && estSecs(w) > EXP_MAX) w.exercises.pop();
+  w.exp = true; save(); haptic(); render();
+};
+A.wkFull = () => { const w = S.active; if (!w?.full || anyDone(w)) return; w.exercises = w.full; delete w.full; delete w.exp; save(); haptic(); render(); };
 // Série précédente correspondante : on compte seulement les séries de travail
 function prevFor(ex, j, sess) {
   if (ex.sets[j]?.type === 'w') return null;
@@ -1921,8 +1946,10 @@ function vNutrition() {
   h += '</div>';
   h += sec(t('journal'));
   h += `<div class="group">${log.map((x, k) => row({ title: esc(foodName(x)), sub: `<span class="mono">${x.g ? nf(x.g, 0) + ' g · ' : ''}${macroTxt(x)}</span>`, right: `<span class="mono">${nf(x.kcal, 0)} kcal</span>`, a: 'foodMenu', data: { k } })).join('')}<button class="row add" data-a="addFood">${ic.plus}<span>${t('addFood')}</span></button></div>`;
+  h += suppDayBlock(); // v1.35
   h += sec(t('calculator')) + `<div class="group">${row({ title: t('macroCalc'), sub: tg ? t('targetsLine', nf(tg.kcal, 0), tg.p, tg.c, tg.f, tg.fib) : t('macroCalcSub'), a: 'openCalc', chev: true })}`;
   { const b = bilanData(); h += row({ title: `<span class="row-ic">${ic.drop}</span>${t('bilanTitle')}`, sub: b.ready ? (b.low.length ? tn('bilanCardT', b.low.length) + ' · ' + esc(bilanNames(b.low)) : t('bilanAllOk')) : t('bilanWaitSub', b.n, MC.BILAN_MIN), a: 'bilanOpen', chev: true }); }
+  { const nb = Object.keys(S.nutri.ban || {}).length, nw = banWarnings().length; h += row({ title: `<span class="row-ic">${ic.x}</span>${t('banTitle')}`, sub: nb ? tn('banCount', nb) + (nw ? ' · ' + tn('banWarnN', nw) : '') : t('banSub'), a: 'banOpen', chev: true }); }
   h += '</div>';
   h += `<p class="foot">${t('nutriFoot')}</p>`;
   // v1.19 : compléments (guide + questionnaire)
@@ -1986,7 +2013,7 @@ A.addFood = () => {
         ${x ? `<p class="foot">${t(x.src === 'me' ? 'prodSourceMine' : 'prodSource', x.code)}</p>` : ''}
         ${x ? `<div class="pad top"><button class="btn-tinted" data-a="prodEdit">${t('prodEdit')}</button></div>` : ''}
         ${rc ? `<p class="foot">${t('recDetailFoot', rc.items.length, nf(recWeight(rc), 0))}</p><div class="pad top"><button class="btn-tinted" data-a="recEdit" data-id="${rc.id}">${ic.edit}<span>${t('recEdit')}</span></button></div>` : ''}
-        <div class="pad${x || rc ? '' : ' top'}"><button class="btn-tinted" data-a="foodBack">${t('otherFood')}</button></div></div>`;
+        <div class="pad${x || rc ? '' : ' top'}"><button class="btn-tinted" data-a="foodBack">${t('otherFood')}</button></div>${!x && !rc ? `<div class="pad"><button class="txt acc ban-btn" data-a="banFood">${banOf(f) ? t('banIs', t(BAN_TAG[banOf(f)])) : t('banAsk')}</button></div>` : ''}</div>`;
       setTimeout(() => { I.foodGrams(); $('fGrams')?.select(); }, 30);
     } else {
       h += `<div class="pad"><div class="search">${ic.search}<input type="search" placeholder="${t('searchFood')}" value="${esc(fs.q)}" data-in="foodSearch"></div></div>`;
@@ -2000,8 +2027,8 @@ function foodList() {
   const words = norm(fs.q).split(/[^a-z0-9]+/).filter(Boolean);
   const hay = f => norm([f.name.fr, f.name.en, f.name.it, ...(f.k || [])].join(' '));
   const items = FOODS.map((f, k) => ({ f, k })).filter(({ f }) => (!fs.cat || f.cat === fs.cat) && (!words.length || (h => words.every(w => h.includes(w)))(hay(f))))
-    .sort((a, b) => L(a.f.name).localeCompare(L(b.f.name), loc()));
-  const rowOf = ({ f, k }) => row({ title: esc(L(f.name)), sub: t('per100', f.kcal, nf(f.p), nf(f.c), nf(f.f)), a: 'foodPick', data: { k } });
+    .sort((a, b) => (!!banOf(a.f) - !!banOf(b.f)) || L(a.f.name).localeCompare(L(b.f.name), loc()));
+  const rowOf = ({ f, k }) => row({ title: esc(L(f.name)) + (banOf(f) ? ` <span class="ban-tag">${t(BAN_TAG[banOf(f)])}</span>` : ''), sub: t('per100', f.kcal, nf(f.p), nf(f.c), nf(f.f)), a: 'foodPick', data: { k } });
   let h = `<div class="group">${row({ title: `<span class="acc scan-row">${ic.barcode}${t('scanBarcode')}</span>`, a: 'scanOpen' })}${row({ title: `<span class="acc">${t('quickEntry')}</span>`, a: 'foodQuick' })}${row({ title: `<span class="acc">${t('manualEntry')}</span>`, a: 'foodManual' })}${row({ title: `<span class="acc">${t('recNew')}</span>`, a: 'recNew' })}</div>`;
   // v1.31 : mes recettes (valeurs pour 100 g de la recette cuite)
   const recs = fs.cat ? [] : (S.nutri.recipes || []).filter(r => !words.length || words.every(w => norm(r.name).includes(w))).sort((a, b) => (b.ts || 0) - (a.ts || 0));
@@ -2189,7 +2216,7 @@ const lowFirst = x => /^.[a-zà-ÿ]/.test(x) ? x[0].toLocaleLowerCase() + x.slic
 function richFoods(k) {
   if (richCache[k]) return richCache[k];
   const i = MC.MK.indexOf(k);
-  return (richCache[k] = FOODS.filter(f => MC.MI[f.name.fr] && !['sweet', 'drink', 'fat', 'sup', 'dish'].includes(f.cat) && f.kcal > 0)
+  return (richCache[k] = FOODS.filter(f => !banOf(f) && MC.MI[f.name.fr] && !['sweet', 'drink', 'fat', 'sup', 'dish'].includes(f.cat) && f.kcal > 0)
     .map(f => ({ f, s: MC.MI[f.name.fr][i] / Math.sqrt(f.kcal) })).sort((a, b) => b.s - a.s).slice(0, 6).map(o => lowFirst(L(o.f.name))));
 }
 const VERDICT = { fe: 'vdFe', mg: 'vdMg', zn: 'vdZn', b12: 'vdB12', o3: 'vdO3', d: 'vdD', ca: 'vdCa', k: 'vdK' };
@@ -2221,6 +2248,83 @@ A.bilanOpen = () => openSheet(() => {
   }
   return h + `<p class="foot">${t('microSrcFoot')}</p></div>`;
 });
+
+// ================= v1.35 : compléments du jour + aliments évités =================
+// Compléments pris (liste perso, cases à cocher remises à zéro chaque jour) ; si l'alimentation du jour couvre déjà le besoin du nutriment lié, on le dit
+const SUPP_NUT = Object.fromEntries(MC.NUTR.filter(n => n.supp).map(n => [n.supp, n.k]));
+function suppDayBlock() {
+  const mine = (S.nutri.mySupps || []).filter(id => SUPP[id]), taken = S.nutri.suppTaken?.[nDay] || [];
+  const log = S.nutri.log[nDay] || [], dm = log.length ? MC.dayMicros(log).v : null, nd = dm && microNeed();
+  let h = sec(t('sdTitle')) + '<div class="group">', any = false;
+  for (const id of mine) {
+    const s = SUPP[id], on = taken.includes(id), k = SUPP_NUT[id];
+    let sub = '';
+    if (k && dm && nd.v[k]) {
+      const r = dm[k] / nd.v[k], nm = lowFirst(L(MC.NUT[k].name).replace(/ \(.*\)/, ''));
+      if (r >= 1) { sub = `<span class="sd-ok">${esc(t('sdEnough', Math.round(100 * r), nm))}</span>`; any = true; }
+      else sub = esc(t('sdPart', nm, Math.round(100 * r)));
+    }
+    h += `<button class="row sd-row" data-a="sdTick" data-id="${id}" aria-pressed="${on}"><span class="sd-chk${on ? ' on' : ''}">${ic.check}</span><div class="row-main"><div class="row-title">${esc(L(s.name))}</div>${sub ? `<div class="row-sub wrap">${sub}</div>` : ''}</div></button>`;
+  }
+  h += `<button class="row add" data-a="sdEdit">${mine.length ? ic.edit : ic.plus}<span>${t(mine.length ? 'sdEditList' : 'sdAdd')}</span></button></div>`;
+  if (any) h += `<p class="foot">${t('sdFoot')}</p>`;
+  return h;
+}
+A.sdTick = d => {
+  const all = (S.nutri.suppTaken ||= {}), l = (all[nDay] ||= []), i = l.indexOf(d.id);
+  if (i < 0) l.push(d.id); else l.splice(i, 1);
+  if (!l.length) delete all[nDay];
+  const lim = dayKey(Date.now() - 60 * 864e5); for (const k of Object.keys(all)) if (k < lim) delete all[k]; // on garde 60 jours
+  save(); haptic(); render();
+};
+A.sdEdit = () => openSheet(() => {
+  const mine = S.nutri.mySupps || [], adv = S.suppA ? suppAdvice(S.suppA).yes.map(x => x.id) : [];
+  const rowOf = id => { const on = mine.includes(id); return `<button class="row sd-row" data-a="sdToggle" data-id="${id}" aria-pressed="${on}"><span class="sd-chk${on ? ' on' : ''}">${ic.check}</span><div class="row-main"><div class="row-title">${esc(L(SUPP[id].name))}</div></div></button>`; };
+  let h = sheetHead(t('sdEditTitle'), '', doneBtn()) + `<div class="sheet-body"><p class="foot top">${t('sdEditFoot')}</p>`;
+  if (adv.length) h += sec(t('sdAdvised')) + `<div class="group">${adv.map(rowOf).join('')}</div>`;
+  h += sec(t(adv.length ? 'sdOthers' : 'sdAll')) + `<div class="group">${SUPPS.map(s => s.id).filter(id => !adv.includes(id)).map(rowOf).join('')}</div>`;
+  return h + '</div>';
+}, { onClose: render });
+A.sdToggle = d => { const l = (S.nutri.mySupps ||= []), i = l.indexOf(d.id); if (i < 0) l.push(d.id); else l.splice(i, 1); save(); haptic(); refreshSheet(); };
+
+// Aliments évités (je n'aime pas / allergie) : retirés des aliments conseillés ; alerte si on évite plusieurs grandes sources d'un nutriment
+const banOf = f => S.nutri.ban?.[f.name.fr];
+const BAN_TAG = { no: 'banNo', allergy: 'banAllergy' };
+async function banAsk(f) {
+  const cur = banOf(f);
+  const v = await menu(L(f.name), [{ label: t('banNo'), value: 'no' }, { label: t('banAllergy'), value: 'allergy' }, ...(cur ? [{ label: t('banRemove'), value: 'del', destructive: true }] : [])]);
+  if (!v) return false;
+  const b = (S.nutri.ban ||= {});
+  if (v === 'del') delete b[f.name.fr]; else b[f.name.fr] = v;
+  for (const k in richCache) delete richCache[k];
+  save(); haptic(); return true;
+}
+A.banFood = async () => { const f = FOODS[fs.sel]; if (f && await banAsk(f)) refreshSheet(); };
+function richAll(k) { // classement sans tenir compte des aliments évités
+  const i = MC.MK.indexOf(k);
+  return FOODS.filter(f => MC.MI[f.name.fr] && !['sweet', 'drink', 'fat', 'sup', 'dish'].includes(f.cat) && f.kcal > 0)
+    .map(f => ({ f, s: MC.MI[f.name.fr][i] / Math.sqrt(f.kcal) })).sort((a, b) => b.s - a.s).slice(0, 6).map(o => o.f);
+}
+function banWarnings() {
+  if (!S.nutri.ban || !Object.keys(S.nutri.ban).length) return [];
+  return MC.NUTR.filter(n => n.alert).map(n => ({ n, out: richAll(n.k).filter(banOf) })).filter(x => x.out.length >= 2);
+}
+A.banOpen = () => openSheet(() => {
+  const ban = S.nutri.ban || {}, list = FOODS.filter(banOf).sort((a, b) => L(a.name).localeCompare(L(b.name), loc()));
+  let h = sheetHead(t('banTitle'), '', doneBtn()) + '<div class="sheet-body">';
+  h += `<div class="pad"><div class="search">${ic.search}<input type="search" id="banQ" placeholder="${t('banSearch')}" data-in="banQ"></div></div><div id="banRes"></div>`;
+  h += list.length ? sec(t('banMine')) + `<div class="group">${list.map(f => row({ title: esc(L(f.name)), sub: t(BAN_TAG[ban[f.name.fr]]), a: 'banTap', data: { n: f.name.fr }, chev: true })).join('')}</div>` : `<p class="foot top">${t('banEmpty')}</p>`;
+  const w = banWarnings();
+  if (w.length) h += sec(t('banWarn')) + `<div class="group">${w.map(x => `<div class="row"><div class="row-main"><div class="row-title">${esc(L(x.n.name))}</div><div class="row-sub wrap">${esc(t('banWarnT', x.out.length, x.out.map(f => lowFirst(L(f.name))).join(', '), richFoods(x.n.k).slice(0, 4).join(', ')))}</div></div></div>`).join('')}</div>`;
+  return h + `<p class="foot">${t('banFoot')}</p></div>`;
+}, { onClose: render });
+I.banQ = (d, el) => {
+  const words = norm(el.value).split(/[^a-z0-9]+/).filter(Boolean), box = $('banRes'); if (!box) return;
+  if (!words.length) { box.innerHTML = ''; return; }
+  const hits = FOODS.filter(f => (h => words.every(w => h.includes(w)))(norm([f.name.fr, f.name.en, f.name.it, ...(f.k || [])].join(' ')))).slice(0, 8);
+  box.innerHTML = `<div class="group">${hits.length ? hits.map(f => row({ title: esc(L(f.name)), sub: banOf(f) ? t(BAN_TAG[banOf(f)]) : '', a: 'banTap', data: { n: f.name.fr } })).join('') : row({ title: `<span class="muted">${t('noResult')}</span>` })}</div>`;
+};
+A.banTap = async d => { const f = FOODS.find(x => x.name.fr === d.n); if (f && await banAsk(f)) refreshSheet(); };
 
 // ================= Questionnaires de base (v1.33) : refaire ou réinitialiser =================
 const QZS = [
@@ -3357,7 +3461,7 @@ A.settings = () => openSheet(() => {
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('effortFoot')}</p><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.34' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.35' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h + '</div>';
 });
 A.setEffort = d => { S.settings.effort = d.k; save(); refreshSheet(); render(); haptic(); };
