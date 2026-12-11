@@ -1235,3 +1235,39 @@ html.dark .sheet .ob-chip { background: #2c2c2e; }
 .ban-tag { font-size: .75rem; font-weight: 600; color: var(--muted, #8e8e93); background: var(--fill, rgba(128,128,128,.15)); border-radius: 999px; padding: .1rem .5rem; margin-left: .3rem; white-space: nowrap; }
 .ban-btn { display: block; margin: 0 auto; }
 .exp-box .btn-tinted { width: 100%; } .exp-box .foot { margin: 0 0 .25rem; }
+
+/* ===== v1.36 ===== */
+/* Réglages en onglet */
+.set-page { padding-bottom: 8px; }
+/* Compléments du jour : case à cocher + bouton Dose sur la même ligne */
+.sd-wrap { padding: 0 12px 0 0; }
+.sd-hit { flex: 1; min-width: 0; display: flex; align-items: center; text-align: left; padding: 13px 0 13px 16px; color: inherit; font: inherit; background: none; border: 0; }
+.sd-dose { flex: none; padding: 6px 12px; font-size: 0.8rem; color: var(--accent); }
+/* Recettes */
+.rx-top { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 16px 6px; text-align: center; }
+.rx-top b { font-size: 1.6rem; font-weight: 700; }
+.rx-top span { font-size: 0.86rem; }
+/* Rappels : jours de la semaine en pastilles */
+.rm-days { display: flex; gap: 6px; justify-content: space-between; }
+.rm-day { flex: 1; min-width: 0; padding: 10px 0; border-radius: 999px; background: var(--fill); font-size: 0.82rem; font-weight: 600; text-transform: capitalize; transition: background .2s, color .2s, transform .25s cubic-bezier(.3,1.6,.5,1); }
+.rm-day.on { background: var(--accent); color: #fff; transform: scale(1.04); }
+/* Défis */
+.ch-h { text-align: center; font-size: 1.25rem; font-weight: 700; margin: 18px 16px 4px; }
+.ch-rank { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: var(--fill); font-size: 0.75rem; font-weight: 700; }
+.txt.inline { display: inline; padding: 0; font-size: inherit; }
+/* Thèmes de saison : décor à côté des titres + particules les jours de fête */
+:root[data-season] .lt h1::after { content: var(--se); margin-left: .35em; font-size: .72em; vertical-align: .12em; display: inline-block; animation: seapop .6s cubic-bezier(.3,1.6,.5,1); }
+@keyframes seapop { from { transform: scale(.2) rotate(-20deg); opacity: 0; } }
+.sea-hi { margin: -2px 20px 6px; font-size: 0.95rem; font-weight: 600; color: var(--accent); }
+#season { position: fixed; inset: 0; z-index: 15; pointer-events: none; overflow: hidden; transition: opacity 3s; }
+#season.end { opacity: 0; }
+#season i { position: absolute; top: -40px; left: var(--x); font-style: normal; line-height: 1; animation: seafall var(--d) linear var(--w) infinite; will-change: transform; }
+@keyframes seafall { from { transform: translate3d(0, 0, 0) rotate(0deg) scale(var(--s)); } to { transform: translate3d(var(--dx), 110vh, 0) rotate(240deg) scale(var(--s)); } }
+.sea-snow i { width: 9px; height: 9px; border-radius: 50%; background: rgba(150, 185, 225, .75); box-shadow: 0 0 6px rgba(150, 185, 225, .6); }
+:root.dark .sea-snow i { background: rgba(255, 255, 255, .85); box-shadow: 0 0 6px rgba(255, 255, 255, .5); }
+.sea-confetti i { width: 7px; height: 12px; border-radius: 2px; background: hsl(var(--h) 85% 60%); }
+.sea-hearts i { font-size: 18px; color: #FF2D55; opacity: .7; }
+.sea-petals i { font-size: 16px; opacity: .8; }
+.sea-bats i { font-size: 22px; opacity: .75; animation-name: seabat; }
+@keyframes seabat { from { transform: translate3d(0, 0, 0) scale(var(--s)); } 50% { transform: translate3d(var(--dx), 55vh, 0) scale(var(--s)) rotate(12deg); } to { transform: translate3d(calc(var(--dx) * -1), 110vh, 0) scale(var(--s)); } }
+@media (prefers-reduced-motion: reduce) { #season { display: none; } :root[data-season] .lt h1::after { animation: none; } }

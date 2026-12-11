@@ -13,7 +13,7 @@ def ok(c, m):
 try:
     with sync_playwright() as p:
         b = p.chromium.launch()
-        for lang, tabs in [('fr', ['Accueil', 'Corps']), ('en', ['Home', 'Body']), ('it', ['Home', 'Corpo'])]:
+        for lang, tabs in [('fr', ['Accueil', 'Corps', 'Réglages']), ('en', ['Home', 'Body', 'Settings']), ('it', ['Home', 'Corpo', 'Impostazioni'])]:
             ctx = b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, is_mobile=True, has_touch=True)
             pg = ctx.new_page(); errs = []
             pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
@@ -24,7 +24,7 @@ try:
             ok(all(t in bar for t in tabs), f'{lang} : onglets {tabs} ({bar.split()})')
             if lang == 'fr':
                 ok('sauvegarder' in pg.locator('main, #app').first.inner_text().lower(), 'carte de sauvegarde après 1 séance')
-                for tab in ['progress', 'nutrition', 'avatar', 'workout']:
+                for tab in ['progress', 'nutrition', 'avatar', 'settings', 'workout']:
                     pg.locator(f'[data-tab="{tab}"]').first.click(); pg.wait_for_timeout(500)
                 pg.locator('[data-a="openLib"]').first.click(); pg.wait_for_timeout(500)
                 pg.locator('input[type="search"], .search input').first.fill('tirage horizontal'); pg.wait_for_timeout(400)

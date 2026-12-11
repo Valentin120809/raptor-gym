@@ -96,8 +96,8 @@ try:
         main = pg.locator('#app, main').first.inner_text()
         ok('Mon matériel' in main and 'Mes compléments' not in main, 'carte « Termine de configurer » sans les compléments faits')
         # Réglages → « Revoir la page de bienvenue » : repart de l'écran 1 (langue)
-        pg.locator('[data-a="settings"]').first.click(); pg.wait_for_timeout(500)
-        top().locator('[data-a="welcomeSee"]').click(); pg.wait_for_timeout(700)
+        pg.locator('[data-tab="settings"]').first.click(); pg.wait_for_timeout(500)  # 1.36 : Réglages = onglet
+        pg.locator('#main [data-a="welcomeSee"]').click(); pg.wait_for_timeout(700)
         ok('Bienvenue dans Raptor Gym' in top().inner_text() and 'Français' in top().inner_text(), 'Réglages → Revoir la bienvenue : écran 1 (langue)')
         pg.screenshot(path='/tmp/wl_7_see.png')
         top().locator('[data-a="wlSkip"]').count() == 0 and None

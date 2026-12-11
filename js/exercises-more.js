@@ -123,6 +123,10 @@ export function addMore(EXERCISES) {
   V('cable_row_wide', 'cable_row', ['prise large', 'wide grip', 'presa larga'], {}, ['Barre large et coudes écartés : le haut du dos et l’arrière des épaules travaillent davantage.', 'Wide bar with elbows flared: more upper-back and rear-delt work.', 'Barra larga e gomiti aperti: più lavoro per la parte alta della schiena e i deltoidi posteriori.']);
   V('cable_row_uni', 'cable_row', UA, {}, UNI_ARM);
   V('machine_row_uni', 'machine_row', UA, {}, UNI_ARM);
+  // v1.36 : prise neutre (demande de Valentin : « seated row prise neutre » pour le haut du dos)
+  const NEU_ROW = ['Poignées parallèles (paumes face à face) assez larges, coudes un peu écartés du buste : le haut du dos (rhomboïdes, trapèzes moyens) et l’arrière des épaules travaillent davantage. Serre les omoplates en fin de mouvement.', 'Wide parallel handles (palms facing), elbows slightly flared: more upper-back (rhomboids, mid traps) and rear-delt work. Squeeze your shoulder blades at the end.', 'Maniglie parallele larghe (palmi uno di fronte all’altro), gomiti un po’ aperti: più lavoro per la parte alta della schiena (romboidi, trapezio medio) e i deltoidi posteriori. Stringi le scapole alla fine.'];
+  V('cable_row_neutral', 'cable_row', ['prise neutre', 'neutral grip', 'presa neutra'], {}, NEU_ROW);
+  V('machine_row_neutral', 'machine_row', ['prise neutre', 'neutral grip', 'presa neutra'], {}, NEU_ROW);
   V('tbar_row_chest', 'tbar_row', ['appui poitrine', 'chest-supported', 'con appoggio al petto'], { eq: 'machine' }, ['Version machine avec appui pour la poitrine : le bas du dos est soulagé.', 'Machine version with a chest pad: the lower back is spared.', 'Versione alla macchina con appoggio per il petto: la zona lombare è scaricata.']);
   V('deadlift_sumo', 'deadlift', ['sumo', 'sumo', 'sumo'], { pm: ['fessiers', 'quads', 'ischios'], sm: ['dos', 'lombaires', 'traps', 'avantbras'] }, ['Pieds très écartés, pointes vers l’extérieur, mains à l’intérieur des genoux : le buste reste plus droit.', 'Very wide stance, toes out, hands inside your knees: your torso stays more upright.', 'Piedi molto larghi, punte in fuori, mani all’interno delle ginocchia: il busto resta più dritto.']);
   V('rack_pull', 'deadlift', ['partiel depuis des cales', 'rack pull', 'parziale dai supporti'], { pm: ['dos', 'traps', 'lombaires'], sm: ['fessiers', 'ischios', 'avantbras'] }, ['La barre part à hauteur des genoux : amplitude réduite, charges plus lourdes, plus de travail pour le haut du dos.', 'The bar starts at knee height: shorter range, heavier loads, more upper-back work.', 'Il bilanciere parte all’altezza delle ginocchia: escursione ridotta, carichi più pesanti, più lavoro per la parte alta della schiena.']);
@@ -446,6 +450,9 @@ export function refineMuscles(EXERCISES) {
   addSec(['cable_row*'], 'delt_post');
   // Rowings coudes écartés : le haut du dos (rhomboïdes, trapèzes moyens, arrière d'épaule) passe au premier plan
   setPrim(['cable_row_wide', 'inverted_row'], ['dos', 'rhomboides'], ['biceps', 'traps', 'delt_post']);
+  // v1.36 : prise neutre large = haut du dos au premier plan ; oiseau / face pull / pull-apart : trapèzes moyens et bas en secondaire
+  setPrim(['cable_row_neutral', 'machine_row_neutral'], ['dos', 'rhomboides'], ['traps', 'biceps', 'delt_post']);
+  addSec(['rear_delt*', 'face_pull*', 'band_pull_apart'], 'traps');
   // Leg curl : les jumeaux (mollets) aident à plier le genou
   addSec(['leg_curl*'], 'mollets');
   // Kettlebell swing : les épaules ne poussent pas (la cloche monte grâce aux hanches) ; la prise travaille
@@ -496,4 +503,27 @@ export function refineMuscles(EXERCISES) {
     else if (/^Développé couché/.test(f)) e.k = ['bench', 'banc plat'];
     else if (/banc (incliné|décliné)/.test(f) && e.primaryMuscles.includes('pecs')) e.k = ['bench'];
   });
+  // v1.36 : synonymes courants (demande de Valentin : « pec fly à la machine » doit trouver le pec deck)
+  const SYN = [
+    [['pec_deck*'], ['pec fly', 'pec deck', 'butterfly', 'fly machine', 'chest fly', 'écarté machine']],
+    [['rear_delt_machine'], ['reverse pec fly', 'reverse fly', 'pec deck inversé', 'reverse pec deck', 'rear delt machine', 'trapèzes', 'haut du dos']],
+    [['rear_delt*'], ['reverse fly', 'oiseau', 'rear delt', 'arrière épaule']],
+    [['cable_row*'], ['seated row', 'seated cable row', 'tirage bas', 'rowing assis', 'tirage assis', 'low row']],
+    [['machine_row*'], ['seated row', 'rowing assis', 'row machine', 'tirage assis']],
+    [['cable_row_neutral', 'machine_row_neutral'], ['prise neutre', 'neutral', 'v grip', 'poignée triangle', 'trapèzes', 'haut du dos']],
+    [['bench_press*', 'close_grip_bench*'], ['dc', 'développé couché', 'bench press']],
+    [['incline_bench_press', 'incline_bench_close', 'incline_bench_smith', 'incline_db_press', 'incline_db_neutral', 'incline_db_uni', 'chest_press_incline'], ['di', 'développé incliné']],
+    [['deadlift*'], ['sdt', 'soulevé de terre', 'deadlift']],
+    [['rdl*'], ['sdt jambes tendues', 'roumain', 'romanian']],
+    [['leg_press*'], ['presse', 'presse à cuisses', 'leg press']],
+    [['hammer_curl*'], ['curl marteau', 'hammer']],
+    [['preacher*'], ['pupitre', 'larry scott', 'preacher']],
+    [['skull*'], ['barre au front', 'skull crusher']],
+    [['lat_pulldown*'], ['tirage vertical', 'tirage poitrine', 'lat pulldown']],
+    [['ohp*'], ['développé militaire', 'overhead press', 'press épaules']],
+    [['pull_up*'], ['tractions', 'pull up']],
+    [['lateral_raise*', 'cable_lateral_raise*', 'machine_lateral_raise'], ['élévations latérales', 'lat raise', 'side raise']],
+    [['hip_thrust*'], ['hip thrust', 'pont fessier']],
+  ];
+  EXERCISES.forEach(e => SYN.forEach(([pats, kw]) => { if (m(e.id, pats)) e.k = [...new Set([...(e.k || []), ...kw])]; }));
 }

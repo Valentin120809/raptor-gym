@@ -94,12 +94,12 @@ try:
         last = st()['nutri']['log'][today][-1]
         ok(len(last.get('mi', [])) == 24, 'fast-food : micronutriments enregistrés (' + last['name'][:40] + ')')
         # ---- Questionnaires ----
-        pg.locator('[data-a="settings"]').first.click(); pg.wait_for_timeout(500)
-        q = top().locator('.qzs [data-a="qzsMenu"][data-k="gear"]'); q.scroll_into_view_if_needed(); q.click(); pg.wait_for_timeout(400)
+        pg.locator('[data-tab="settings"]').first.click(); pg.wait_for_timeout(500)  # 1.36 : Réglages = onglet
+        q = pg.locator('#main .qzs [data-a="qzsMenu"][data-k="gear"]'); q.scroll_into_view_if_needed(); q.click(); pg.wait_for_timeout(400)
         pg.locator('.menu-wrap button.destructive').click(); pg.wait_for_timeout(400)
         pg.locator('.alert-wrap button, .ask-wrap button, [class*="alert"] button').filter(has_text='Réinitialiser').last.click(); pg.wait_for_timeout(500)
         ok(st()['settings'].get('gear') is None, 'questionnaire matériel réinitialisé')
-        top().locator('.qzs').scroll_into_view_if_needed(); pg.screenshot(path='/tmp/nu_qzs.png')
+        pg.locator('#main .qzs').scroll_into_view_if_needed(); pg.screenshot(path='/tmp/nu_qzs.png')
         for lang in ['en', 'it']:
             pg.evaluate(f"(() => {{ const s = JSON.parse(localStorage.getItem('raptorgym.v1')); s.settings.lang = '{lang}'; localStorage.setItem('raptorgym.v1', JSON.stringify(s)); }})()")
             pg.reload(); pg.wait_for_timeout(900); pg.locator('[data-tab="nutrition"]').first.click(); pg.wait_for_timeout(400)

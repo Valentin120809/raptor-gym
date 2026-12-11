@@ -378,4 +378,7 @@ export const MORE = [
   ['drink', 'Vin rouge', 'Red wine', 'Vino rosso', 85, 0.1, 2.6, 0, 0],
   // ---- Compléments
   ['sup', 'Caséine (moyenne)', 'Casein protein (average)', 'Caseina (media)', 360, 78, 6, 1.5, 1],
+  // v1.36 : pour la dose dans « Compléments du jour » (moyennes d'étiquettes courantes)
+  ['sup', 'Protéine végétale (moyenne)', 'Plant protein (average)', 'Proteina vegetale (media)', 380, 74, 6, 6.5, 3, 0, ['vegan', 'pois', 'riz']],
+  ['sup', 'Gainer (moyenne)', 'Mass gainer (average)', 'Gainer (media)', 385, 20, 68, 3.5, 2, 0, ['prise de masse']],
 ];
