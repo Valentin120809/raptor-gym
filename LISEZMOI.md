@@ -1,6 +1,6 @@
 # Raptor Gym : le guide complet
 
-Version 1.38, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne (sauf scan, recherche de produits, photos d'exercices et assistant IA facultatif). Adresse : https://valentin120809.github.io/raptor-gym/
+Version 1.38.1, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne (sauf scan, recherche de produits, photos d'exercices et assistant IA facultatif). Adresse : https://valentin120809.github.io/raptor-gym/
 
 ---
 

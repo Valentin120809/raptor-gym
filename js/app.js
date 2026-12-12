@@ -3581,7 +3581,7 @@ function settingsHtml() {
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += aiSettingsHtml(); // v1.38
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.38' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.38.1' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 const vSettings = () => `<header class="lt"><h1>${esc(t('settings'))}</h1></header><div class="set-page">${settingsHtml()}</div>`;
@@ -4695,21 +4695,25 @@ async function aiCall(messages, { json = false, max = 1400, timeout = 60000 } = 
   if (navigator.onLine === false) throw new AiErr('offline');
   const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + c.key };
   if (c.prov === 'openrouter') { headers['HTTP-Referer'] = appUrl(); headers['X-Title'] = 'Raptor Gym'; }
-  const go = async withFmt => {
+  // v1.38.1 : les modèles gratuits « réfléchissent » dans max_tokens → marge large, réflexion réduite (OpenRouter), 1 nouvel essai si réponse vide
+  const go = async (withFmt, withThink = c.prov === 'openrouter', retried = false) => {
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), timeout);
     try {
-      const body = { model: c.model, messages, temperature: 0.2, max_tokens: max };
+      const body = { model: c.model, messages, temperature: 0.2, max_tokens: max + 3000 };
+      if (withThink) body.reasoning = { effort: 'low' };
       if (withFmt) body.response_format = { type: 'json_object' };
       const r = await fetch(c.url.replace(/\/+$/, '') + '/chat/completions', { method: 'POST', headers, body: JSON.stringify(body), signal: ctl.signal, credentials: 'omit' });
       let j = null; try { j = await r.json(); } catch (e) { /* pas de JSON */ }
       if (!r.ok) {
         const msg = (j && (j.error?.message || j.message)) || ('HTTP ' + r.status);
-        if (withFmt && r.status === 400 && /response_format|json/i.test(msg)) return go(false);
+        if (withFmt && r.status === 400 && /response_format|json/i.test(msg)) return go(false, withThink, retried);
+        if (withThink && r.status === 400 && /reasoning/i.test(msg)) return go(withFmt, false, retried);
         throw new AiErr(r.status === 401 || r.status === 403 ? 'key' : r.status === 429 ? 'quota' : r.status === 404 ? 'model' : 'http', msg);
       }
       const txt = j?.choices?.[0]?.message?.content;
-      if (!txt) throw new AiErr('empty');
-      return (Array.isArray(txt) ? txt.map(x => x.text || '').join('') : String(txt)).replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+      const out = (Array.isArray(txt) ? txt.map(x => x.text || '').join('') : String(txt || '')).replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+      if (!out) { if (!retried) return go(withFmt, withThink, true); throw new AiErr('empty'); }
+      return out;
     } catch (e) {
       if (e instanceof AiErr) throw e;
       throw new AiErr(e.name === 'AbortError' ? 'timeout' : 'net', e.message);
@@ -4754,7 +4758,7 @@ C.aiSet = (d, el) => { S.ai = { ...(S.ai || {}), prov: aiCfg().prov, [d.k]: el.v
 A.aiForget = async () => { const v = await ask(t('aiForgetQ'), '', [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('aiForget'), value: 1, style: 'destructive' }]); if (v) { S.ai = { prov: aiCfg().prov }; save(); refreshSheet(); } };
 A.aiTestGo = async () => {
   aiTest = t('aiTesting'); refreshSheet();
-  try { const r = await aiCall([{ role: 'user', content: 'Reply with the single word OK.' }], { max: 20, timeout: 30000 }); aiTest = '✓ ' + t('aiTestOk', r.slice(0, 40)); }
+  try { const r = await aiCall([{ role: 'user', content: 'Reply with the single word OK.' }], { max: 20, timeout: 45000 }); aiTest = '✓ ' + t('aiTestOk', r.slice(0, 40)); }
   catch (e) { aiTest = '✗ ' + aiErrTxt(e); }
   refreshSheet();
 };

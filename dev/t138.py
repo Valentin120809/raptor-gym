@@ -24,12 +24,16 @@ def ok(c, m):
     print(('OK  ' if c else 'ÉCHEC ') + m)
     if not c: bad.append(m)
 calls = []
+EMPTY = [0]
 def ai_route(route):
     req = route.request
     if req.method == 'OPTIONS':
         return route.fulfill(status=204, headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST'})
     body = json.loads(req.post_data or '{}'); calls.append(body)
     msgs = json.dumps(body.get('messages'))
+    if EMPTY[0] > 0:  # 1.38.1 : réponse vide (réflexion qui a tout consommé)
+        EMPTY[0] -= 1
+        return route.fulfill(status=200, headers={'access-control-allow-origin': '*', 'content-type': 'application/json'}, body=json.dumps({'choices': [{'finish_reason': 'length', 'message': {'content': None}}]}))
     if 'single word OK' in msgs: content = 'OK'
     elif 'nutrition facts label' in msgs: content = json.dumps(LAB)
     elif 'Raptor Coach' in msgs: content = 'Bonne séance ! **Ajoute 2,5 kg** la prochaine fois.'
@@ -98,6 +102,14 @@ try:
         top().locator('[data-a="aiTestGo"]').click(); pg.wait_for_timeout(800)
         ok('Ça marche' in top().inner_text(), 'test de la clé : réponse reçue')
         ok(calls and calls[-1]['model'] == 'openrouter/free', 'modèle gratuit par défaut (openrouter/free)')
+        ok(calls[-1]['max_tokens'] >= 3000 and calls[-1].get('reasoning') == {'effort': 'low'}, '1.38.1 : marge de tokens et réflexion réduite')
+        n0 = len(calls); EMPTY[0] = 1
+        top().locator('[data-a="aiTestGo"]').click(); pg.wait_for_timeout(1000)
+        ok('Ça marche' in top().inner_text() and len(calls) == n0 + 2, '1.38.1 : réponse vide → nouvel essai réussi')
+        n0 = len(calls); EMPTY[0] = 2
+        top().locator('[data-a="aiTestGo"]').click(); pg.wait_for_timeout(1000)
+        ok('Réponse vide' in top().inner_text() and len(calls) == n0 + 2, '1.38.1 : deux réponses vides → message, pas de boucle')
+        top().locator('[data-a="aiTestGo"]').click(); pg.wait_for_timeout(800)
         pg.screenshot(path='/tmp/t138_aisetup.png')
         close()
         # Coach avec clé
