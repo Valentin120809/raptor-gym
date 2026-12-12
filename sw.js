@@ -1,8 +1,9 @@
+// v1.43 : historique du coach IA, ajout en haut des listes
 // v1.42 : fréquence des compléments, Tasty Crousty, 2 exercices, vidéos TikTok
 // v1.38.1 (réponse vide de l'IA) ; v1.38 (IA, photos d'exercices, minuteur, Ton année…)
 // Garde l'appli en cache pour qu'elle marche sans réseau.
 // Stratégie : réponse immédiate depuis le cache, mise à jour en arrière-plan.
-const CACHE = 'raptor-gym-v48';
+const CACHE = 'raptor-gym-v49';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/engine.js', 'js/data.js', 'js/i18n.js', 'js/anatomy.js', 'js/content-tr.js', 'js/exercises-more.js', 'js/muscles-more.js', 'js/photos.js', 'js/foods-more.js', 'js/focus.js', 'js/fastfood.js', 'js/splits.js', 'js/gear.js', 'js/supps.js', 'js/micros.js', 'js/micro-data.js', 'js/recipes.js', 'js/exphotos.js', 'js/brands.js', 'js/avatar.js', 'js/wear.js', 'js/rig360.js', 'js/move.js', 'js/scan.js', 'js/zxing.js', 'js/zxing_reader.wasm',

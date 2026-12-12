@@ -1,6 +1,6 @@
 # Raptor Gym : le guide complet
 
-Version 1.42, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne (sauf scan, recherche de produits, photos d'exercices et assistant IA facultatif). Adresse : https://valentin120809.github.io/raptor-gym/
+Version 1.43, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne (sauf scan, recherche de produits, photos d'exercices et assistant IA facultatif). Adresse : https://valentin120809.github.io/raptor-gym/
 
 ---
 
@@ -54,7 +54,7 @@ Tu peux créer tes propres exercices. La recherche marche par mots, dans n'impor
 
 **Niveau de force** (1.38) : pour le développé couché, le squat, le soulevé de terre, le développé militaire et le rowing barre, ton 1RM estimé divisé par ton poids te place de Débutant à Élite, avec le palier suivant. Ce sont des repères approximatifs pour adultes. Tous les mouvements : Corps → Records → Niveau de force.
 
-**Outils** : calculateur de disques, calculateur de 1RM, **minuteur d'intervalles** (Tabata, EMOM, AMRAP, perso, chrono avec tours ; bips 3-2-1, écran allumé) et **Coach IA** (voir Assistant IA).
+**Outils** : calculateur de disques, calculateur de 1RM, **minuteur d'intervalles** (Tabata, EMOM, AMRAP, perso, chrono avec tours ; bips 3-2-1, écran allumé) et **Coach IA** (voir Assistant IA). Depuis la 1.43, le coach garde un **historique** : l'horloge en haut à gauche liste les discussions (40 au maximum), avec recherche, renommer et supprimer ; le « + » en démarre une nouvelle. Cet historique reste sur le téléphone et n'est pas dans les sauvegardes.
 
 ## Corps
 **Corps coloré par la récupération** (1.38) : dans la récupération, le corps de face et de dos se colore (rouge fatigué, jaune en récup, vert presque prêt) ; touche un muscle pour voir dans combien d'heures il sera reposé. **Tendance du poids** (1.38) : la vraie tendance par semaine (droite moyenne sur 5 semaines) et la moyenne des 7 derniers jours, avec un avertissement si ça va à l'inverse de ton objectif. **Masse grasse estimée** (1.38) : ajoute ton tour de cou (et de hanches pour les filles) dans une mesure ; avec ta taille du calculateur, l'appli l'estime (méthode de l'US Navy, quelques % de marge). **Image de partage** (1.38) : dans une séance de l'historique, « Partager en image ».

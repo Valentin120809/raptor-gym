@@ -66,7 +66,7 @@ try:
         print(r)
         ok(all(r) and r[0][1] == ['rhomboides', 'traps'] and r[1][1] == ['delt_post'], 'les 2 nouveaux exercices et leurs muscles')
         sw = pg.evaluate("fetch('./sw.js').then(r => r.text())")
-        ok("raptor-gym-v48" in sw, 'sw.js : cache v48')
+        ok(int(__import__('re').search(r"raptor-gym-v(\d+)", sw).group(1)) >= 48, 'sw.js : cache v48 ou plus')
         b.close()
 finally:
     srv.terminate()
