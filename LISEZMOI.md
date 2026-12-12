@@ -1,6 +1,6 @@
 # Raptor Gym : le guide complet
 
-Version 1.38.1, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne (sauf scan, recherche de produits, photos d'exercices et assistant IA facultatif). Adresse : https://valentin120809.github.io/raptor-gym/
+Version 1.41, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne (sauf scan, recherche de produits, photos d'exercices et assistant IA facultatif). Adresse : https://valentin120809.github.io/raptor-gym/
 
 ---
 
@@ -50,7 +50,7 @@ Tu peux créer tes propres exercices. La recherche marche par mots, dans n'impor
 
 **Anatomie** (Accueil → Anatomie) : un corps de face et de dos, 24 muscles. Touche un muscle pour voir son rôle, ses attaches et les exercices qui le travaillent.
 
-**En photo** (1.38) : pour 199 exercices, deux photos de démonstration (base libre free-exercise-db) qui s'enchaînent dans la fiche. Il faut internet ; désactivable dans Réglages → Séance.
+**En photo** (1.38) : pour 202 exercices, deux photos de démonstration (base libre free-exercise-db) qui s'enchaînent dans la fiche. Il faut internet ; désactivable dans Réglages → Séance.
 
 **Niveau de force** (1.38) : pour le développé couché, le squat, le soulevé de terre, le développé militaire et le rowing barre, ton 1RM estimé divisé par ton poids te place de Débutant à Élite, avec le palier suivant. Ce sont des repères approximatifs pour adultes. Tous les mouvements : Corps → Records → Niveau de force.
 
@@ -69,7 +69,7 @@ Le bonhomme de la semaine montre, muscle par muscle, le pourcentage de séries f
 - **Recherche Open Food Facts** (1.38) : tape le nom d'un produit de marque dans la recherche, puis « Chercher dans Open Food Facts ».
 - **Journal** (1.38) : touche un aliment pour **modifier la quantité** ou le dupliquer ; un jour vide propose de **reprendre les repas d'un autre jour**.
 - **Liste de courses** (1.38) : dans une recette, « Ajouter à la liste de courses » (les quantités s'additionnent) ; la liste est rangée par rayon, à cocher et à partager (Nutrition → Liste de courses).
-- **Guide des compléments** : quand en prendre, du plus utile au moins utile, avec un QCM qui te dit ce qui a du sens pour toi.
+- **Guide des compléments** : quand en prendre, du plus utile au moins utile, avec un QCM qui te dit ce qui a du sens pour toi. Depuis la 1.41, la fiche des compléments les plus utiles (whey, créatine, vitamine D, magnésium, oméga-3) donne des **marques reconnues rangées par prix** (petit prix, qualité-prix, haut de gamme), avec un prix moyen relevé en 2026 : vérifie le prix avant d'acheter, il change souvent. Aucun lien sponsorisé.
 
 ## Avatar
 Un gars (ou une fille, au choix, modifiable dans les réglages) en pixel art qui évolue en 5 formes au fil de tes séances. Touche-le : il gonfle les muscles. Le bouton rond en bas à droite (ou glisser le doigt sur la scène) le fait se retourner.

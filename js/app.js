@@ -13,6 +13,7 @@ import * as MV from './move.js';
 import * as MC from './micros.js';
 import { RECIPES, SPICES } from './recipes.js';
 import { EXP, EXP_BASE } from './exphotos.js';
+import { BRANDS } from './brands.js';
 
 // ================= État =================
 const KEY = 'raptorgym.v1';
@@ -2904,6 +2905,16 @@ const isMinor = () => { const a = E.ageFromBirth(S.nutri.profile?.birth); return
 const lvBadge = s => `<span class="lv lv-${s.lvl}">${t('sLvl' + s.lvl)}</span>`;
 const perMonth = p => t('perMonth', p[0], p[1]);
 const suppRow = (s, sub) => row({ title: `<span class="row-ic">${ic[s.ic] || ic.pill}</span>${esc(L(s.name))}`, sub: sub ?? esc(L(s.when)), right: `<span class="mono small">${perMonth(s.price)}</span>`, a: 'suppOpen', data: { id: s.id }, chev: true, cls: 'wrap-sub supp-row' });
+// v1.41 : marques reconnues par prix (js/brands.js)
+const BR_LV = { eco: 'brEco', mid: 'brMid', top: 'brTop' };
+function brandsHtml(id) {
+  const l = BRANDS[id]; if (!l) return '';
+  let h = sec(t('brTitle')) + `<p class="foot lv-foot">${t('brIntro')}</p><div class="group">`;
+  for (const lv of ['eco', 'mid', 'top']) for (const [k, b, p, pr, n] of l.filter(r => r[0] === lv))
+    h += row({ title: `<span class="br-lv br-${k}">${t(BR_LV[k])}</span>${esc(b)}`, sub: `${esc(L(p))}<br>${esc(L(n))}`, right: `<span class="mono small br-pr">${esc(L(pr))}</span>`, cls: 'wrap-sub br-row' });
+  return h + `</div><p class="foot">${t('brFoot')}</p>`;
+}
+const brandsSub = id => { const l = BRANDS[id]; if (!l) return ''; return `<br><span class="br-sub">${esc(t('brSub', [...new Set(l.map(r => r[1]))].join(', ')))}</span>`; };
 const SG_F = [['', 'all', 'pill'], ['muscle', 'sgMuscle', 'muscle'], ['endu', 'sgEndu', 'wave'], ['fat', 'sgFat', 'flame'], ['health', 'sgHealth', 'sun'], ['sleep', 'sgSleep', 'moon'], ['joint', 'sgJoint', 'joint'], ['3', 'sgAvoid', 'x']];
 let sgF = '';
 const minorNote = () => `<div class="qz-notes warn"><p>${ic.info}<span>${t('suppMinorNote')}</span></p></div>`;
@@ -2931,6 +2942,7 @@ A.suppOpen = d => openSheet(() => {
   const blk = (k, v, cls = '') => sec(t(k)) + `<div class="group${cls}"><div class="row"><div class="row-main"><div class="row-sub wrap supp-txt">${esc(v)}</div></div></div></div>`;
   h += blk('sWhen', L(x.when), ' when') + blk('sWhat', L(x.what)) + blk('sGain', L(x.gain)) + blk('sDose', L(x.dose));
   h += sec(t('sPrice')) + `<div class="group">${row({ title: t('sPerMonth'), right: `<b class="mono">${x.price[0]}–${x.price[1]} €</b>` })}${row({ title: t('sPerYear'), right: `<b class="mono">${x.price[0] * 12}–${x.price[1] * 12} €</b>` })}</div><p class="foot">${t('sPriceFoot')}</p>`;
+  h += brandsHtml(x.id);
   h += blk('sRisk', L(x.risk), ' risk');
   h += `<p class="foot">${t('sLvlD' + x.lvl)}</p><p class="foot">${t('suppGuideFoot')}</p>`;
   return h + '</div>';
@@ -3001,7 +3013,7 @@ function suppResultHtml(a) {
   const why = x => x.why.map(k => t(k)).join(' ');
   let h = `<div class="qz-head done"><span class="qz-emoji">${ic.pill}</span><p class="qz-step">${t('suppResTitle')}</p><h2 class="qz-q">${r.yes.length ? tn('suppResN', r.yes.length) : t('suppResNone')}</h2><p class="qz-sub">${r.yes.length ? t('suppResCost', cost[0], cost[1], cost[0] * 12, cost[1] * 12) : t('suppResNoneSub')}</p></div>`;
   if (a.minor) h += minorNote();
-  const list = (title, l, cls = '') => l.length ? sec(title) + `<div class="group${cls}">${l.map(x => suppRow(SUPP[x.id], esc(why(x)))).join('')}</div>` : '';
+  const list = (title, l, cls = '') => l.length ? sec(title) + `<div class="group${cls}">${l.map(x => suppRow(SUPP[x.id], esc(why(x)) + (cls ? '' : brandsSub(x.id)))).join('')}</div>` : '';
   h += list(t('suppForYou'), r.yes) + list(t('suppMaybe'), r.maybe);
   h += `<div class="pad top"><button class="disc" data-a="sqToggleNo" aria-expanded="${sqShowNo}">${tn(sqShowNo ? 'suppHideNo' : 'suppShowNo', r.no.length)}${sqShowNo ? ic.up : ic.down}</button></div>`;
   if (sqShowNo) h += list(t('suppNo'), r.no, ' dim');
@@ -3592,7 +3604,7 @@ function settingsHtml() {
   h += sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += aiSettingsHtml(); // v1.38
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.40' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.41' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 const vSettings = () => `<header class="lt"><h1>${esc(t('settings'))}</h1></header><div class="set-page">${settingsHtml()}</div>`;

@@ -1759,4 +1759,11 @@ export const T = {
   rxAiIdea: ['Idée {0}', 'Idea {0}', 'Idea {0}'],
   rxAiDetail: ['Recette inventée par l’IA. Les quantités et les macros sont recalculées par l’appli avec sa base d’aliments ; vérifie les étapes.', 'Recipe made up by the AI. Amounts and macros are recalculated by the app from its food list; check the steps.', 'Ricetta inventata dall’IA. Quantità e macro sono ricalcolate dall’app con la sua banca dati; controlla i passaggi.'],
   rxAiFoot: ['L’IA ne peut utiliser que les aliments de l’appli : les macros sont recalculées par l’appli, et toute idée contenant un aliment évité (allergie, je n’aime pas) est retirée par l’appli. Une demande compte dans ta limite gratuite.', 'The AI can only use the app’s foods: macros are recalculated by the app, and any idea with an avoided food (allergy, dislike) is removed by the app. One request counts toward your free limit.', 'L’IA può usare solo gli alimenti dell’app: i macro sono ricalcolati dall’app e ogni idea con un alimento evitato (allergia, non mi piace) viene rimossa dall’app. Una richiesta conta nel tuo limite gratuito.'],
+
+  // ===== v1.41 =====
+  brTitle: ['Marques reconnues', 'Trusted brands', 'Marche affidabili'],
+  brIntro: ['Du moins cher au plus cher, à qualité correcte. Le label compte plus que la marque.', 'From cheapest to priciest, all decent quality. The label matters more than the brand.', 'Dalla più economica alla più cara, tutte di qualità corretta. Conta più l’etichetta della marca.'],
+  brEco: ['Petit prix', 'Budget', 'Economico'], brMid: ['Qualité-prix', 'Value', 'Qualità-prezzo'], brTop: ['Haut de gamme', 'Premium', 'Alta gamma'],
+  brFoot: ['Prix moyens relevés en ligne en 2026 (comparatifs et sites des marques) : ils changent souvent, vérifie avant d’acheter et compare le prix au kilo ou par jour. Aucun lien sponsorisé.', 'Average prices found online in 2026 (reviews and brand sites): they change often, check before buying and compare price per kg or per day. No sponsored links.', 'Prezzi medi trovati online nel 2026 (confronti e siti delle marche): cambiano spesso, controlla prima di comprare e confronta il prezzo al kg o al giorno. Nessun link sponsorizzato.'],
+  brSub: ['Marques : {0}', 'Brands: {0}', 'Marche: {0}'],
 };

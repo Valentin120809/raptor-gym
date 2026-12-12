@@ -1575,3 +1575,14 @@ html.dark .sheet .iv-b svg { background: #2c2c2e; }
 .cam-ios { position: absolute; left: 24px; right: 24px; top: 40%; transform: translateY(-50%); text-align: center; color: rgba(255, 255, 255, .88); }
 .cam-ios svg { width: 64px; height: 64px; stroke-width: 1.4; opacity: .9; }
 .cam-ios p { margin: 12px auto 0; max-width: 280px; font-size: 1rem; line-height: 1.35; }
+
+/* ===== v1.41 ===== */
+/* Marques de compléments (fiche du complément, résultat du questionnaire) */
+.br-lv { display: inline-flex; flex: none; white-space: nowrap; align-items: center; margin-right: 8px; padding: 2px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; vertical-align: 1px; }
+.br-eco { color: #0E9F6E; background: color-mix(in srgb, #10B981 16%, transparent); }
+html.dark .br-eco { color: #34D399; }
+.br-mid { color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.br-top { color: #AF52DE; background: color-mix(in srgb, #AF52DE 15%, transparent); }
+.br-row .row-right { flex: 0 1 40%; text-align: right; }
+.br-pr { white-space: normal; line-height: 1.25; }
+.br-sub { color: var(--label2); font-size: 0.85em; }
