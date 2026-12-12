@@ -1,6 +1,6 @@
 # Raptor Gym : le guide complet
 
-Version 1.25, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne. Adresse : https://valentin120809.github.io/raptor-gym/
+Version 1.38, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne (sauf scan, recherche de produits, photos d'exercices et assistant IA facultatif). Adresse : https://valentin120809.github.io/raptor-gym/
 
 ---
 
@@ -29,6 +29,10 @@ L'appli a 4 onglets : **Accueil**, **Corps**, **Nutrition** et **Avatar**. Les r
 
 **Forme du jour** (1.37) : 3 questions (sommeil, énergie, courbatures) donnent un score sur 100 et un conseil pour ta séance. Ce n'est pas une mesure médicale.
 
+**Ton année** (1.38) : en décembre et en janvier, une carte « Ton année est prête » ouvre ton récap façon story (séances, heures, tonnes soulevées en T-Rex, mois et jour préférés, exercice favori, plus belle progression, meilleure série, muscles les plus travaillés), avec une image à partager. Aussi dans Corps → Historique.
+
+**Prêt à X %** (1.38) : à côté de chaque séance de ton programme, le pourcentage de récupération des muscles qu'elle travaille (affiché seulement s'ils ne sont pas encore reposés).
+
 **Cartes en haut d’Accueil**, seulement quand c'est utile : bilan de la semaine (le lundi), stagnation, rappel de sauvegarde (après ta 1re séance, puis toutes les 2 semaines ; enregistre-la dans Fichiers → iCloud Drive). La croix les fait disparaître.
 
 ## Programmes (dans Accueil)
@@ -46,9 +50,14 @@ Tu peux créer tes propres exercices. La recherche marche par mots, dans n'impor
 
 **Anatomie** (Accueil → Anatomie) : un corps de face et de dos, 24 muscles. Touche un muscle pour voir son rôle, ses attaches et les exercices qui le travaillent.
 
-**Outils** : calculateur de disques et calculateur de 1RM.
+**En photo** (1.38) : pour 191 exercices, deux photos de démonstration (base libre free-exercise-db) qui s'enchaînent dans la fiche. Il faut internet ; désactivable dans Réglages → Séance.
+
+**Niveau de force** (1.38) : pour le développé couché, le squat, le soulevé de terre, le développé militaire et le rowing barre, ton 1RM estimé divisé par ton poids te place de Débutant à Élite, avec le palier suivant. Ce sont des repères approximatifs pour adultes. Tous les mouvements : Corps → Records → Niveau de force.
+
+**Outils** : calculateur de disques, calculateur de 1RM, **minuteur d'intervalles** (Tabata, EMOM, AMRAP, perso, chrono avec tours ; bips 3-2-1, écran allumé) et **Coach IA** (voir Assistant IA).
 
 ## Corps
+**Corps coloré par la récupération** (1.38) : dans la récupération, le corps de face et de dos se colore (rouge fatigué, jaune en récup, vert presque prêt) ; touche un muscle pour voir dans combien d'heures il sera reposé. **Tendance du poids** (1.38) : la vraie tendance par semaine (droite moyenne sur 5 semaines) et la moyenne des 7 derniers jours, avec un avertissement si ça va à l'inverse de ton objectif. **Masse grasse estimée** (1.38) : ajoute ton tour de cou (et de hanches pour les filles) dans une mesure ; avec ta taille du calculateur, l'appli l'estime (méthode de l'US Navy, quelques % de marge). **Image de partage** (1.38) : dans une séance de l'historique, « Partager en image ».
 Le bonhomme de la semaine montre, muscle par muscle, le pourcentage de séries faites par rapport à ton programme ; toucher un muscle de la liste affiche les exercices du programme qui le travaillent. **Récupération** (1.37) : une estimation, muscle par muscle, du temps avant d'être en pleine forme (48 h pour les petits muscles, 72 h pour les gros). Dans Historique : **Statistiques** (séances, durée, séries, répétitions, tonnage sur 12 semaines, 6 mois ou 1 an, muscles et exercices les plus faits) et **Régularité** (grille de l'année, séries de jours et de semaines). Records : **défis entre amis** par code. Puis : bilan de la semaine, jours d'affilée, calendrier, volume, séries par muscle, records, poids et mensurations, photos de progression (rangées sur ton iPhone), historique. Ouvre une séance passée pour la modifier, la refaire, la comparer ou la partager.
 
 ## Nutrition
@@ -56,6 +65,10 @@ Le bonhomme de la semaine montre, muscle par muscle, le pourcentage de séries f
 - **Journal du jour** avec 441 aliments et plats (dont plats maghrébins, biscuits de marque…), saisie rapide en texte (« 150 g poulet, 200 g riz »), menus de fast-food à composer (McDonald's, Burger King, KFC, Quick, O'Tacos) et **scanner de code-barres** (les valeurs viennent d'Open Food Facts, il faut internet ; un produit déjà scanné reste disponible hors ligne).
 - En haut : la **semaine en anneaux** (un anneau par jour, vert si tu es proche de ton objectif de kcal ; touche un jour pour l'ouvrir) et, sous les macros, l'**eau** (+250 ml par toucher ; objectif auto d'après l'EFSA : ~2 L à boire pour un homme, ~1,6 L pour une femme, + 0,5 L les jours de séance, modifiable en touchant « Eau »).
 - **Que manger ?** : recettes proposées selon les macros qui restent ou ce que tu as dans ton frigo, sans tes aliments évités. **Compléments du jour** à cocher, avec la dose de whey qui compte dans les macros.
+- **Assistant IA** (1.38, facultatif) : « Ajouter un aliment » → « Analyser avec l'IA » → photo du repas, description en texte (« pâtes bolognaise et une pomme ») ou photo de l'étiquette. L'IA liste les aliments avec les grammes (modifiables) ; ceux qu'elle reconnaît dans la liste de l'appli prennent les valeurs Ciqual (et les micronutriments). Il faut une clé gratuite : Réglages → Assistant IA (OpenRouter conseillé, ou Groq), 2 minutes, aucune carte bancaire. OpenRouter et Groq sont réservés aux 18 ans et plus, même avec l'accord d'un parent. La clé reste sur le téléphone et ne part jamais dans les sauvegardes.
+- **Recherche Open Food Facts** (1.38) : tape le nom d'un produit de marque dans la recherche, puis « Chercher dans Open Food Facts ».
+- **Journal** (1.38) : touche un aliment pour **modifier la quantité** ou le dupliquer ; un jour vide propose de **reprendre les repas d'un autre jour**.
+- **Liste de courses** (1.38) : dans une recette, « Ajouter à la liste de courses » (les quantités s'additionnent) ; la liste est rangée par rayon, à cocher et à partager (Nutrition → Liste de courses).
 - **Guide des compléments** : quand en prendre, du plus utile au moins utile, avec un QCM qui te dit ce qui a du sens pour toi.
 
 ## Avatar
@@ -71,11 +84,12 @@ C'est un onglet à part entière. Thème clair / sombre / auto, halo de couleur,
 - Pas d'Apple Watch, pas d'app Santé, pas de Live Activity ni d'île dynamique.
 - Le son et la vibration de fin de repos peuvent ne pas arriver si l'iPhone est verrouillé ; la notification, elle, arrive.
 - La vibration marche mal dans Safari sur iPhone.
-- Pas de vraies vidéos intégrées : le bonhomme animé montre le geste, le bouton YouTube montre la technique fine.
+- Pas de vraies vidéos intégrées : le bonhomme animé et les photos montrent le geste, le bouton YouTube montre la technique fine.
+- L'assistant IA dépend d'un service gratuit extérieur : les modèles gratuits changent et ont des limites par jour (ex. 50 demandes chez OpenRouter). Ses estimations peuvent se tromper.
 - Les valeurs nutritionnelles sont des moyennes ; pour un produit précis, scanne-le ou recopie l'étiquette.
 
 ## Tes données
-- Tout est enregistré **uniquement sur ton iPhone**. Seul le scanner contacte internet (Open Food Facts, juste le code-barres).
+- Tout est enregistré **uniquement sur ton iPhone**. Contactent internet : le scanner et la recherche de produits (Open Food Facts : juste le code-barres ou le nom tapé), les photos d'exercices (GitHub) et, si tu l'as branché, l'assistant IA (la photo ou le texte du repas ; pour le coach, ta question avec un résumé de ton programme et de tes séances).
 - **Si tu supprimes l'icône de l'écran d'accueil, tes données sont effacées.**
 - Fais de temps en temps Réglages → « Exporter mes données », et range le fichier dans Fichiers ou iCloud Drive (toutes les 2 semaines, et toujours avant de changer de téléphone ou de réinstaller l’appli). « Importer une sauvegarde » remet tout, photos comprises.
 - Utilise toujours l'icône de l'écran d'accueil, pas Safari : les deux ont des données séparées.

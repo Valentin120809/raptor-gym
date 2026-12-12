@@ -1,7 +1,7 @@
 # Test de la 1.37 : python3 dev/t137.py  (PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers)
 # Saisons (bandeau animé, halo, calendrier de l'Avent, défi du mois), forme du jour, récupération, statistiques, régularité,
 # semaine en anneaux, eau, import Strong / Hevy, réglages, 3 langues. Date figée au 12 déc. 2026 (Noël).
-import json, os, subprocess, time
+import json, os, re, subprocess, time
 from playwright.sync_api import sync_playwright
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv = subprocess.Popen(['python3', '-m', 'http.server', '8777'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
@@ -115,7 +115,7 @@ try:
         hv = [w for w in st()['workouts'] if w.get('imported') == 'Hevy']
         ok(len(hv) == 1 and hv[0]['exercises'][0]['exId'] == 'lat_pulldown' and hv[0]['exercises'][0]['sets'][0]['type'] == 'w', 'import Hevy : tirage vertical + échauffement')
         # Réglages
-        ok('1.37' in main(), 'version 1.37')
+        ok(re.search(r'1\.3[7-9]', main()) is not None, 'version 1.37 ou plus')
         pg.locator('input[data-c="setSeaBanner"]').uncheck(); pg.wait_for_timeout(200)
         pg.locator('input[data-c="setHalo"]').uncheck(); pg.wait_for_timeout(200)
         ok(pg.locator('#halo').count() == 0, 'halo désactivé')

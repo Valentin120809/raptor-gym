@@ -6,3 +6,4 @@
 
 Lancer depuis la racine du dépôt avec `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`.
 - `t137.py` (1.37 : bandeau de saison, calendrier de l'Avent, défi du mois, forme du jour, récupération, statistiques, régularité, anneaux, eau, import Strong / Hevy avec dev/fixtures/*.csv ; date figée au 12 déc. 2026 ; port 8777 ; captures /tmp/t137_*.png)
+- `t138.py` (1.38 : assistant IA simulé (réglages, test de clé, repas décrit, étiquette, coach), recherche Open Food Facts simulée, photos d'exercices, niveaux de force, corps coloré par la récupération, séance « prête à X % », Ton année, minuteur d'intervalles, tendance du poids, masse grasse, liste de courses, image de partage, modifier une quantité, recopier les repas d'un jour, sauvegarde sans clé, 3 langues ; date figée au 12 déc. 2026 ; port 8778 ; captures /tmp/t138_*.png). Les appels réseau (openrouter.ai, Open Food Facts, raw.githubusercontent.com) sont interceptés par `page.route`.
