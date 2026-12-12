@@ -41,7 +41,7 @@ def ai_route(route):
     route.fulfill(status=200, headers={'access-control-allow-origin': '*', 'content-type': 'application/json'}, body=json.dumps({'choices': [{'message': {'content': content}}]}))
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
         ctx = b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, is_mobile=True, has_touch=True, accept_downloads=True)
         pg = ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type == 'error' and 'Failed to load resource' not in m.text and errs.append(m.text))
@@ -158,7 +158,12 @@ try:
         tabgo('nutrition')
         pg.locator('[data-a="addFood"]').click(); pg.wait_for_timeout(500)
         top().locator('[data-a="aiMenu"]').click(); pg.wait_for_timeout(300)
-        pg.locator('.menu-wrap button', has_text='Décrire le repas').click(); pg.wait_for_timeout(500)
+        ok(top().locator('.cam #camV').count() == 1 and top().locator('.cam-gal').count() == 1, 'IA : la caméra s’ouvre directement, photothèque en bas à gauche')
+        pg.wait_for_timeout(600); pg.screenshot(path='/tmp/t139_cam.png')
+        n0 = len(calls); top().locator('[data-a="camShot"]').click(); pg.wait_for_timeout(1200)
+        ok(len(calls) == n0 + 1 and 'data:image/jpeg' in json.dumps(calls[-1]['messages']) and top().locator('.ai-img').count() == 1, 'photo prise dans l’appli et analysée')
+        top().locator('[data-a="aiPickAgain"]').click(); pg.wait_for_timeout(600)
+        top().locator('[data-a="camMode"][data-k="text"]').click(); pg.wait_for_timeout(500)
         top().locator('#aiTxt').fill('des pâtes bolognaise et une pomme'); top().locator('[data-a="aiTextGo"]').click(); pg.wait_for_timeout(900)
         ok(top().locator('.qrow').count() == 2 and top().locator('.role-tag', has_text='valeurs Ciqual').count() == 1, 'repas décrit : 2 aliments, 1 reconnu dans la liste')
         ok('reference list' in json.dumps(calls[-1]['messages'][0]) and calls[-1].get('response_format', {}).get('type') == 'json_object', 'prompt avec la liste d’aliments + réponse JSON demandée')
@@ -169,7 +174,7 @@ try:
         ok(len(lg) == 2 and lg[0]['g'] == 175 and lg[0]['kcal'] == 260 and lg[1].get('ref'), 'ajout : grammes corrigés (175 g → 260 kcal) + aliment Ciqual')
         pg.locator('[data-a="addFood"]').click(); pg.wait_for_timeout(500)
         top().locator('[data-a="aiMenu"]').click(); pg.wait_for_timeout(300)
-        pg.locator('.menu-wrap button', has_text='Photo de l’étiquette').click(); pg.wait_for_timeout(500)
+        top().locator('[data-a="camMode"][data-k="label"]').click(); pg.wait_for_timeout(200)
         top().locator('#aiFile').set_input_files(os.path.join(root, 'icons/icon-512.png')); pg.wait_for_timeout(1200)
         ok(top().locator('input[data-c="aiLab"]').count() == 5 and top().locator('#aiLabG').input_value() == '150', 'étiquette lue : valeurs pour 100 g + portion')
         ok(any(isinstance(x.get('content'), list) and any(c.get('type') == 'image_url' for c in x['content']) for x in calls[-1]['messages']), 'photo envoyée en image (data URL)')
@@ -207,7 +212,7 @@ try:
         pg.screenshot(path='/tmp/t138_shop.png'); close()
         # ---- Sauvegarde : pas de clé IA dedans ----
         tabgo('settings')
-        ok('Assistant IA (bêta)' in main() and 'Photos des exercices' in main() and '1.38' in main(), 'Réglages : IA, photos, version 1.38')
+        ok('Assistant IA (bêta)' in main() and 'Photos des exercices' in main() and '1.39' in main(), 'Réglages : IA, photos, version 1.39')
         with pg.expect_download(timeout=8000) as dl: pg.locator('#main [data-a="exportData"]').first.click()
         dl.value.save_as('/tmp/t138_backup.json'); bk = json.load(open('/tmp/t138_backup.json'))
         ok(bk.get('ai', {}).get('key') == '' and 'sk-or' not in open('/tmp/t138_backup.json').read(), 'sauvegarde sans la clé de l’IA')

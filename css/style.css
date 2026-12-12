@@ -1550,3 +1550,22 @@ html.dark .sheet .iv-b svg { background: #2c2c2e; }
 .sl-bar i { position: absolute; top: 4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--card); border: 3px solid var(--accent); box-sizing: border-box; }
 .tiles .tile:nth-child(n+5) .tile-ic { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 @media (prefers-reduced-motion: reduce) { .xp-fig .xp-b { animation: none; opacity: 0; } .yr-c { animation: none; } }
+
+/* ===== v1.39 : caméra IA plein écran ===== */
+.sheet.cam-sheet, html.dark .sheet.cam-sheet { height: 100%; max-width: none; border-radius: 0; background: #000; }
+.cam { position: relative; flex: 1; overflow: hidden; color: #fff; }
+.cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cam video[hidden] { display: none; }
+.cam-x, .cam-gal { display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; color: #fff; background: rgba(40, 40, 44, .55); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .3); }
+.cam-x { position: absolute; z-index: 1; left: 16px; top: calc(12px + env(safe-area-inset-top)); width: 44px; height: 44px; padding: 0; }
+.cam-bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 24px calc(20px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0, 0, 0, .7)); }
+.cam-msg { margin: 0 auto 14px; max-width: 320px; text-align: center; font-size: .9rem; line-height: 1.35; text-shadow: 0 1px 4px rgba(0, 0, 0, .7); }
+.cam-modes { display: flex; justify-content: center; gap: 6px; margin-bottom: 18px; }
+.cam-modes button { border: 0; background: none; color: #fff; font: inherit; font-size: .9rem; padding: 7px 14px; border-radius: 999px; }
+.cam-modes button.on { background: rgba(255, 255, 255, .22); font-weight: 600; }
+.cam-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.cam-gal { width: 54px; height: 54px; cursor: pointer; }
+.cam-gal svg { width: 27px; height: 27px; }
+.cam-shot { width: 76px; height: 76px; border-radius: 50%; padding: 0; background: #fff; border: 4px solid #000; box-shadow: 0 0 0 4px #fff; }
+.cam-shot:active { transform: scale(.92); }
+.row.open .chev { transform: rotate(90deg); }

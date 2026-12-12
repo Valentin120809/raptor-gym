@@ -86,6 +86,7 @@ const ic = {
   up: sv('<path d="M12 19V5M6 11l6-6 6 6"/>'),
   down: sv('<path d="M12 5v14M6 13l6 6 6-6"/>'),
   x: sv('<path d="M6 6l12 12M18 6L6 18"/>'),
+  gallery: sv('<rect x="3" y="4" width="18" height="16" rx="3.5"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5.5-5 4 3.5 2.5-2 4.5 4"/>'),
   more: sv('<circle cx="5.5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="18.5" cy="12" r="1.2" fill="currentColor"/>'),
   bell: sv('<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 21h4"/>'),
   screen: sv('<rect x="6.5" y="2.5" width="11" height="19" rx="3"/><circle cx="12" cy="12" r="2"/><path d="M12 7.6v1.2M12 15.2v1.2M7.6 12h1.2M15.2 12h1.2"/>'),
@@ -3581,7 +3582,7 @@ function settingsHtml() {
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   h += aiSettingsHtml(); // v1.38
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.38.1' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.39' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 const vSettings = () => `<header class="lt"><h1>${esc(t('settings'))}</h1></header><div class="set-page">${settingsHtml()}</div>`;
@@ -4734,8 +4735,9 @@ function aiSettingsHtml() {
   const c = aiCfg();
   return sec(t('aiSec')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.ai}</span>${t('aiTitle')}`, sub: aiReady() ? t('aiOnSub', c.prov === 'custom' ? t('aiCustom') : AI_PROV[c.prov].name) : t('aiOffSub'), a: 'aiSetup', chev: true })}</div><p class="foot">${t('aiFoot')}</p>`;
 }
-let aiTest = '';
-A.aiSetup = () => { aiTest = ''; openSheet(aiSetupView, { onClose: () => { if (tab === 'settings') render(); } }); };
+let aiTest = '', aiKeyOpen = false;
+A.aiKeyHelp = () => { aiKeyOpen = !aiKeyOpen; haptic(); refreshSheet(); };
+A.aiSetup = () => { aiTest = ''; aiKeyOpen = false; openSheet(aiSetupView, { onClose: () => { if (tab === 'settings') render(); } }); };
 function aiSetupView() {
   const a = S.ai || {}, c = aiCfg(), p = AI_PROV[c.prov];
   let h = sheetHead(t('aiTitle'), '', doneBtn()) + `<div class="sheet-body"><div class="qz-head"><span class="qz-emoji">${ic.ai}</span><h2 class="qz-q">${t('aiSetupQ')}</h2><p class="qz-sub">${t('aiSetupSub')}</p></div>`;
@@ -4748,8 +4750,9 @@ function aiSetupView() {
   h += `<div class="pad top"><button class="btn-primary" data-a="aiTestGo"${c.key ? '' : ' disabled'}>${ic.check}<span>${t('aiTestBtn')}</span></button></div>`;
   if (aiTest) h += `<p class="foot center ${aiTest.startsWith('✓') ? 'acc' : 'danger'}">${esc(aiTest)}</p>`;
   if (p.keys) h += `<div class="pad"><a class="btn-tinted" href="${p.keys}" target="_blank" rel="noopener">${ic.link}<span>${t('aiGetKey', p.name)}</span></a></div>`;
-  h += sec(t('aiHowSec')) + `<div class="group"><ol class="steps">${[1, 2, 3, 4].map(i => `<li>${esc(t('aiHow' + i, p.name || ''))}</li>`).join('')}</ol></div>`;
-  h += `<p class="foot">${t('aiPrivacy')}</p><p class="foot">${t('aiAge')}</p>`;
+  h += `<div class="group top">${row({ title: t('aiKeyHelp'), a: 'aiKeyHelp', chev: true, cls: aiKeyOpen ? 'open' : '' })}</div>`;
+  if (aiKeyOpen) h += `<p class="foot">${t('aiKeyWhat')}</p>${c.prov === 'custom' ? '' : `<div class="group"><ol class="steps">${[1, 2, 3, 4].map(i => `<li>${esc(t('aiHow' + i, p.name))}</li>`).join('')}</ol></div>`}<p class="foot">${t('aiKeyWho')}</p><p class="foot">${t('aiKeySecret')} ${t('aiAge')}</p>`;
+  h += `<p class="foot">${t('aiPrivacy')}</p>`;
   if (a.key) h += `<div class="group top">${row({ title: `<span class="danger">${t('aiForget')}</span>`, a: 'aiForget' })}</div>`;
   return h + '</div>';
 }
@@ -4778,22 +4781,82 @@ function aiMealPrompt(extra) {
     `Answer ONLY with JSON: {"items":[{"name":"short name in ${lang}","g":number,"kcal":number,"p":protein_g,"c":available_carbs_g,"f":fat_g,"fib":fiber_g,"ref":number}],"note":"one short sentence in ${lang} about uncertainty"}. ` +
     `"ref" = the index of the matching food in this reference list when it is clearly the same food (same cooking state), else -1: ${FOOD_IDX()}` + (extra ? `\nUser precision: ${extra}` : '');
 }
-A.aiMenu = async () => {
-  if (!await aiNeed()) return;
-  const v = await menu(t('aiMenuT'), [{ label: t('aiPhoto'), value: 'photo' }, { label: t('aiText'), value: 'text' }, { label: t('aiLabel'), value: 'label' }]);
-  if (!v) return;
-  fs.ai = { mode: v, img: '', text: '', busy: false, err: '', items: null, note: '', lab: null };
-  if (v === 'text') { refreshSheet(); setTimeout(() => $('aiTxt')?.focus(), 350); return; }
-  refreshSheet(); setTimeout(() => $('aiFile')?.click(), 60);
+// v1.39 : « Analyser avec l'IA » ouvre tout de suite la caméra (galerie en bas à gauche, modes Repas / Étiquette / Texte)
+const aiNew = (mode, img = '') => ({ mode, img, text: '', extra: '', busy: false, err: '', items: null, note: '', lab: null });
+let cam = null; // { on, stream, mode, denied }
+A.aiMenu = async () => { if (await aiNeed()) camOpen('photo'); };
+const camHint = m => t(m === 'label' ? 'camLabelHint' : 'aiTakeFoot');
+function camOpen(mode) {
+  cam = { on: true, stream: null, mode, denied: false }; haptic();
+  openSheet(() => `<div class="cam">
+    <video id="camV" playsinline muted autoplay></video>
+    <button class="cam-x" data-a="closeSheet" aria-label="${t('cancel')}">${ic.x}</button>
+    <div class="cam-bottom">
+      <p class="cam-msg" id="camMsg">${camHint(cam.mode)}</p>
+      <div class="cam-modes">${[['photo', 'camMeal'], ['label', 'camLab'], ['text', 'camTxt']].map(([k, l]) => `<button class="${cam.mode === k ? 'on' : ''}" data-a="camMode" data-k="${k}">${t(l)}</button>`).join('')}</div>
+      <div class="cam-bar">
+        <label class="cam-gal" aria-label="${t('camGallery')}">${ic.gallery}<input type="file" id="aiFile" accept="image/*" data-c="aiPhoto" hidden></label>
+        <button class="cam-shot" data-a="camShot" aria-label="${t('camShot')}"></button><span></span>
+      </div>
+    </div>
+    <input type="file" id="camNative" accept="image/*" capture="environment" data-c="aiPhoto" hidden></div>`, { cls: 'cam-sheet', after: camStart, onClose: camStop });
+}
+function camStop() { if (cam) { cam.on = false; SC.stopCamera(cam.stream); } cam = null; }
+async function camStart(w) {
+  const me = cam, v = w.querySelector('#camV'); if (!me || !v) return;
+  try {
+    const st = await SC.startCamera(v);
+    if (!me.on) { SC.stopCamera(st); return; }
+    me.stream = st; me.denied = false;
+  } catch (e) {
+    if (!me.on) return;
+    // Caméra refusée ou absente : le déclencheur ouvre alors l'appareil photo de l'iPhone
+    me.denied = true; v.hidden = true;
+    const m = w.querySelector('#camMsg');
+    if (m) m.textContent = t(e.name === 'NotAllowedError' || e.name === 'SecurityError' ? 'camDenied' : 'camNo');
+  }
+}
+// Retour dans l'appli : iOS coupe parfois la vidéo
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !cam || cam.denied || !cam.stream) return;
+  const w = sheets.at(-1)?.wrap, v = w?.querySelector('#camV'); if (!v) return;
+  if (cam.stream.getTracks().some(x => x.readyState === 'ended')) { cam.stream = null; camStart(w); } else v.play().catch(() => {});
+});
+A.camMode = d => {
+  if (!cam) return;
+  if (d.k === 'text') { closeSheet(); fs.ai = aiNew('text'); refreshSheet(); $('aiTxt')?.focus(); return; }
+  cam.mode = d.k; haptic();
+  document.querySelectorAll('.cam-modes button').forEach(b => b.classList.toggle('on', b.dataset.k === d.k));
+  const m = $('camMsg'); if (m && !cam.denied) m.textContent = camHint(d.k);
+};
+// La photo garde ce qui est visible à l'écran (la vidéo est affichée en « cover »)
+function camFrame(v, max = 1024) {
+  const vw = v.videoWidth, vh = v.videoHeight, bw = v.clientWidth, bh = v.clientHeight;
+  if (!vw || !vh || !bw || !bh) return null;
+  const k = Math.max(bw / vw, bh / vh), sw = bw / k, sh = bh / k, sc = Math.min(1, max / Math.max(sw, sh)), cv = document.createElement('canvas');
+  cv.width = Math.round(sw * sc); cv.height = Math.round(sh * sc);
+  cv.getContext('2d').drawImage(v, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, cv.width, cv.height);
+  return cv.toDataURL('image/jpeg', 0.8);
+}
+function camDone(img) {
+  const mode = cam.mode;
+  closeSheet(); fs.ai = aiNew(mode, img); haptic(); aiRun();
+}
+A.camShot = () => {
+  if (!cam) return;
+  if (cam.denied) { $('camNative')?.click(); return; }
+  const v = $('camV'), img = v && cam.stream && camFrame(v);
+  if (img) camDone(img);
 };
 C.aiPhoto = async (d, el) => {
-  const f = el.files?.[0]; el.value = ''; if (!f || !fs.ai) return;
-  try { fs.ai.img = await shrinkImage(f); } catch (e) { toast(t('aiImgErr')); return; }
-  aiRun();
+  const f = el.files?.[0]; el.value = ''; if (!f || !cam) return;
+  const me = cam; let img;
+  try { img = await shrinkImage(f); } catch (e) { toast(t('aiImgErr')); return; }
+  if (me === cam) camDone(img);
 };
 A.aiTextGo = () => { if (!fs.ai) return; fs.ai.text = ($('aiTxt')?.value || '').trim(); if (!fs.ai.text) { toast(t('enterValue')); return; } aiRun(); };
 A.aiRetry = () => { if (!fs.ai) return; const x = $('aiExtra'); if (x) fs.ai.extra = x.value.trim(); aiRun(); };
-A.aiPickAgain = () => setTimeout(() => $('aiFile')?.click(), 30);
+A.aiPickAgain = () => camOpen(fs.ai?.mode === 'label' ? 'label' : 'photo');
 async function aiRun() {
   const st = fs.ai; if (!st || st.busy) return;
   st.busy = true; st.err = ''; refreshSheet();
@@ -4828,10 +4891,8 @@ function aiFoodView() {
   const st = fs.ai, ok = st.items?.length && !st.busy;
   const right = ok ? `<button class="txt bold" data-a="aiAdd">${t('addAll')}</button>` : st.lab && !st.busy ? `<button class="txt bold" data-a="aiLabAdd">${t('add')}</button>` : '';
   let h = sheetHead(t(st.mode === 'label' ? 'aiLabel' : st.mode === 'text' ? 'aiText' : 'aiPhoto'), `<button class="txt" data-a="aiBack">${ic.left}${t('back')}</button>`, right) + '<div class="sheet-body">';
-  h += `<input type="file" id="aiFile" accept="image/*" data-c="aiPhoto" hidden>`;
   if (st.mode === 'text') h += `<div class="group top"><textarea class="notes" id="aiTxt" rows="3" placeholder="${t('aiTextPh')}">${esc(st.text)}</textarea></div><div class="pad top"><button class="btn-tinted" data-a="aiTextGo"${st.busy ? ' disabled' : ''}>${ic.ai}<span>${t('analyze')}</span></button></div>`;
   else if (st.img) h += `<div class="pad top"><img class="ai-img" src="${st.img}" alt=""></div><div class="pad"><button class="btn-tinted" data-a="aiPickAgain"${st.busy ? ' disabled' : ''}>${ic.cam}<span>${t('aiOther')}</span></button></div>`;
-  else h += `<div class="pad top"><button class="btn-primary" data-a="aiPickAgain">${ic.cam}<span>${t(st.mode === 'label' ? 'aiTakeLabel' : 'aiTake')}</span></button></div><p class="foot center">${t('aiTakeFoot')}</p>`;
   if (st.busy) h += `<div class="ai-busy"><span class="spin-dot"></span>${t('aiBusy')}</div>`;
   if (st.err) h += `<p class="foot center danger">${esc(st.err)}</p>`;
   if (st.lab && !st.busy) {
