@@ -215,4 +215,38 @@ const OTACOS = {
   note: 'otacosNote',
 };
 
-export const CHAINS = [MCDO, BK, KFC, QUICK, OTACOS];
+// Tasty Crousty (v1.42, demande de Valentin) : l'enseigne ne publie AUCUNE valeur nutritionnelle → tout est ESTIMÉ.
+// Carte relevée le 12 déc. 2026 (fiches Uber Eats Angers et Paris 20). Original ≈ 750 g (presse : 730 à 800 g) ; Daily supposé ≈ 500 g.
+// Les 3 sauces (blanche, curry, mixte) sont comptées pareil : rien ne permet de les différencier.
+const CRD = [1000, 37, 113, 44, 3], CRO = [1500, 55, 170, 66, 4];
+const TASTY = {
+  id: 'tasty', name: 'Tasty Crousty', icon: 'bowl', k: ['tasty', 'crousty', 'poulet', 'riz'],
+  menus: [],
+  main: [
+    ['cdb', 'Crousty Daily sauce blanche', '', ...CRD], ['cdc', 'Crousty Daily sauce curry', '', ...CRD], ['cdm', 'Crousty Daily mixte (blanche et curry)', '', ...CRD],
+    ['cob', 'Crousty Original sauce blanche', '', ...CRO], ['coc', 'Crousty Original sauce curry', '', ...CRO], ['com', 'Crousty Original mixte (blanche et curry)', '', ...CRO],
+  ],
+  side: [
+    ['ten', 'Tenders ×3 (Tasty Crousty)', '', 310, 22, 20, 16, 1], ['nem', 'Nems poulet ×3 (Tasty Crousty)', '', 330, 12, 33, 16, 2],
+    ['win', 'Wings satay ×4', '', 300, 24, 6, 20, 0.5], ['yak', 'Yakitori boulettes de poulet ×2', '', 150, 11, 9, 8, 0.5],
+    ['yab', 'Yakitori bœuf fromage ×2', '', 210, 12, 8, 14, 0.5],
+  ],
+  drink: [
+    ['smo', 'Smoothie mangue ananas', '', 180, 1, 42, 0.5, 2], ['dad', 'Dada Cola (33 cl)', '', 139, 0, 35, 0, 0],
+    ['dac', 'Dada Cola Cherry (33 cl)', '', 139, 0, 35, 0, 0], ['eau', N('Eau', 'Water', 'Acqua'), '', 0, 0, 0, 0, 0],
+  ],
+  sauce: [
+    ['su', 'Sauce sucrée (Tasty Crousty)', '', 65, 0, 16, 0, 0], ['pi', 'Sauce piquante (Tasty Crousty)', '', 35, 0.5, 8, 0, 0],
+    ['th', 'Sauce thaï (Tasty Crousty)', '', 60, 0, 15, 0, 0], ['bl', 'Sauce blanche (Tasty Crousty)', '', 120, 0.5, 2, 12, 0],
+    ['cu', 'Sauce curry (Tasty Crousty)', '', 110, 0.5, 3, 11, 0],
+  ],
+  dessert: [
+    ['mo', 'Misu Oreo', '', 420, 6, 45, 24, 1], ['mt', 'Misu Twix', '', 430, 6, 46, 25, 0.5], ['mr', 'Misu coco Rocher', '', 440, 6, 40, 28, 1.5],
+    ['mfr', 'Misu fraise', '', 330, 5, 38, 18, 1], ['tad', 'Tarte au Daim', '', 430, 5, 45, 26, 1], ['tca', 'Tiramisu caramel beurre salé', '', 400, 6, 42, 23, 0],
+    ['tda', 'Tiramisu Daim', '', 420, 6, 42, 25, 0.5], ['tnu', 'Tiramisu Nutella', '', 430, 7, 42, 26, 1],
+  ],
+  note: 'tastyNote',
+  est: true,
+};
+
+export const CHAINS = [MCDO, BK, KFC, QUICK, OTACOS, TASTY];

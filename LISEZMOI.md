@@ -1,6 +1,6 @@
 # Raptor Gym : le guide complet
 
-Version 1.41, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne (sauf scan, recherche de produits, photos d'exercices et assistant IA facultatif). Adresse : https://valentin120809.github.io/raptor-gym/
+Version 1.42, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne (sauf scan, recherche de produits, photos d'exercices et assistant IA facultatif). Adresse : https://valentin120809.github.io/raptor-gym/
 
 ---
 
@@ -39,12 +39,12 @@ L'appli a 4 onglets : **Accueil**, **Corps**, **Nutrition** et **Avatar**. Les r
 « Créer un programme » : programme perso (Séance 1, Séance 2… renommables et réordonnables), splits proposés où tu choisis l'exercice de chaque muscle, ou **QCM** (objectif, jours, matériel, muscles prioritaires) qui crée un programme adapté. Depuis la 1.40, un muscle prioritaire a vraiment plus de séries dans la semaine (réparties sur au moins 2 séances, son exercice passe en début de séance, les autres muscles perdent un peu de séries pour garder la durée) ; l'écran de résultat montre « séries par semaine sans → avec ». Fourchettes de reps et repos logiques par défaut. « Partager » envoie un code à un ami, qui l'importe avec « Importer un programme reçu ».
 
 ## Exercices
-246 exercices et variantes (barre, haltères, poulie, machine, Smith, poids du corps, élastique…), avec la précision entre parenthèses, par exemple « Développé couché (haltères, unilatéral) ». La liste suit ton matériel ; le bouton « + Matériel » montre le reste. Chaque fiche contient :
+248 exercices et variantes (barre, haltères, poulie, machine, Smith, poids du corps, élastique…), avec la précision entre parenthèses, par exemple « Développé couché (haltères, unilatéral) ». La liste suit ton matériel ; le bouton « + Matériel » montre le reste. Chaque fiche contient :
 - les muscles travaillés (principaux et secondaires) et, quand c'est prouvé, la partie du muscle la plus travaillée (« Accent ») ;
 - **le mouvement** : un bonhomme animé fait l'exercice au rythme de son tempo (descente, pause, montée), avec le matériel dessiné et les membres qui travaillent en couleur ;
 - l'exécution, les erreurs fréquentes, l'effort conseillé (RIR), le tempo et la respiration ;
 - tes records, la courbe de ton 1RM, ton historique avec tes notes, un objectif de force facultatif ;
-- un bouton qui ouvre des vidéos YouTube de l'exercice.
+- deux boutons qui ouvrent des vidéos de l'exercice sur YouTube ou sur TikTok.
 
 Tu peux créer tes propres exercices. La recherche marche par mots, dans n'importe quel ordre, en français, anglais ou italien.
 
@@ -62,13 +62,14 @@ Le bonhomme de la semaine montre, muscle par muscle, le pourcentage de séries f
 
 ## Nutrition
 - **Calculateur de macros** avec un QCM (perdre, garder ou prendre du poids, combien de kilos, à quel rythme, avec une durée estimée et des garde-fous). Tu indiques ta date de naissance : l'âge se met à jour tout seul. Protéines, lipides, glucides et fibres calculés automatiquement. « Réinitialiser » repart de zéro sans effacer ton journal.
-- **Journal du jour** avec 441 aliments et plats (dont plats maghrébins, biscuits de marque…), saisie rapide en texte (« 150 g poulet, 200 g riz »), menus de fast-food à composer (McDonald's, Burger King, KFC, Quick, O'Tacos) et **scanner de code-barres** (les valeurs viennent d'Open Food Facts, il faut internet ; un produit déjà scanné reste disponible hors ligne).
+- **Journal du jour** avec 441 aliments et plats (dont plats maghrébins, biscuits de marque…), saisie rapide en texte (« 150 g poulet, 200 g riz »), menus de fast-food à composer (McDonald's, Burger King, KFC, Quick, O'Tacos, et Tasty Crousty, dont toutes les valeurs sont estimées) et **scanner de code-barres** (les valeurs viennent d'Open Food Facts, il faut internet ; un produit déjà scanné reste disponible hors ligne).
 - En haut : la **semaine en anneaux** (un anneau par jour, vert si tu es proche de ton objectif de kcal ; touche un jour pour l'ouvrir) et, sous les macros, l'**eau** (+250 ml par toucher ; objectif auto d'après l'EFSA : ~2 L à boire pour un homme, ~1,6 L pour une femme, + 0,5 L les jours de séance, modifiable en touchant « Eau »).
 - **Que manger ?** : recettes proposées selon les macros qui restent ou ce que tu as dans ton frigo, sans tes aliments évités. Onglet **« Idées IA »** (1.40, avec la clé de l'assistant) : 3 recettes inventées selon ce qu'il te reste, ton frigo et une envie (« pâtes, rapide… ») ; l'IA ne peut utiliser que les aliments de l'appli, les macros sont recalculées par l'appli et toute idée avec un aliment évité est retirée. **Compléments du jour** à cocher, avec la dose de whey qui compte dans les macros.
 - **Assistant IA** (1.38, facultatif) : « Ajouter un aliment » → « Analyser avec l'IA » : l'appareil photo s'ouvre directement (bouton photothèque en bas à gauche), avec en bas « Repas », « Étiquette » ou « Texte » (« pâtes bolognaise et une pomme »). L'IA liste les aliments avec les grammes (modifiables) ; ceux qu'elle reconnaît dans la liste de l'appli prennent les valeurs Ciqual (et les micronutriments). Il faut une clé gratuite (voir « Quelle clé choisir ? ») : Réglages → Assistant IA (OpenRouter conseillé, ou Groq), 2 minutes, aucune carte bancaire. OpenRouter et Groq sont réservés aux 18 ans et plus, même avec l'accord d'un parent. La clé reste sur le téléphone et ne part jamais dans les sauvegardes.
 - **Recherche Open Food Facts** (1.38) : tape le nom d'un produit de marque dans la recherche, puis « Chercher dans Open Food Facts ».
 - **Journal** (1.38) : touche un aliment pour **modifier la quantité** ou le dupliquer ; un jour vide propose de **reprendre les repas d'un autre jour**.
 - **Liste de courses** (1.38) : dans une recette, « Ajouter à la liste de courses » (les quantités s'additionnent) ; la liste est rangée par rayon, à cocher et à partager (Nutrition → Liste de courses).
+- **Compléments du jour** : coche ce que tu prends. Depuis la 1.42, chaque complément a sa fréquence (chaque jour, 1 à 3 fois par semaine, 1 fois par mois), à régler dans « Modifier ma liste ».
 - **Guide des compléments** : quand en prendre, du plus utile au moins utile, avec un QCM qui te dit ce qui a du sens pour toi. Depuis la 1.41, la fiche des compléments les plus utiles (whey, créatine, vitamine D, magnésium, oméga-3) donne des **marques reconnues rangées par prix** (petit prix, qualité-prix, haut de gamme), avec un prix moyen relevé en 2026 : vérifie le prix avant d'acheter, il change souvent. Aucun lien sponsorisé.
 
 ## Avatar
@@ -84,7 +85,7 @@ C'est un onglet à part entière. **Caméra** (1.40) : « Dans l'appli » (vidé
 - Pas d'Apple Watch, pas d'app Santé, pas de Live Activity ni d'île dynamique.
 - Le son et la vibration de fin de repos peuvent ne pas arriver si l'iPhone est verrouillé ; la notification, elle, arrive.
 - La vibration marche mal dans Safari sur iPhone.
-- Pas de vraies vidéos intégrées : le bonhomme animé et les photos montrent le geste, le bouton YouTube montre la technique fine.
+- Pas de vraies vidéos intégrées : le bonhomme animé et les photos montrent le geste, les boutons YouTube et TikTok montrent la technique fine.
 - L'assistant IA dépend d'un service gratuit extérieur : les modèles gratuits changent et ont des limites par jour (ex. 50 demandes chez OpenRouter). Ses estimations peuvent se tromper.
 - Les valeurs nutritionnelles sont des moyennes ; pour un produit précis, scanne-le ou recopie l'étiquette.
 

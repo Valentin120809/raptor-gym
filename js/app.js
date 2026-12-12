@@ -113,6 +113,7 @@ const ic = {
   save: sv('<path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 15v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/>'),
   recap: sv('<rect x="4" y="4.5" width="16" height="16" rx="3.5"/><path d="M4 9.5h16M8.5 3v3M15.5 3v3M8.5 14l2.5 2.5 4.5-4.5"/>'),
   target: sv('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/>'),
+  bowl: sv('<path d="M3.5 11.5h17a8.5 8 0 0 1-17 0z"/><path d="M7 11.5a5 4 0 0 1 10 0"/><path d="M9 20.5h6"/>'),
   burger: sv('<path d="M4 11.5a8 6.5 0 0 1 16 0z"/><path d="M3.5 14.5h17"/><path d="M5 17.5h14l-1 2.5H6z"/>'),
   chicken: sv('<ellipse cx="15" cy="9" rx="6.2" ry="4.4" transform="rotate(-45 15 9)"/><path d="M10.9 13.1L7.4 16.6"/><circle cx="5.6" cy="16.4" r="1.4"/><circle cx="7.6" cy="18.4" r="1.4"/>'),
   tacos: sv('<path d="M3 17.5a9 9 0 0 1 18 0z"/><path d="M7 13.5c1-1 2-1 3 0s2 1 3 0 2-1 3 0"/>'),
@@ -1525,7 +1526,8 @@ A.exDetail = d => {
     if (ins.length) h += sec(t('howTo')) + `<div class="group"><ol class="steps">${ins.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>`;
     h += sec(t('tempo')) + `<div class="group">${e.timed || mvh ? '' : tempoAnim(tp)}<div class="row"><div class="row-main"><div class="row-title mono">${tp.join(' – ')}</div><div class="row-sub wrap">${t('tempoExpl', tp[0], tp[1], tp[2], tp[3])}</div></div></div><div class="row"><div class="row-main"><div class="row-title">${t('breathing')}</div><div class="row-sub wrap">${t(e.category === 'compound' ? 'breathCompound' : 'breathIso')}</div></div></div></div>`;
     if (mis.length) h += sec(t('mistakes')) + `<div class="group"><ul class="steps">${mis.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>`;
-    h += `<div class="pad top"><a class="btn-tinted" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.videoQuery || L(e.name))}" target="_blank" rel="noopener">${ic.video}<span>${t('videos')}</span></a></div>`;
+    const vq = encodeURIComponent(e.videoQuery || L(e.name)); // v1.42 : YouTube ou TikTok, au choix
+    h += `<div class="pad top vid-row">${[['https://www.youtube.com/results?search_query=', 'videos'], ['https://www.tiktok.com/search?q=', 'videosTt']].map(([u, k]) => `<a class="btn-tinted" href="${u}${vq}" target="_blank" rel="noopener">${ic.video}<span>${t(k)}</span></a>`).join('')}</div>`;
     if (sess.length) h += sec(t('history')) + `<div class="group">${sess.slice(0, 8).map(s => {
       const nt = [s.notes, ...s.sets.map(x => x.note)].filter(Boolean).join(' · ');
       return row({ title: dStr(s.date, { weekday: 'short', day: 'numeric', month: 'short' }), sub: `<span class="mono">${s.sets.map(x => nf(x.w) + '×' + x.r).join('  ')}</span>${nt ? `</div><div class="row-sub wrap note-sub">${ic.note}${esc(nt)}` : ''}` });
@@ -2365,20 +2367,38 @@ function supSet(id, on) {
   if (on) { const f = FOODS.find(x => x.name.fr === SUP_FOOD[id][0]); if (f) log.push({ ...foodItem(f, supG(id)), sup: id }); }
   if (!log.length) delete S.nutri.log[nDay];
 }
+// v1.42 : fréquence de prise (rien d'enregistré = chaque jour). w = fois par semaine (lundi → dimanche), m = fois par mois
+const SF = { w1: [1, 'w'], w2: [2, 'w'], w3: [3, 'w'], m1: [1, 'm'] };
+const supFreq = id => SF[S.nutri.supF?.[id]] ? S.nutri.supF[id] : '';
+const supTook = (id, day) => SUP_FOOD[id] ? (S.nutri.log[day] || []).some(x => x.sup === id) : !!S.nutri.suppTaken?.[day]?.includes(id);
+// Autres jours de la même semaine (ou du même mois) que le jour affiché où le complément a été coché
+function supOthers(id, per) {
+  let days;
+  if (per === 'w') { const d = new Date(E.weekStart(new Date(nDay + 'T12:00').getTime())); days = [0, 1, 2, 3, 4, 5, 6].map(i => dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, 12).getTime())); }
+  else { const [y, mo] = nDay.split('-').map(Number); days = Array.from({ length: new Date(y, mo, 0).getDate() }, (_, i) => nDay.slice(0, 8) + String(i + 1).padStart(2, '0')); }
+  return days.filter(k => k !== nDay && supTook(id, k));
+}
 function suppDayBlock() {
   const mine = (S.nutri.mySupps || []).filter(id => SUPP[id]), taken = (S.nutri.suppTaken?.[nDay] || []).filter(id => !SUP_FOOD[id]).concat(mine.filter(id => SUP_FOOD[id] && supLine(id) >= 0));
   const log = S.nutri.log[nDay] || [], dm = log.length ? MC.dayMicros(log).v : null, nd = dm && microNeed();
   let h = sec(t('sdTitle')) + '<div class="group">', any = false;
   for (const id of mine) {
-    const s = SUPP[id], on = taken.includes(id), k = SUPP_NUT[id];
-    let sub = '';
+    const s = SUPP[id], on = taken.includes(id), fq = supFreq(id), k = fq ? null : SUPP_NUT[id]; // pas quotidien : la comparaison avec le besoin du jour n'a pas de sens
+    let sub = '', done = false;
     if (k && dm && nd.v[k]) {
       const r = dm[k] / nd.v[k], nm = lowFirst(L(MC.NUT[k].name).replace(/ \(.*\)/, ''));
       if (r >= 1) { sub = `<span class="sd-ok">${esc(t('sdEnough', Math.round(100 * r), nm))}</span>`; any = true; }
       else sub = esc(t('sdPart', nm, Math.round(100 * r)));
     }
     if (SUP_FOOD[id]) { const g = supG(id), f = FOODS.find(x => x.name.fr === SUP_FOOD[id][0]), it = f && foodItem(f, g); sub = esc(t('sdDose', nf(g), it ? nf(it.kcal, 0) : '–', it ? nf(it.p) : '–')); }
-    h += `<div class="row sd-row sd-wrap"><button class="sd-hit" data-a="sdTick" data-id="${id}" aria-pressed="${on}"><span class="sd-chk${on ? ' on' : ''}">${ic.check}</span><div class="row-main"><div class="row-title">${esc(L(s.name))}</div>${sub ? `<div class="row-sub wrap">${sub}</div>` : ''}</div></button>${SUP_FOOD[id] ? `<button class="cap sd-dose" data-a="sdDoseSet" data-id="${id}">${t('sdDoseBtn')}</button>` : ''}</div>`;
+    if (fq) {
+      const [n, per] = SF[fq], others = supOthers(id, per), c = others.length + (on ? 1 : 0);
+      done = !on && c >= n;
+      const days = others.sort().map(x => dStr(new Date(x + 'T12:00').getTime(), per === 'w' ? { weekday: 'long' } : { day: 'numeric', month: 'long' })).join(', ');
+      const line = done ? t(per === 'w' ? 'sfDoneW' : 'sfDoneM', days) : t(per === 'w' ? 'sfCountW' : 'sfCountM', Math.min(c, n), n);
+      sub = (sub ? sub + '<br>' : '') + esc(line);
+    }
+    h += `<div class="row sd-row sd-wrap${done ? ' sd-done' : ''}"><button class="sd-hit" data-a="sdTick" data-id="${id}" aria-pressed="${on}"><span class="sd-chk${on ? ' on' : ''}">${ic.check}</span><div class="row-main"><div class="row-title">${esc(L(s.name))}</div>${sub ? `<div class="row-sub wrap">${sub}</div>` : ''}</div></button>${SUP_FOOD[id] ? `<button class="cap sd-dose" data-a="sdDoseSet" data-id="${id}">${t('sdDoseBtn')}</button>` : ''}</div>`;
   }
   h += `<button class="row add" data-a="sdEdit">${mine.length ? ic.edit : ic.plus}<span>${t(mine.length ? 'sdEditList' : 'sdAdd')}</span></button></div>`;
   if (any) h += `<p class="foot">${t('sdFoot')}</p>`;
@@ -2394,12 +2414,19 @@ A.sdTick = d => {
 };
 A.sdEdit = () => openSheet(() => {
   const mine = S.nutri.mySupps || [], adv = S.suppA ? suppAdvice(S.suppA).yes.map(x => x.id) : [];
-  const rowOf = id => { const on = mine.includes(id); return `<button class="row sd-row" data-a="sdToggle" data-id="${id}" aria-pressed="${on}"><span class="sd-chk${on ? ' on' : ''}">${ic.check}</span><div class="row-main"><div class="row-title">${esc(L(SUPP[id].name))}</div></div></button>`; };
+  const rowOf = id => { const on = mine.includes(id); return `<div class="row sd-row sd-wrap"><button class="sd-hit" data-a="sdToggle" data-id="${id}" aria-pressed="${on}"><span class="sd-chk${on ? ' on' : ''}">${ic.check}</span><div class="row-main"><div class="row-title">${esc(L(SUPP[id].name))}</div></div></button>${on ? `<button class="cap sd-dose" data-a="sdFreq" data-id="${id}">${t('sf_' + (supFreq(id) || 'd'))}</button>` : ''}</div>`; };
   let h = sheetHead(t('sdEditTitle'), '', doneBtn()) + `<div class="sheet-body"><p class="foot top">${t('sdEditFoot')}</p>`;
   if (adv.length) h += sec(t('sdAdvised')) + `<div class="group">${adv.map(rowOf).join('')}</div>`;
   h += sec(t(adv.length ? 'sdOthers' : 'sdAll')) + `<div class="group">${SUPPS.map(s => s.id).filter(id => !adv.includes(id)).map(rowOf).join('')}</div>`;
   return h + '</div>';
 }, { onClose: render });
+A.sdFreq = async d => {
+  const cur = supFreq(d.id) || 'd';
+  const v = await menu(L(SUPP[d.id].name), ['d', 'w1', 'w2', 'w3', 'm1'].map(k => ({ label: (k === cur ? '✓ ' : '') + t('sf_' + k), value: k })));
+  if (!v) return;
+  if (v === 'd') delete S.nutri.supF?.[d.id]; else (S.nutri.supF ||= {})[d.id] = v;
+  save(); haptic(); refreshSheet();
+};
 A.sdDoseSet = async d => {
   const v = await askText(t('sdDoseQ', L(SUPP[d.id].name)), { value: String(supG(d.id)), numeric: true, msg: t('sdDoseMsg') });
   const g = parseFloat(String(v ?? '').replace(',', '.'));
@@ -2503,7 +2530,7 @@ function ffRender() {
   }
   let h = sheetHead(ch.name, cancelBtn(), `<button class="txt bold" data-a="ffAdd">${t('add')}</button>`) + '<div class="sheet-body">';
   const fmts = [...ch.menus.map((m, i) => [i, L(m.name)]), [-1, t('ffCarte')]];
-  h += `<div class="pad"><div class="seg">${fmts.map(([k, l]) => `<button class="${ff.m === k ? 'on' : ''}" data-a="ffFmt" data-k="${k}">${esc(l)}</button>`).join('')}</div></div>`;
+  if (ch.menus.length) h += `<div class="pad"><div class="seg">${fmts.map(([k, l]) => `<button class="${ff.m === k ? 'on' : ''}" data-a="ffFmt" data-k="${k}">${esc(l)}</button>`).join('')}</div></div>`;
   const slots = FF_SLOTS.filter(s => ffList(ch, s).length && (s !== 'sauce2' || ff.s.sauce != null));
   h += `<div class="group">${slots.map(s => {
     const x = ff.s[s] != null ? ffList(ch, s)[ff.s[s]] : null;
@@ -2511,7 +2538,7 @@ function ffRender() {
   }).join('')}</div>`;
   const tot = ffTotal();
   h += sec(t('ffTotal')) + `<div class="group"><div class="row"><div class="row-main"><div class="row-title mono bold">${nf(tot.kcal, 0)} kcal</div><div class="row-sub mono">${macroTxt(tot, ' g')} · ${t('fibShort', nf(tot.fib))} g</div></div></div></div>`;
-  return h + `<p class="foot">${t('ffFoot')}${ch.note ? ' ' + t(ch.note) : ''}</p></div>`;
+  return h + `<p class="foot">${ch.est ? t(ch.note) : t('ffFoot') + (ch.note ? ' ' + t(ch.note) : '')}</p></div>`;
 }
 A.ffFmt = d => {
   ff.m = +d.k;
@@ -2536,7 +2563,7 @@ A.ffAdd = () => {
   if (miss) { toast(t('ffMissing', t('ff_' + miss).toLowerCase())); return; }
   const xs = ffChosen(); if (!xs.length) { toast(t('ffEmpty')); return; }
   const tot = ffTotal(), fmt = ffCur() ? L(ffCur().name) : t('ffCarte');
-  const item = { name: `${ch.name} · ${fmt} : ${xs.map(ffName).join(', ')}`, g: 0 };
+  const item = { name: `${ch.name} · ${ch.est ? t('ffEst') : fmt} : ${xs.map(ffName).join(', ')}`, g: 0 };
   ['kcal', 'p', 'c', 'f', 'fib'].forEach(k => { item[k] = Math.round(tot[k] * 10) / 10; });
   const mis = xs.map(x => MC.MIF[x[1].fr || x[1]]);
   if (mis.every(Boolean)) item.mi = MC.sumMicros(mis).map(r3);
@@ -3604,7 +3631,7 @@ function settingsHtml() {
   h += sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += aiSettingsHtml(); // v1.38
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.41' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.42' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 const vSettings = () => `<header class="lt"><h1>${esc(t('settings'))}</h1></header><div class="set-page">${settingsHtml()}</div>`;

@@ -298,7 +298,7 @@ const RULES = [
   [/^bench_dip/, 'benchdip'], [/^dips/, 'dips'], [/^db_pullover/, 'pullover'],
   [/^push_press/, 'pushpress'], [/^landmine/, 'landmine'], [/^(ohp_seated|machine_shoulder|arnold)/, 'ohpseat'], [/^(ohp|db_shoulder)/, 'ohp'],
   [/^lateral_raise_seated/, 'latraiseseat'], [/^machine_lateral_raise/, 'latraisemach'], [/^(lateral_raise|cable_lateral_raise)/, 'latraise'], [/^front_raise/, 'frontraise'], [/^upright_row/, 'upright'], [/^shrug/, 'shrug'],
-  [/^rear_delt_machine/, 'revflyseat'], [/^(rear_delt|band_pull_apart)/, 'reversefly'], [/^face_pull/, 'facepull'],
+  [/^rear_delt_machine/, 'revflyseat'], [/^(rear_delt|band_pull_apart)/, 'reversefly'], [/^(face_pull|archer_pull)/, 'facepull'],
   [/^scap_pull_up/, 'scapup'], [/^scap_push_up/, 'scappush'], [/^serratus/, 'serratus'],
   [/^(pull_up|chin_up)/, 'pullup'], [/^lat_pulldown/, 'pulldown'], [/^straight_arm/, 'straightarm'],
   [/^inverted_row/, 'invrow'], [/^(cable_row|machine_row)/, 'rowcable'], [/^(db_row_chest|tbar_row_chest)/, 'rowchest'], [/^db_row/, 'rowdb'], [/^(barbell_row|tbar_row)/, 'row'],

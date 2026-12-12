@@ -1586,3 +1586,8 @@ html.dark .br-eco { color: #34D399; }
 .br-row .row-right { flex: 0 1 40%; text-align: right; }
 .br-pr { white-space: normal; line-height: 1.25; }
 .br-sub { color: var(--label2); font-size: 0.85em; }
+
+/* v1.42 : deux boutons vidéo côte à côte, complément déjà pris cette semaine grisé */
+.vid-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vid-row .btn-tinted { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: .9rem; }
+.sd-done .sd-hit { opacity: .55; }

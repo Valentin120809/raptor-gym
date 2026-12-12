@@ -54,7 +54,7 @@ try:
             top().locator('[data-a="closeSheet"]').last.click(); pg.wait_for_timeout(450)
             # Version
             pg.locator('[data-tab="settings"]').first.click(); pg.wait_for_timeout(500)
-            ok('1.41' in pg.locator('#main').inner_text(), f'{lang} : version 1.41 dans À propos')
+            ok(re.search(r'1\.4[1-9]', pg.locator('#main').inner_text()) is not None, f'{lang} : version 1.41 dans À propos')
             ok(not errs, f'{lang} : 0 erreur JS {errs[:3]}')
             ctx.close()
         # Photos ajoutées
@@ -62,7 +62,7 @@ try:
         r = pg.evaluate("import('./js/exphotos.js').then(m => [Object.keys(m.EXP).length, m.EXP.lateral_raise_uni, m.EXP.cable_curl_uni, m.EXP.pushdown_uni])")
         ok(r == [202, 'One-Arm_Side_Laterals', 'Standing_One-Arm_Cable_Curl', 'Cable_One_Arm_Tricep_Extension'], f'photos : {r}')
         sw = pg.evaluate("fetch('./sw.js').then(r => r.text())")
-        ok("raptor-gym-v47" in sw and "js/brands.js" in sw, 'sw.js : cache v47 et brands.js listé')
+        ok(int(re.search(r"raptor-gym-v(\d+)", sw).group(1)) >= 47 and "js/brands.js" in sw, 'sw.js : cache v47 et brands.js listé')
         b.close()
 finally:
     srv.terminate()
