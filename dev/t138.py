@@ -212,7 +212,7 @@ try:
         pg.screenshot(path='/tmp/t138_shop.png'); close()
         # ---- Sauvegarde : pas de clé IA dedans ----
         tabgo('settings')
-        ok('Assistant IA (bêta)' in main() and 'Photos des exercices' in main() and '1.39' in main(), 'Réglages : IA, photos, version 1.39')
+        ok('Assistant IA (bêta)' in main() and 'Photos des exercices' in main() and re.search(r"1\.(39|4\d)", main()), 'Réglages : IA, photos, version')
         with pg.expect_download(timeout=8000) as dl: pg.locator('#main [data-a="exportData"]').first.click()
         dl.value.save_as('/tmp/t138_backup.json'); bk = json.load(open('/tmp/t138_backup.json'))
         ok(bk.get('ai', {}).get('key') == '' and 'sk-or' not in open('/tmp/t138_backup.json').read(), 'sauvegarde sans la clé de l’IA')

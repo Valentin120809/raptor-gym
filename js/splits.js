@@ -172,12 +172,80 @@ export const SPLITS = [
 // a = { days: 2-6, lvl: 'b' | 'i' | 'a', dur: 45 | 60 | 90, goal: 'm' | 'f' | 'e' (endurance, v1.18 ; ancien 't'),
 //       prio: [muscles à faire progresser, 3 au plus] }
 // Pour chaque priorité : muscles qui font « travailler ce jour-là » (m) et créneau ajouté (add)
+// main = muscle compté pour la cible de séries ; first = l'exercice prioritaire peut passer en début de séance
 export const PRIO = {
-  pecs: { m: ['pecs'], add: 'pec_i' }, dos: { m: ['dos'], add: 'lats' }, epaules: { m: ['delt_ant', 'delt_lat', 'delt_post'], add: 'delt_lat' },
-  biceps: { m: ['biceps', 'dos'], add: 'bi' }, triceps: { m: ['triceps', 'pecs'], add: 'tri' },
-  quads: { m: ['quads'], add: 'quad_i' }, ischios: { m: ['ischios'], add: 'ham_curl' }, fessiers: { m: ['fessiers', 'quads', 'ischios'], add: 'glutes' },
-  mollets: { m: ['mollets', 'quads', 'ischios'], add: 'calves' }, abdos: { m: ['abdos', 'quads', 'ischios'], add: 'abs' },
+  pecs: { m: ['pecs'], add: 'pec_i', main: 'pecs', first: 1 }, dos: { m: ['dos'], add: 'lats', main: 'dos', first: 1 },
+  epaules: { m: ['delt_ant', 'delt_lat', 'delt_post'], add: 'delt_lat', main: 'delt_lat', first: 1 },
+  biceps: { m: ['biceps', 'dos'], add: 'bi', main: 'biceps', first: 1, syn: ['dos'] }, triceps: { m: ['triceps', 'pecs'], add: 'tri', main: 'triceps', first: 1, syn: ['pecs', 'delt_ant'] },
+  quads: { m: ['quads'], add: 'quad_i', main: 'quads', first: 1 }, ischios: { m: ['ischios'], add: 'ham_curl', main: 'ischios', first: 1 },
+  fessiers: { m: ['fessiers', 'quads', 'ischios'], add: 'glutes', main: 'fessiers', first: 1 },
+  // Mollets et abdos restent en fin de séance (les abdos fatigués gênent le gainage des gros mouvements)
+  mollets: { m: ['mollets', 'quads', 'ischios'], add: 'calves', main: 'mollets' }, abdos: { m: ['abdos', 'quads', 'ischios'], add: 'abs', main: 'abdos' },
 };
+// v1.40 : vraie spécialisation. Cible de séries directes par semaine pour un muscle prioritaire selon le niveau
+// (plus de séries = plus de muscle, avec des rendements décroissants : Pelland 2024 ; au moins 2 séances par semaine),
+// au plus ~9 séries directes par séance (au-delà de ~11 séries par séance, plus de gain mesurable : Remmert 2025),
+// exercice prioritaire placé tôt (ce qui est fait en premier progresse plus en force ; hypertrophie semblable : Nunes 2021),
+// et un peu moins de séries sur les muscles non prioritaires pour garder la durée de séance.
+const PRIO_TARGET = { b: 10, i: 14, a: 18 }, PRIO_MAX = 20, PRIO_DAY = 9;
+const mainSets = (day, m) => day.items.reduce((n, x) => n + (SLOTS[x.slot].m === m ? x.sets : 0), 0);
+const totSets = day => day.items.reduce((n, x) => n + x.sets, 0);
+function applyPrio(days, keys, lvl, dur) {
+  const budget = days.map(d => totSets(d) + (+dur <= 45 ? 1 : 2));
+  const mains = keys.map(k => PRIO[k].main);
+  for (const k of keys) {
+    const pr = PRIO[k], m = pr.main;
+    const base = days.reduce((n, d) => n + mainSets(d, m), 0);
+    // Plusieurs priorités : un peu moins pour chacune (2 séries de moins par priorité en plus)
+    const target = Math.min(PRIO_MAX, Math.max(base + 4, (PRIO_TARGET[lvl] || PRIO_TARGET.i) - 2 * (keys.length - 1) - (SMALL.includes(m) && m !== 'delt_lat' ? 2 : 0)));
+    // Jours où le muscle travaille déjà ; au moins 2 jours par semaine si le programme en a 2 ou plus
+    let cand = days.filter(d => d.items.some(x => pr.m.includes(SLOTS[x.slot].m)));
+    if (cand.length < 2) {
+      const rest = days.filter(d => !cand.includes(d)).sort((a, b) => totSets(a) - totSets(b));
+      cand = [...cand, ...rest.slice(0, 2 - cand.length)];
+    }
+    let need = target - base, guard = 0;
+    while (need > 0 && guard++ < 40) {
+      let moved = false;
+      for (const d of [...cand].sort((a, b) => mainSets(a, m) - mainSets(b, m))) {
+        if (need <= 0) break;
+        if (mainSets(d, m) >= PRIO_DAY) continue;
+        // 4 séries au plus par exercice ; au-delà, un 2e exercice pour ce muscle (2 au plus du même créneau)
+        const own = d.items.filter(x => SLOTS[x.slot].m === m && x.sets < 4).sort((a, b) => a.sets - b.sets)[0];
+        const nAdd = d.items.filter(x => x.slot === pr.add).length;
+        if (!own && nAdd < 2 && mainSets(d, m) + 2 <= PRIO_DAY) { d.items.push({ ...I(pr.add, 2), prio: 1 }); need -= 2; moved = true; }
+        else if (own) { own.sets++; own.prio = 1; need--; moved = true; }
+      }
+      if (!moved) break;
+    }
+    // L'exercice prioritaire passe tôt : en 1er si c'est un mouvement de base, juste après le 1er sinon
+    if (pr.first) for (const d of cand) {
+      const i = d.items.findIndex(x => SLOTS[x.slot].m === m); if (i < 0) continue;
+      // Bras : les jours où ils aident déjà un gros mouvement (biceps et dos…), après les mouvements de base
+      // pour ne pas les fatiguer avant ; sinon en 1er
+      const x = d.items[i], comp = d.items.map((y, j) => SLOTS[y.slot].c === 'compound' ? j : -1).filter(j => j >= 0 && j !== i);
+      const pos = pr.syn ? (d.items.some(y => pr.syn.includes(SLOTS[y.slot].m)) ? Math.min(i, Math.max(-1, ...comp.filter(j => j < i)) + 1) : 0)
+        : SLOTS[x.slot].c === 'compound' || i === 0 ? 0 : 1;
+      if (i > pos) { d.items.splice(i, 1); d.items.splice(pos, 0, x); }
+      x.prio = 1;
+    }
+  }
+  // Épaules prioritaires : l'arrière d'épaule au moins une fois par semaine
+  if (keys.includes('epaules') && !days.some(d => d.items.some(x => x.slot === 'delt_post'))) {
+    const up = days.filter(d => d.items.some(x => ['pecs', 'dos', 'delt_ant'].includes(SLOTS[x.slot].m))).sort((a, b) => totSets(a) - totSets(b))[0];
+    if (up) up.items.push({ ...I('delt_post', 2), prio: 1 });
+  }
+  // Durée : on retire des séries aux muscles non prioritaires (jamais sous 3 séries pour un mouvement de base,
+  // ni sous 2 pour l'isolation) ; si ça ne suffit pas, la séance dure un peu plus
+  days.forEach((d, i) => {
+    let guard = 0;
+    while (totSets(d) > budget[i] && guard++ < 30) {
+      const cut = d.items.filter(x => !mains.includes(SLOTS[x.slot].m) && x.sets > (SLOTS[x.slot].c === 'compound' || BIG.includes(SLOTS[x.slot].m) ? 3 : 2)).sort((a, b) => b.sets - a.sets || d.items.indexOf(b) - d.items.indexOf(a))[0];
+      if (!cut) break;
+      cut.sets--;
+    }
+  });
+}
 const UPPER = ['pecs', 'dos', 'epaules', 'biceps', 'triceps'], LOWER = ['quads', 'ischios', 'fessiers', 'mollets'];
 const prioList = p => (Array.isArray(p) ? p : p ? [p] : []).filter(k => PRIO[k]);
 export function quizSplit(a) {
@@ -190,7 +258,7 @@ export function quizSplit(a) {
   return up && up > lo && a.lvl !== 'b' ? 'arnold' : 'ppl6';
 }
 // Renvoie { id, split, days: [{ name: {fr,en,it}, items: [I] }] } prêt à copier
-export function quizPlan(a) {
+export function quizPlan(a, o = {}) {
   const id = quizSplit(a);
   const sp = SPLITS.find(s => s.id === (id === 'ppl6' ? 'ppl' : id));
   let days = sp.days.map(day => ({ name: { ...day.name }, items: day.items.map(x => ({ ...x })) }));
@@ -207,12 +275,9 @@ export function quizPlan(a) {
   for (const day of days) {
     if (+a.dur <= 45) { day.items = day.items.slice(0, 5); day.items.forEach(x => { x.sets = Math.min(x.sets, 3); }); }
     else if (+a.dur >= 90) day.items.slice(0, 2).forEach(x => { x.sets = Math.min(5, x.sets + 1); });
-    for (const k of prioList(a.prio)) {
-      const pr = PRIO[k];
-      if (!day.items.some(x => pr.m.includes(SLOTS[x.slot].m))) continue;
-      const has = day.items.find(x => x.slot === pr.add);
-      if (has) has.sets = Math.min(5, has.sets + 1); else day.items.push(I(pr.add, 2));
-    }
+  }
+  if (!o.noPrio) applyPrio(days, prioList(a.prio), a.lvl, a.dur);
+  for (const day of days) {
     // Objectif avant la règle débutant : un débutant en « force » garde 6-10 reps le temps d'apprendre les gestes
     if (GOAL) day.items.forEach(x => {
       const s = SLOTS[x.slot], k = s.max >= 20 || SMALL.includes(s.m) ? 2 : s.c === 'compound' || (!s.c && BIG.includes(s.m)) ? 0 : 1;

@@ -115,7 +115,7 @@ try:
         hv = [w for w in st()['workouts'] if w.get('imported') == 'Hevy']
         ok(len(hv) == 1 and hv[0]['exercises'][0]['exId'] == 'lat_pulldown' and hv[0]['exercises'][0]['sets'][0]['type'] == 'w', 'import Hevy : tirage vertical + échauffement')
         # Réglages
-        ok(re.search(r'1\.3[7-9]', main()) is not None, 'version 1.37 ou plus')
+        ok(re.search(r'1\.(3[7-9]|[4-9]\d)', main()) is not None, 'version 1.37 ou plus')
         pg.locator('input[data-c="setSeaBanner"]').uncheck(); pg.wait_for_timeout(200)
         pg.locator('input[data-c="setHalo"]').uncheck(); pg.wait_for_timeout(200)
         ok(pg.locator('#halo').count() == 0, 'halo désactivé')

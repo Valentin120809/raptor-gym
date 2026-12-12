@@ -1569,3 +1569,9 @@ html.dark .sheet .iv-b svg { background: #2c2c2e; }
 .cam-shot { width: 76px; height: 76px; border-radius: 50%; padding: 0; background: #fff; border: 4px solid #000; box-shadow: 0 0 0 4px #fff; }
 .cam-shot:active { transform: scale(.92); }
 .row.open .chev { transform: rotate(90deg); }
+
+/* ===== v1.40 ===== */
+/* Caméra en mode « Appareil photo iPhone » : pas de vidéo, une icône au centre */
+.cam-ios { position: absolute; left: 24px; right: 24px; top: 40%; transform: translateY(-50%); text-align: center; color: rgba(255, 255, 255, .88); }
+.cam-ios svg { width: 64px; height: 64px; stroke-width: 1.4; opacity: .9; }
+.cam-ios p { margin: 12px auto 0; max-width: 280px; font-size: 1rem; line-height: 1.35; }

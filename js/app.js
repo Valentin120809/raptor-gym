@@ -1,5 +1,5 @@
 import { EXERCISES, MUSCLES, EQUIPMENT, FOODS, MUSCLE_INFO, FOOD_CATS, FOCUS } from './data.js';
-import { SLOTS, SPLITS, slotLists, defRange, slotRest, autoRest, quizPlan, weeklySlotSets, rirTarget } from './splits.js';
+import { SLOTS, SPLITS, slotLists, defRange, slotRest, autoRest, quizPlan, weeklySlotSets, rirTarget, PRIO } from './splits.js';
 import { GEAR, GEAR_KEYS, gearOk, gearLimited, LEGACY_EQ } from './gear.js';
 import { SUPPS, SUPP, suppAdvice, monthCost } from './supps.js';
 import * as AV from './avatar.js';
@@ -1240,6 +1240,13 @@ function quizView() {
   if (gearLim()) notes.push(t('qzGearNote'));
   if (qz.a.prio.length) notes.push(t('qzPrioNote', qz.a.prio.map(k => qzLabel(QZ.find(x => x.k === 'prio').o.find(o => o[0] === k)).toLowerCase()).join(', ')));
   if (notes.length) h += `<div class="qz-notes">${notes.map(n => `<p>${ic.info}<span>${esc(n)}</span></p>`).join('')}</div>`;
+  // v1.40 : effet réel des priorités, séries directes par semaine sans → avec
+  if (qz.a.prio.length) {
+    const wb = weeklySlotSets(quizPlan(qz.a, { noPrio: 1 }).days), wa = weeklySlotSets(plan.days);
+    const po = QZ.find(x => x.k === 'prio').o;
+    h += sec(t('qzPrioEff')) + `<div class="group">${qz.a.prio.map(k => { const m = PRIO[k].main;
+      return `<div class="row"><div class="row-main"><div class="row-title">${esc(qzLabel(po.find(o => o[0] === k)))}</div><div class="row-sub">${t('qzPrioWk')}</div></div><span class="row-right">${wb[m] || 0} → <b class="acc">${wa[m] || 0}</b></span></div>`; }).join('')}</div><p class="foot">${t('qzPrioHow')}</p>`;
+  }
   h += daysPreview(plan.days);
   h += `<p class="foot">${t('slotsFoot')}</p><div class="pad top"><button class="btn-primary" data-a="qzCreate">${ic.plus}<span>${t('qzCreate')}</span></button></div>`;
   h += `<div class="pad"><button class="btn-tinted" data-a="qzRestart">${t('qzRestart')}</button></div>`;
@@ -2637,6 +2644,7 @@ async function scanStart(w) {
   if (!scan || scan.started) return;
   scan.started = true;
   const v = w.querySelector('#scanV'), me = scan;
+  if (camIos()) { w.querySelector('.scan-box')?.classList.add('off'); scanMsg(t('scanIosHint')); return; }
   try {
     const st = await SC.startCamera(v);
     if (!me.on) { SC.stopCamera(st); return; }
@@ -2644,7 +2652,7 @@ async function scanStart(w) {
   } catch (e) {
     if (!me.on) return;
     w.querySelector('.scan-box')?.classList.add('off');
-    scanMsg(t(e.name === 'NotAllowedError' || e.name === 'SecurityError' ? 'scanDenied' : 'scanNoCam'), true);
+    scanMsg(t(e.name === 'NotAllowedError' || e.name === 'SecurityError' ? 'scanDenied' : 'scanNoCam') + ' ' + t('camTip'), true);
   }
 }
 function scanLoop(v, me) {
@@ -3580,13 +3588,17 @@ function settingsHtml() {
     <label class="frow"><span>${t('xphSet')}</span><input type="checkbox" switch class="switch" data-c="setExPhotos"${st.exPhotos !== false ? ' checked' : ''}></label>
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('effortFoot')}</p><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
+  // v1.40 : caméra dans l'appli (vidéo en direct, iOS redemande l'accès à chaque lancement) ou appareil photo de l'iPhone (aucune demande)
+  h += sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += aiSettingsHtml(); // v1.38
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.39' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.40' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 const vSettings = () => `<header class="lt"><h1>${esc(t('settings'))}</h1></header><div class="set-page">${settingsHtml()}</div>`;
 A.settings = () => { closeAll(); A.goTab({ tab: 'settings' }); };
+const camIos = () => S.settings.camMode === 'ios';
+A.setCamMode = d => { S.settings.camMode = d.k === 'ios' ? 'ios' : 'live'; save(); haptic(); refreshSheet(); render(); };
 A.setEffort = d => { S.settings.effort = d.k; save(); refreshSheet(); render(); haptic(); };
 // Changer l'icône de l'écran d'accueil : iOS la fige à l'ajout, donc on guide pas à pas (sans perdre les données)
 const inApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -3905,7 +3917,8 @@ const rxMac = (x, k = 1) => `${t('abP')} ${nf(x.p * k, 0)} g · ${t('abC')} ${nf
 function rxView() {
   if (rx.id) return rxDetail();
   let h = sheetHead(t('rxTitle'), '', doneBtn()) + '<div class="sheet-body">';
-  h += `<div class="pad top"><div class="seg">${[['macros', 'rxModeMacros'], ['fridge', 'rxModeFridge']].map(([k, l]) => `<button class="${rx.mode === k ? 'on' : ''}" data-a="rxMode" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
+  h += `<div class="pad top"><div class="seg">${[['macros', 'rxModeMacros'], ['fridge', 'rxModeFridge'], ['ai', 'rxModeAi']].map(([k, l]) => `<button class="${rx.mode === k ? 'on' : ''}" data-a="rxMode" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
+  if (rx.mode === 'ai') return h + rxAiHtml() + '</div>';
   h += `<div class="chips">${[['', 'all'], ['bf', 'rxBf'], ['main', 'rxMain'], ['snack', 'rxSnack'], ['veg', 'rxVeg']].map(([k, l]) => `<button class="chip${rx.cat === k ? ' on' : ''}" data-a="rxCat" data-k="${k}">${t(l)}</button>`).join('')}</div>`;
   const { left, hid, list } = rxList();
   if (rx.mode === 'macros') {
@@ -3927,8 +3940,9 @@ function rxView() {
   return h + `<p class="foot">${t('rxFoot')}</p></div>`;
 }
 function rxDetail() {
-  const r = RX.find(x => x.id === rx.id), k = rx.parts;
+  const r = rxGet(rx.id), k = rx.parts;
   let h = sheetHead(rxName(r), `<button class="txt" data-a="rxBack">${ic.left}${t('rxBack')}</button>`, '') + '<div class="sheet-body">';
+  if (r.ai) h += `<p class="foot top">${t('rxAiDetail')}</p>`;
   h += `<div class="rx-top"><b class="mono">${nf(r.tot.kcal * k, 0)} kcal</b><span>${rxMac(r.tot, k)} · ${t('abFib')} ${nf(r.tot.fib * k, 0)} g</span><span class="muted small">${t('aboutMin', r.min)}${r.veg ? ' · ' + t('rxVeg') : ''}</span></div>`;
   h += `<div class="pad"><div class="seg">${[0.5, 1, 1.5, 2].map(p => `<button class="${k === p ? 'on' : ''}" data-a="rxParts" data-k="${p}">${t('rxPartsN', nf(p, 1))}</button>`).join('')}</div></div>`;
   h += sec(t('rxIngr')) + `<div class="group">${r.items.map(x => { const b = banOf(foodFr(x.ref)); return row({ title: esc(foodName(x)) + (b ? ` <span class="tag">${t(BAN_TAG[b])}</span>` : ''), right: `<span class="mono">${nf(x.g * k, 0)} g</span>` }); }).join('')}</div><p class="foot">${t('rxCookedFoot')}</p>`;
@@ -3941,17 +3955,17 @@ function rxDetail() {
 A.recIdeas = () => { rx = { mode: rx.mode, cat: rx.cat, id: null, parts: 1 }; openSheet(rxView, { onClose: render }); };
 A.rxMode = d => { rx.mode = d.k; haptic(); refreshSheet(); };
 A.rxCat = d => { rx.cat = d.k; refreshSheet(); chipIntoView('rxCat'); };
-A.rxOpen = d => { rx.id = d.id; const r = RX.find(x => x.id === d.id); rx.parts = rx.mode === 'macros' ? Math.max(0.5, Math.min(2, Math.round(rxFit(r, rxLeft()) * 2) / 2)) : 1; haptic(); refreshSheet(); const b = sheets.at(-1)?.wrap.querySelector('.sheet-body'); if (b) b.scrollTop = 0; };
+A.rxOpen = d => { rx.id = d.id; const r = rxGet(d.id); rx.parts = rx.mode === 'macros' ? Math.max(0.5, Math.min(2, Math.round(rxFit(r, rxLeft()) * 2) / 2)) : 1; haptic(); refreshSheet(); const b = sheets.at(-1)?.wrap.querySelector('.sheet-body'); if (b) b.scrollTop = 0; };
 A.rxBack = () => { rx.id = null; refreshSheet(); };
 A.rxParts = d => { rx.parts = +d.k; haptic(); refreshSheet(); };
 A.rxLog = () => {
-  const r = RX.find(x => x.id === rx.id), k = rx.parts, r1 = v => Math.round(v * k * 10) / 10;
+  const r = rxGet(rx.id), k = rx.parts, r1 = v => Math.round(v * k * 10) / 10;
   const it = { name: rxName(r) + (k !== 1 ? ` (${t('rxPartsN', nf(k, 1))})` : ''), g: Math.round(r.g * k), kcal: r1(r.tot.kcal), p: r1(r.tot.p), c: r1(r.tot.c), f: r1(r.tot.f), fib: r1(r.tot.fib), rx: r.id };
   if (r.mi && r.items.every(x => MC.itemMicros(x))) it.mi = r.mi.map(v => Math.round(v * k * 1000) / 1000);
   (S.nutri.log[nDay] ||= []).push(it); save(); closeAll(); render(); haptic(); toast(t('rxLogged'));
 };
 A.rxSave = () => {
-  const r = RX.find(x => x.id === rx.id), k = rx.parts;
+  const r = rxGet(rx.id), k = rx.parts;
   (S.nutri.recipes ||= []).push({ id: uid(), name: rxName(r), items: r.items.map(x => foodItem(foodFr(x.ref), Math.round(x.g * k))), cooked: '', parts: '' });
   save(); haptic(); toast(t('rxSaved'));
 };
@@ -4787,10 +4801,11 @@ let cam = null; // { on, stream, mode, denied }
 A.aiMenu = async () => { if (await aiNeed()) camOpen('photo'); };
 const camHint = m => t(m === 'label' ? 'camLabelHint' : 'aiTakeFoot');
 function camOpen(mode) {
-  cam = { on: true, stream: null, mode, denied: false }; haptic();
+  cam = { on: true, stream: null, mode, denied: false, ios: camIos() }; haptic();
   openSheet(() => `<div class="cam">
     <video id="camV" playsinline muted autoplay></video>
     <button class="cam-x" data-a="closeSheet" aria-label="${t('cancel')}">${ic.x}</button>
+    ${cam.ios ? `<div class="cam-ios">${ic.cam}<p>${t('camIosHint')}</p></div>` : ''}
     <div class="cam-bottom">
       <p class="cam-msg" id="camMsg">${camHint(cam.mode)}</p>
       <div class="cam-modes">${[['photo', 'camMeal'], ['label', 'camLab'], ['text', 'camTxt']].map(([k, l]) => `<button class="${cam.mode === k ? 'on' : ''}" data-a="camMode" data-k="${k}">${t(l)}</button>`).join('')}</div>
@@ -4804,6 +4819,7 @@ function camOpen(mode) {
 function camStop() { if (cam) { cam.on = false; SC.stopCamera(cam.stream); } cam = null; }
 async function camStart(w) {
   const me = cam, v = w.querySelector('#camV'); if (!me || !v) return;
+  if (me.ios) { me.denied = true; v.hidden = true; return; }
   try {
     const st = await SC.startCamera(v);
     if (!me.on) { SC.stopCamera(st); return; }
@@ -4813,7 +4829,7 @@ async function camStart(w) {
     // Caméra refusée ou absente : le déclencheur ouvre alors l'appareil photo de l'iPhone
     me.denied = true; v.hidden = true;
     const m = w.querySelector('#camMsg');
-    if (m) m.textContent = t(e.name === 'NotAllowedError' || e.name === 'SecurityError' ? 'camDenied' : 'camNo');
+    if (m) m.textContent = t(e.name === 'NotAllowedError' || e.name === 'SecurityError' ? 'camDenied' : 'camNo') + ' ' + t('camTip');
   }
 }
 // Retour dans l'appli : iOS coupe parfois la vidéo
@@ -4827,7 +4843,7 @@ A.camMode = d => {
   if (d.k === 'text') { closeSheet(); fs.ai = aiNew('text'); refreshSheet(); $('aiTxt')?.focus(); return; }
   cam.mode = d.k; haptic();
   document.querySelectorAll('.cam-modes button').forEach(b => b.classList.toggle('on', b.dataset.k === d.k));
-  const m = $('camMsg'); if (m && !cam.denied) m.textContent = camHint(d.k);
+  const m = $('camMsg'); if (m && (!cam.denied || cam.ios)) m.textContent = camHint(d.k);
 };
 // La photo garde ce qui est visible à l'écran (la vidéo est affichée en « cover »)
 function camFrame(v, max = 1024) {
@@ -5274,7 +5290,7 @@ function shopAdd(ref, g, name) {
   if (x) x.g = Math.round((+x.g || 0) + (+g || 0)); else L2.push({ id: uid(), ref: ref || '', name: name || '', g: Math.round(+g || 0), done: false });
 }
 A.shopAddRx = () => {
-  const r = RX.find(x => x.id === rx.id); if (!r) return;
+  const r = rxGet(rx.id); if (!r) return;
   r.items.forEach(x => shopAdd(x.ref, x.g * rx.parts)); save(); haptic(); toast(t('shopAdded', r.items.length));
 };
 const shopName = x => x.ref ? (L(foodFr(x.ref)?.name) || x.ref) : x.name;
@@ -5303,6 +5319,73 @@ A.shopShare = () => { const xs = shopList().filter(x => !x.done); shareText(t('s
 
 // Sauvegarde : la clé de l'IA ne part jamais dans le fichier
 const expS = () => ({ ...S, ai: S.ai ? { ...S.ai, key: '' } : undefined, aiChat: undefined });
+
+// ================= v1.40 =================
+// ---------- Idées de repas par l'IA (avec la clé de l'assistant) ----------
+// L'IA invente les recettes, mais n'a le droit qu'aux aliments de la base de l'appli (par numéro) : macros et
+// micronutriments recalculés par l'appli, aliments évités retirés par l'appli (pas seulement demandés à l'IA).
+let rxAi = { busy: false, err: '', ideas: [], wish: '', fridge: true, dropped: 0 };
+const rxGet = id => RX.find(x => x.id === id) || rxAi.ideas.find(x => x.id === id);
+const rxAiSlot = () => rx.cat && rx.cat !== 'veg' ? rx.cat : rxSlot();
+function rxAiTarget() {
+  const left = rxLeft(), slot = rxAiSlot(), cap = slot === 'snack' ? 400 : slot === 'bf' ? 650 : 850;
+  if (!left || left.kcal < 150) return { kcal: Math.round(cap * 0.75), p: slot === 'snack' ? 20 : 35, left };
+  const kcal = Math.round(Math.min(left.kcal, cap));
+  return { kcal, p: Math.round(Math.max(15, Math.min(left.p > 0 ? left.p : 30, kcal * 0.3 / 4, 60))), left };
+}
+function rxAiHtml() {
+  let h = '';
+  if (!aiReady()) return h + `<div class="qz-head"><span class="qz-emoji">${ic.ai}</span><h2 class="qz-q">${t('rxAiQ')}</h2><p class="qz-sub">${t('rxAiNoKey')}</p></div><div class="pad"><button class="btn-primary" data-a="aiSetup">${t('rxAiSetup')}</button></div><p class="foot">${t('rxAiFoot')}</p>`;
+  const tg = rxAiTarget(), have = (S.nutri.fridge || []).length;
+  h += `<div class="chips">${[['bf', 'rxBf'], ['main', 'rxMain'], ['snack', 'rxSnack']].map(([k, l]) => `<button class="chip${rxAiSlot() === k ? ' on' : ''}" data-a="rxCat" data-k="${k}">${t(l)}</button>`).join('')}</div>`;
+  h += `<p class="foot top">${t('rxAiTarget', tg.kcal, tg.p)}</p>`;
+  h += `<div class="group"><label class="frow col-f"><span>${t('rxAiWish')}</span><input class="cell-input in-box" id="rxAiWish" value="${esc(rxAi.wish)}" placeholder="${esc(t('rxAiWishPh'))}" maxlength="120"></label>`;
+  if (have) h += `<label class="frow"><span>${t('rxAiFridge', have)}</span><input type="checkbox" switch class="switch" data-c="rxAiFridge"${rxAi.fridge ? ' checked' : ''}></label>`;
+  h += `</div>`;
+  h += `<div class="pad top"><button class="btn-primary" data-a="rxAiGo"${rxAi.busy ? ' disabled' : ''}>${ic.spark}<span>${t(rxAi.ideas.length ? 'rxAiAgain' : 'rxAiGo')}</span></button></div>`;
+  if (rxAi.busy) h += `<div class="ai-busy"><span class="spin-dot"></span>${t('rxAiBusy')}</div>`;
+  if (rxAi.err) h += `<p class="foot center danger">${esc(rxAi.err)}</p>`;
+  if (rxAi.ideas.length) h += `<div class="group top">${rxAi.ideas.map(r => rxRow(r, rxMac(r.tot) + ` · ${t('aboutMin', r.min)}`)).join('')}</div>`;
+  if (rxAi.dropped) h += `<p class="foot">${tn('rxAiDropped', rxAi.dropped)}</p>`;
+  return h + `<p class="foot">${t('rxAiFoot')}</p>`;
+}
+C.rxAiFridge = (d, el) => { rxAi.fridge = el.checked; haptic(); };
+A.rxAiGo = async () => {
+  if (rxAi.busy || !(await aiNeed())) return;
+  rxAi.wish = ($('rxAiWish')?.value || '').trim();
+  rxAi.busy = true; rxAi.err = ''; refreshSheet();
+  const tg = rxAiTarget(), slot = rxAiSlot(), lang = LANG_NAME[S.settings.lang];
+  const ban = Object.keys(S.nutri.ban || {}), fridge = rxAi.fridge ? (S.nutri.fridge || []) : [];
+  const meal = { bf: 'breakfast', main: 'lunch or dinner', snack: 'snack' }[slot];
+  const sys = `You are a sports nutrition cook. Propose 3 different, simple, realistic recipes for ONE person, for a ${meal}. ` +
+    `Target for the portion: about ${tg.kcal} kcal and at least ${tg.p} g of protein. ` +
+    `Use ONLY foods from the reference list, by their index, with the eaten weight in grams (cooked weight for pasta, rice, meat…). Salt, pepper, herbs and spices are allowed in the steps without being listed. ` +
+    (ban.length ? `NEVER use these foods (allergy or dislike): ${ban.join(', ')}. ` : '') +
+    (fridge.length ? `Prefer foods the user already has: ${fridge.join(', ')}. ` : '') +
+    `Answer ONLY with JSON: {"ideas":[{"name":"short name in ${lang}","min":minutes,"ing":[{"ref":index,"g":grams}],"steps":["short step in ${lang}"]}]}. ` +
+    `Reference list (index=name): ${FOOD_IDX()}`;
+  const me = rxAi;
+  try {
+    const j = aiJson(await aiCall([{ role: 'system', content: sys }, { role: 'user', content: rxAi.wish ? `Wish: ${rxAi.wish}` : 'Go.' }], { json: true, max: 1800 }));
+    if (me !== rxAi) return;
+    const out = []; let dropped = 0;
+    (Array.isArray(j.ideas) ? j.ideas : []).slice(0, 4).forEach((x, n) => {
+      const ing = (Array.isArray(x.ing) ? x.ing : []).map(y => ({ f: FOODS[+y.ref], g: Math.round(+y.g) })).filter(y => y.f && y.g > 0 && y.g <= 1500);
+      // Aliment évité, ingrédient inconnu ou recette vide : l'idée est retirée
+      if (!ing.length || ing.length < (x.ing || []).length || ing.some(y => banOf(y.f))) { dropped++; return; }
+      const items = ing.map(y => foodItem(y.f, y.g)), tot = sumLog(items), known = items.filter(i => MC.itemMicros(i));
+      if (tot.kcal < 50) { dropped++; return; }
+      const name = String(x.name || '').trim().slice(0, 70) || t('rxAiIdea', n + 1);
+      const steps = (Array.isArray(x.steps) ? x.steps : []).map(s => String(s).trim()).filter(Boolean).slice(0, 10).map(s => [s, s, s]);
+      out.push({ id: 'ai' + Date.now().toString(36) + n, ai: 1, name: [name, name, name], t: slot, min: Math.max(5, Math.min(180, Math.round(+x.min) || 20)),
+        ing: ing.map(y => [y.f.name.fr, y.g]), spices: [], steps, items, tot, g: items.reduce((a, i) => a + i.g, 0),
+        mi: known.length ? MC.sumMicros(known.map(MC.itemMicros)) : null, veg: ing.every(y => y.f.cat !== 'meat') });
+    });
+    rxAi.ideas = out; rxAi.dropped = dropped;
+    if (!out.length) rxAi.err = t('rxAiNone');
+  } catch (e) { if (me === rxAi) rxAi.err = aiErrTxt(e); }
+  rxAi.busy = false; refreshSheet();
+};
 
 applyTheme();
 applySeason();
