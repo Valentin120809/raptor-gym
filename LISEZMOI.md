@@ -25,13 +25,17 @@ L'appli a 4 onglets : **Accueil**, **Corps**, **Nutrition** et **Avatar**. Les r
 
 **Quand ça stagne** : si un exercice ne fait pas mieux que ton record pendant 3 séances, une carte « Ça stagne un peu » apparaît en haut d’Accueil. « Semaine légère » te propose pendant 7 jours 10 % de charge en moins et une série de moins, pour récupérer puis repartir. Ce n'est jamais obligatoire.
 
+**Bandeau de saison** (1.37) : en haut d’Accueil, un décor animé qui change avec la saison (sapin et neige à Noël avec un compte à rebours, feux d’artifice au Nouvel An, chauves-souris à Halloween, aurores boréales en hiver, cerisiers au printemps, vagues en été, feuilles en automne). En décembre, **calendrier de l’Avent** : une case par jour jusqu’au 24 (griffes, piments, coffres ; les cases ratées se rattrapent). **Défi du mois** : un nombre de séances adapté à ton rythme des 8 dernières semaines, récompensé par un coffre en argent (en or en décembre).
+
+**Forme du jour** (1.37) : 3 questions (sommeil, énergie, courbatures) donnent un score sur 100 et un conseil pour ta séance. Ce n'est pas une mesure médicale.
+
 **Cartes en haut d’Accueil**, seulement quand c'est utile : bilan de la semaine (le lundi), stagnation, rappel de sauvegarde (après ta 1re séance, puis toutes les 2 semaines ; enregistre-la dans Fichiers → iCloud Drive). La croix les fait disparaître.
 
 ## Programmes (dans Accueil)
 « Créer un programme » : programme perso (Séance 1, Séance 2… renommables et réordonnables), splits proposés où tu choisis l'exercice de chaque muscle, ou **QCM** (objectif, jours, matériel, muscles prioritaires) qui crée un programme adapté. Fourchettes de reps et repos logiques par défaut. « Partager » envoie un code à un ami, qui l'importe avec « Importer un programme reçu ».
 
 ## Exercices
-244 exercices et variantes (barre, haltères, poulie, machine, Smith, poids du corps, élastique…), avec la précision entre parenthèses, par exemple « Développé couché (haltères, unilatéral) ». La liste suit ton matériel ; le bouton « + Matériel » montre le reste. Chaque fiche contient :
+246 exercices et variantes (barre, haltères, poulie, machine, Smith, poids du corps, élastique…), avec la précision entre parenthèses, par exemple « Développé couché (haltères, unilatéral) ». La liste suit ton matériel ; le bouton « + Matériel » montre le reste. Chaque fiche contient :
 - les muscles travaillés (principaux et secondaires) et, quand c'est prouvé, la partie du muscle la plus travaillée (« Accent ») ;
 - **le mouvement** : un bonhomme animé fait l'exercice au rythme de son tempo (descente, pause, montée), avec le matériel dessiné et les membres qui travaillent en couleur ;
 - l'exécution, les erreurs fréquentes, l'effort conseillé (RIR), le tempo et la respiration ;
@@ -45,11 +49,13 @@ Tu peux créer tes propres exercices. La recherche marche par mots, dans n'impor
 **Outils** : calculateur de disques et calculateur de 1RM.
 
 ## Corps
-Le bonhomme de la semaine montre, muscle par muscle, le pourcentage de séries faites par rapport à ton programme. Puis : bilan de la semaine, jours d'affilée, calendrier, volume, séries par muscle, records, poids et mensurations, photos de progression (rangées sur ton iPhone), historique. Ouvre une séance passée pour la modifier, la refaire, la comparer ou la partager.
+Le bonhomme de la semaine montre, muscle par muscle, le pourcentage de séries faites par rapport à ton programme ; toucher un muscle de la liste affiche les exercices du programme qui le travaillent. **Récupération** (1.37) : une estimation, muscle par muscle, du temps avant d'être en pleine forme (48 h pour les petits muscles, 72 h pour les gros). Dans Historique : **Statistiques** (séances, durée, séries, répétitions, tonnage sur 12 semaines, 6 mois ou 1 an, muscles et exercices les plus faits) et **Régularité** (grille de l'année, séries de jours et de semaines). Records : **défis entre amis** par code. Puis : bilan de la semaine, jours d'affilée, calendrier, volume, séries par muscle, records, poids et mensurations, photos de progression (rangées sur ton iPhone), historique. Ouvre une séance passée pour la modifier, la refaire, la comparer ou la partager.
 
 ## Nutrition
 - **Calculateur de macros** avec un QCM (perdre, garder ou prendre du poids, combien de kilos, à quel rythme, avec une durée estimée et des garde-fous). Tu indiques ta date de naissance : l'âge se met à jour tout seul. Protéines, lipides, glucides et fibres calculés automatiquement. « Réinitialiser » repart de zéro sans effacer ton journal.
-- **Journal du jour** avec 439 aliments et plats (dont plats maghrébins, biscuits de marque…), saisie rapide en texte (« 150 g poulet, 200 g riz »), menus de fast-food à composer (McDonald's, Burger King, KFC, Quick, O'Tacos) et **scanner de code-barres** (les valeurs viennent d'Open Food Facts, il faut internet ; un produit déjà scanné reste disponible hors ligne).
+- **Journal du jour** avec 441 aliments et plats (dont plats maghrébins, biscuits de marque…), saisie rapide en texte (« 150 g poulet, 200 g riz »), menus de fast-food à composer (McDonald's, Burger King, KFC, Quick, O'Tacos) et **scanner de code-barres** (les valeurs viennent d'Open Food Facts, il faut internet ; un produit déjà scanné reste disponible hors ligne).
+- En haut : la **semaine en anneaux** (un anneau par jour, vert si tu es proche de ton objectif de kcal ; touche un jour pour l'ouvrir) et, sous les macros, l'**eau** (+250 ml par toucher ; objectif auto d'après l'EFSA : ~2 L à boire pour un homme, ~1,6 L pour une femme, + 0,5 L les jours de séance, modifiable en touchant « Eau »).
+- **Que manger ?** : recettes proposées selon les macros qui restent ou ce que tu as dans ton frigo, sans tes aliments évités. **Compléments du jour** à cocher, avec la dose de whey qui compte dans les macros.
 - **Guide des compléments** : quand en prendre, du plus utile au moins utile, avec un QCM qui te dit ce qui a du sens pour toi.
 
 ## Avatar
@@ -59,7 +65,7 @@ Un gars (ou une fille, au choix, modifiable dans les réglages) en pixel art qui
 - **Style** : tenues de couleur, accessoires portés (casquette, bonnet, lunettes, chaînes, ceintures, cape, ailes…), objets au sol et salles à débloquer.
 
 ## Réglages
-Thème clair / sombre / auto, couleur de l'appli (11 couleurs ou couleur perso), couleur de l'icône, langue (français, anglais, italien), matériel, avatar masculin / féminin, repos, effort RIR ou RPE, son, vibration, écran allumé, export / import des données, mode bêta.
+C'est un onglet à part entière. Thème clair / sombre / auto, halo de couleur, thème de saison (Tout / Fêtes / Non) et bandeau animé, suivi (forme du jour, défi du mois, eau), rappels de séance dans le Calendrier de l'iPhone (fichier .ics), **import depuis Strong ou Hevy** (fichier CSV exporté par ces applis : les exercices sont reconnus quand c'est possible, sinon créés en exercices perso), couleur de l'appli (11 couleurs ou couleur perso), couleur de l'icône, langue (français, anglais, italien), matériel, avatar masculin / féminin, repos, effort RIR ou RPE, son, vibration, écran allumé, export / import des données, mode bêta.
 
 ## Ce que l'appli ne peut pas faire (limites d'une web app gratuite)
 - Pas d'Apple Watch, pas d'app Santé, pas de Live Activity ni d'île dynamique.

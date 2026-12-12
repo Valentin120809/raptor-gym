@@ -570,7 +570,7 @@ function render(anim) {
   m.innerHTML = VIEWS[tab]();
   if (anim) { m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter'); }
   updateWakeLock();
-  renderTabbar();
+  renderTabbar(); applyHalo(); // v1.37 : halo de couleur
   $('timer').innerHTML = '';
   renderTimer();
   if (tab === 'progress' && progSel) requestAnimationFrame(zoomProg);
@@ -593,9 +593,9 @@ A.closeSheet = () => closeSheet();
 // ================= Onglet Séance =================
 function vWorkout() {
   if (S.active) return vActive();
-  let h = titleBar(t('tabWorkout')) + seasonHello();
+  let h = titleBar(t('tabWorkout')) + (seasonBanner() || seasonHello()); // v1.37 : bandeau de saison
   h += `<div class="pad"><button class="btn-primary" data-a="startEmpty">${ic.play}<span>${t('startEmpty')}</span></button></div>`;
-  h += homeCards();
+  h += formCard() + homeCards() + mchCard(); // v1.37
   h += sec(t('fromProgram'));
   // Programmes (v1.15 : l'ancien onglet Programmes est rangé ici)
   S.programs.forEach((p, k) => {
@@ -1772,7 +1772,7 @@ function weekHero(ws, thisWeek) {
     h += `<p class="foot">${t('pgListFoot2')}</p>`;
     h += sec(t('musAllSec')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.exercises}</span><span class="acc">${t('musAllRow')}</span>`, a: 'musAll', chev: true })}</div>`;
   }
-  return h;
+  return h + recoveryHtml(); // v1.37
 }
 // v1.36 : exercices du programme suivi qui travaillent un muscle (principal ou secondaire ; créneaux pas encore choisis compris)
 function progExFor(k) {
@@ -1823,6 +1823,7 @@ function vProgress() {
   h += `<div class="pad"><div class="seg pg-seg">${PSEGS.map(([k, l]) => `<button class="${progSeg === k ? 'on' : ''}" data-a="progSeg" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
   if (progSeg === 'week') return h + weekHero(ws, thisWeek);
   if (progSeg === 'history') {
+    h += `<div class="group top">${row({ title: `<span class="row-ic">${ic.stats}</span><span class="acc">${t('statsTitle')}</span>`, sub: t('statsSub'), a: 'statsOpen', chev: true })}${row({ title: `<span class="row-ic">${ic.grid}</span><span class="acc">${t('regTitle')}</span>`, sub: tn('regSub', E.dayStreak(ws, Date.now())), a: 'regOpen', chev: true })}</div>`; // v1.37
     h += sec(t('calendar')) + `<div class="group cal">${calendarHtml()}</div>`;
     if (ws.length) h += `<p class="foot">${tn('bestStreak', E.bestDayStreak(ws))}</p>`;
     const vals = [], labels = [];
@@ -1997,6 +1998,7 @@ function vNutrition() {
   let h = titleBar(t('tabNutrition'));
   h += bilanCard();
   h += `<div class="day-nav"><button class="icon-btn sm acc" data-a="nMove" data-k="-1" aria-label="${t('prevDay')}">${ic.left}</button><span>${esc(label)}</span><button class="icon-btn sm acc" data-a="nMove" data-k="1"${nDay === today ? ' disabled' : ''} aria-label="${t('nextDay')}">${ic.chev}</button></div>`;
+  h += weekRings(); // v1.37
   h += `<div class="group macros">`;
   const left = tg ? Math.round(tg.kcal - tot.kcal) : 0;
   h += `<div class="kcal-big"><span class="mono">${nf(tot.kcal, 0)}</span><small>${tg ? ` / ${nf(tg.kcal, 0)} kcal · ${left < 0 ? t('kcalOver', nf(-left, 0)) : t('kcalLeft', nf(left, 0))}` : ' kcal'}</small></div>`;
@@ -2005,6 +2007,7 @@ function vNutrition() {
   h += microBlock(); // v1.32
   if (!tg) h += `<button class="row" data-a="openCalc"><div class="row-main"><div class="row-title acc">${t('setTargets')}</div></div><span class="chev">${ic.chev}</span></button>`;
   h += '</div>';
+  h += waterHtml(); // v1.37
   h += sec(t('journal'));
   h += `<div class="group">${log.map((x, k) => row({ title: esc(foodName(x)), sub: `<span class="mono">${x.g ? nf(x.g, 0) + ' g · ' : ''}${macroTxt(x)}</span>`, right: `<span class="mono">${nf(x.kcal, 0)} kcal</span>`, a: 'foodMenu', data: { k } })).join('')}<button class="row add" data-a="addFood">${ic.plus}<span>${t('addFood')}</span></button><button class="row add" data-a="recIdeas">${ic.spark}<span>${t('rxIdeas')}</span></button></div>`;
   h += suppDayBlock(); // v1.35
@@ -3523,11 +3526,13 @@ function settingsHtml() {
   let h = sec(t('appearance')) + `<div class="group"><div class="frow col-f"><span>${t('theme')}</span>${seg('setTheme', st.theme, [['auto', t('themeAuto')], ['light', t('themeLight')], ['dark', t('themeDark')]])}</div>
     <div class="frow col-f"><span>${t('accent')}</span><div class="swatches">${ACCENTS.map(([c, l]) => `<button class="sw${st.accent === c ? ' on' : ''}" style="--sw:${c}" data-a="setAccent" data-k="${c}" aria-label="${t(l)}">${st.accent === c ? ic.check : ''}</button>`).join('')}<button class="sw sw-custom${custom ? ' on' : ''}" style="--sw:${custom ? st.accent : '#888'}" data-a="pickColor" data-k="accent" aria-label="${t('accCustom')}">${custom ? ic.check : ic.plus}</button></div><span class="muted small">${t(ACCENTS.find(a => a[0] === st.accent)?.[1] || 'accCustom')}</span></div>
     <div class="frow col-f"><span>${t('preview')}</span><div class="preview"><button class="btn-primary sm">${t('validateSet')}</button><span class="check on">${ic.check}</span><span class="tag acc">${t('superset')}</span></div></div>
-    </div>`;
+    <label class="frow"><span>${t('haloSet')}</span><input type="checkbox" switch class="switch" data-c="setHalo"${st.halo !== false ? ' checked' : ''}></label>
+    </div><p class="foot">${t('haloFoot')}</p>`;
   const ic2 = st.iconColor || 'match', iCustom = ic2 !== 'match' && !ICONS.some(a => a[0] === ic2);
   h += sec(t('appIcon')) + `<div class="group"><div class="frow icon-row"><img class="app-ic" src="${iconHref()}" alt=""><div class="seg">${[['match', t('iconMatch')], ['own', t('iconOwn')]].map(([k, l]) => `<button class="${(ic2 === 'match') === (k === 'match') ? 'on' : ''}" data-a="setIconMode" data-k="${k}">${l}</button>`).join('')}</div></div>
     ${ic2 !== 'match' ? `<div class="frow col-f"><div class="swatches">${ICONS.map(([c, l]) => `<button class="sw${ic2 === c ? ' on' : ''}${c === '#FFFFFF' ? ' sw-light' : ''}" style="--sw:${c}" data-a="setIconColor" data-k="${c}" aria-label="${t(l)}">${ic2 === c ? ic.check : ''}</button>`).join('')}<button class="sw sw-custom${iCustom ? ' on' : ''}" style="--sw:${iCustom ? ic2 : '#888'}" data-a="pickColor" data-k="iconColor" aria-label="${t('accCustom')}">${iCustom ? ic.check : ic.plus}</button></div></div>` : ''}</div><div class="group top">${row({ title: `<span class="acc">${t('iconHome')}</span>`, a: 'iconHelp', chev: true })}</div><p class="foot">${t('iconFoot2')}</p>`;
-  h += sec(t('seaSec')) + `<div class="group">${seasonRows()}</div><p class="foot">${t('seaFoot')}</p>`; // v1.36
+  h += sec(t('seaSec')) + `<div class="group">${seasonRows()}<label class="frow"><span>${t('seaBannerSet')}</span><input type="checkbox" switch class="switch" data-c="setSeaBanner"${st.seaBanner !== false ? ' checked' : ''}></label></div><p class="foot">${t('seaFoot2')}</p>`; // v1.36, v1.37
+  h += sec(t('trackSec')) + `<div class="group"><label class="frow"><span>${t('formSet')}</span><input type="checkbox" switch class="switch" data-c="setForm"${st.form !== false ? ' checked' : ''}></label><label class="frow"><span>${t('mchSet')}</span><input type="checkbox" switch class="switch" data-c="setMch"${st.mch !== false ? ' checked' : ''}></label><label class="frow"><span>${t('waterSet')}</span><input type="checkbox" switch class="switch" data-c="setWater"${st.water !== false ? ' checked' : ''}></label></div><p class="foot">${t('trackFoot')}</p>`; // v1.37
   h += sec(t('language')) + `<div class="group"><div class="frow">${seg('setLang', st.lang, [['fr', 'Français'], ['en', 'English'], ['it', 'Italiano']])}</div></div>`;
   const fixed = st.rest !== 'auto';
   h += sec(t('timer')) + `<div class="group"><label class="frow"><span>${t('defaultRest')}</span><input type="checkbox" switch class="switch" data-c="setRestOn"${fixed ? ' checked' : ''}></label>
@@ -3543,8 +3548,8 @@ function settingsHtml() {
   h += sec(t('workoutSec')) + `<div class="group"><div class="frow col-f"><span>${t('effortScale')}</span>${seg('setEffort', rirMode() ? 'rir' : 'rpe', [['rir', t('effRir')], ['rpe', t('effRpe')]])}</div><label class="frow"><span>${t('warmupSetting')}</span><input type="checkbox" switch class="switch" data-c="setWarmup"${st.warmup !== false ? ' checked' : ''}></label>
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('effortFoot')}</p><p class="foot">${t('warmupFoot')}</p>`;
   h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
-  h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.36' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.37' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 const vSettings = () => `<header class="lt"><h1>${esc(t('settings'))}</h1></header><div class="set-page">${settingsHtml()}</div>`;
@@ -4143,6 +4148,454 @@ function importChallenge(pl) {
   save(); closeAll(); tab = 'progress'; progSeg = 'records'; render(); haptic(); toast(t('chImported', n));
   A.chOpen(); A.chDetail({ id: c.id });
 }
+
+// ================= v1.37 : saisons refaites (bandeau animé, halo, guirlande, calendrier de l'Avent, défi du mois), halo par onglet,
+// récupération par muscle, régularité, statistiques, forme du jour, eau, semaine en anneaux, import Strong / Hevy =================
+
+// ---------- Halo de couleur derrière la page (idée Tekio) : une couleur par onglet, celle de la saison quand il y en a une ----------
+const HALO_TAB = { workout: ['var(--accent)', 'var(--accent)'], progress: ['#34C759', '#30B0C7'], nutrition: ['#FFCC00', '#FF2D55'], avatar: ['#AF52DE', '#5E5CE6'], settings: ['#8E8E93', 'var(--accent)'] };
+const SEA_PAL = { noel: ['#E0263A', '#1FA35B'], newyear: ['#FFD60A', '#7D5CFF'], valentine: ['#FF2D55', '#FF7AA8'], easter: ['#7FD4FF', '#FFD60A'], halloween: ['#8E44FF', '#3DDC84'],
+  winter: ['#5AC8FA', '#7D9BFF'], spring: ['#FF7AB6', '#7FDB8A'], summer: ['#FFD60A', '#32ADE6'], autumn: ['#C0392B', '#D4A017'] };
+function applyHalo() {
+  const root = document.documentElement;
+  let el = document.getElementById('halo');
+  if (S.settings.halo === false) { delete root.dataset.halo; el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'halo'; el.setAttribute('aria-hidden', 'true'); document.body.prepend(el); }
+  root.dataset.halo = '1'; root.dataset.htab = tab;
+  const k = curSeason(), [a, b] = k ? SEA_PAL[k] : HALO_TAB[tab] || HALO_TAB.workout;
+  root.style.setProperty('--h1', a); root.style.setProperty('--h2', b);
+}
+C.setSeaBanner = (d, el) => { S.settings.seaBanner = el.checked; save(); haptic(); };
+C.setMch = (d, el) => { S.settings.mch = el.checked; save(); haptic(); };
+C.setHalo = (d, el) => { S.settings.halo = el.checked; save(); applyHalo(); haptic(); };
+
+// ---------- Saisons : bandeau illustré et animé en haut d'Accueil ----------
+function srand(seed) { let s = seed % 2147483647 || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+const f1 = n => n.toFixed(1);
+const svStars = (r, n, h = 90) => Array.from({ length: n }, () => `<circle class="tw" cx="${f1(r() * 360)}" cy="${f1(r() * h)}" r="${f1(0.5 + r() * 1.1)}" fill="#fff" style="animation-delay:${f1(-r() * 4)}s"/>`).join('');
+const svSnow = (r, n) => Array.from({ length: n }, () => `<circle class="sf" cx="${f1(r() * 360)}" cy="-6" r="${f1(1 + r() * 1.8)}" fill="#fff" style="--d:${f1(5 + r() * 6)}s;--w:${f1(-r() * 10)}s;--dx:${f1(r() * 30 - 15)}px"/>`).join('');
+const svHeart = (x, y, s, fill, cls = '', st = '') => `<path class="${cls}" style="${st}" fill="${fill}" transform="translate(${f1(x)} ${f1(y)}) scale(${s})" d="M0 4C0-2 8-3 8 3 8-3 16-2 16 4 16 10 8 14 8 16 8 14 0 10 0 4Z"/>`;
+const svLeaf = (fill) => `<path fill="${fill}" d="M0-7C5-5 6 2 0 7-6 2-5-5 0-7Z"/><path d="M0-7V8" stroke="rgba(0,0,0,.25)" stroke-width=".8"/>`;
+function svTree(x, y, s, lights) { // sapin décoré
+  const g = `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-5" y="40" width="10" height="12" fill="#5a3a22"/>
+    <path d="M0-46 L-34 42 H34Z" fill="#17603b"/><path d="M0-46 L-26 14 H26Z" fill="#1f7a4b"/><path d="M0-46 L-16-12 H16Z" fill="#279058"/>
+    <path d="M-34 42 Q-20 36-6 42 Q8 36 20 42 Q28 38 34 42" stroke="#fff" stroke-width="3" fill="none" opacity=".9"/><path d="M-26 14 Q-12 9 0 14 Q12 9 26 14" stroke="#fff" stroke-width="2.4" fill="none" opacity=".85"/>`;
+  const cols = ['#FF3B30', '#FFD60A', '#34C759', '#0A84FF', '#FF2D55', '#FFFFFF'];
+  const pts = [[-12, -20], [9, -16], [-3, -6], [14, 0], [-17, 4], [5, 8], [-22, 22], [-6, 24], [11, 20], [24, 28], [-28, 36], [-12, 36], [3, 34], [18, 38]];
+  const b = lights ? pts.map(([px, py], i) => `<circle class="bulb" cx="${px}" cy="${py}" r="2.6" fill="${cols[i % cols.length]}" style="animation-delay:${(i * 0.37 % 1.6).toFixed(2)}s"/>`).join('') : '';
+  return g + `<path d="M-14-22 Q0-14 14-26 M-22 2 Q0 12 22-2 M-30 30 Q0 40 30 24" stroke="#d6b04a" stroke-width="1.2" fill="none" opacity=".7"/>` + b +
+    `<path class="star-gl" fill="#FFD60A" d="M0-58 3-50 11-50 5-45 7-37 0-42-7-37-5-45-11-50-3-50Z"/></g>`;
+}
+const SCN = {
+  noel: r => `<defs><linearGradient id="sgN" x2="0" y2="1"><stop offset="0" stop-color="#0a1836"/><stop offset="1" stop-color="#27477f"/></linearGradient><radialGradient id="sgM"><stop offset="0" stop-color="#fff8d8" stop-opacity=".55"/><stop offset="1" stop-color="#fff8d8" stop-opacity="0"/></radialGradient></defs>
+    <rect width="360" height="160" fill="url(#sgN)"/>${svStars(r, 26)}<circle cx="236" cy="30" r="30" fill="url(#sgM)"/><circle cx="236" cy="30" r="11" fill="#f6f0d4"/>
+    <path d="M150 112 l12-26 12 26z M168 118 l10-22 10 22z" fill="#123f2a" opacity=".8"/>
+    <path d="M0 122 Q80 98 170 118 T360 108 V160 H0Z" fill="#dce8f7"/><path d="M0 136 Q110 118 230 134 T360 128 V160 H0Z" fill="#fff"/>
+    ${svTree(300, 82, 1.05, true)}<g transform="translate(262 128)"><rect width="16" height="13" rx="1.5" fill="#E0263A"/><rect x="6.5" width="3" height="13" fill="#FFD60A"/><rect x="20" y="3" width="13" height="10" rx="1.5" fill="#0A84FF"/><rect x="25" y="3" width="3" height="10" fill="#fff"/></g>${svSnow(r, 34)}`,
+  newyear: r => {
+    let sky = `<defs><linearGradient id="sgY" x2="0" y2="1"><stop offset="0" stop-color="#0d0726"/><stop offset="1" stop-color="#2f1f63"/></linearGradient></defs><rect width="360" height="160" fill="url(#sgY)"/>${svStars(r, 22, 80)}`;
+    const fw = [[250, 46, '#FFD60A', 0], [320, 30, '#FF2D55', 0.9], [190, 34, '#5AC8FA', 1.7], [290, 70, '#BF5AF2', 2.4]];
+    sky += fw.map(([x, y, c, dl]) => `<g transform="translate(${x} ${y})"><g class="fw" style="animation-delay:${dl}s">${Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2; return `<line x1="${f1(Math.cos(a) * 4)}" y1="${f1(Math.sin(a) * 4)}" x2="${f1(Math.cos(a) * 22)}" y2="${f1(Math.sin(a) * 22)}" stroke="${c}" stroke-width="2" stroke-linecap="round"/><circle cx="${f1(Math.cos(a) * 26)}" cy="${f1(Math.sin(a) * 26)}" r="1.4" fill="${c}"/>`; }).join('')}</g></g>`).join('');
+    let x = 120, city = '';
+    while (x < 360) { const w = 14 + r() * 18, h = 24 + r() * 46; city += `<rect x="${f1(x)}" y="${f1(160 - h)}" width="${f1(w)}" height="${f1(h)}" fill="#0a061c"/>`; for (let wy = 160 - h + 5; wy < 154; wy += 7) for (let wx = x + 3; wx < x + w - 4; wx += 6) if (r() < 0.35) city += `<rect class="${r() < 0.3 ? 'tw' : ''}" x="${f1(wx)}" y="${f1(wy)}" width="2.4" height="3" fill="#FFD66B" style="animation-delay:${f1(-r() * 4)}s"/>`; x += w + 1; }
+    return sky + city;
+  },
+  valentine: r => `<defs><linearGradient id="sgV" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7aa1"/><stop offset="1" stop-color="#a3124a"/></linearGradient></defs><rect width="360" height="160" fill="url(#sgV)"/>
+    ${Array.from({ length: 14 }, () => svHeart(150 + r() * 210, 150, 0.5 + r() * 0.9, r() < 0.5 ? '#fff' : '#ffd0de', 'hr', `--d:${f1(5 + r() * 5)}s;--w:${f1(-r() * 9)}s;opacity:.85`)).join('')}
+    <g class="beat" style="transform-origin:300px 74px">${svHeart(270, 50, 3.8, '#ff2d55')}</g><circle cx="282" cy="60" r="5" fill="#fff" opacity=".5"/>`,
+  easter: r => {
+    const eggs = [[232, 128, '#FF7AB6'], [262, 134, '#7FD4FF'], [292, 126, '#FFD60A'], [322, 134, '#7FDB8A'], [205, 136, '#BF9BFF']];
+    return `<defs><linearGradient id="sgE" x2="0" y2="1"><stop offset="0" stop-color="#9edcff"/><stop offset="1" stop-color="#e6f7ff"/></linearGradient></defs><rect width="360" height="160" fill="url(#sgE)"/>
+    <g class="spin" style="transform-origin:300px 34px">${Array.from({ length: 12 }, (_, i) => `<rect x="299" y="6" width="2" height="9" rx="1" fill="#FFD60A" transform="rotate(${i * 30} 300 34)"/>`).join('')}</g><circle cx="300" cy="34" r="14" fill="#FFE066"/>
+    <path d="M0 132 Q90 118 180 130 T360 124 V160 H0Z" fill="#79c96f"/><path d="M0 144 Q120 132 240 144 T360 140 V160 H0Z" fill="#5fb35a"/>
+    ${eggs.map(([x, y, c], i) => `<g class="wob" style="transform-origin:${x}px ${y + 14}px;animation-delay:${i * 0.4}s"><ellipse cx="${x}" cy="${y}" rx="11" ry="14" fill="${c}"/><path d="M${x - 10} ${y - 2} l5 -4 5 4 5 -4 5 4" stroke="#fff" stroke-width="2" fill="none"/><circle cx="${x - 4}" cy="${y + 6}" r="1.8" fill="#fff"/><circle cx="${x + 4}" cy="${y + 6}" r="1.8" fill="#fff"/></g>`).join('')}
+    ${Array.from({ length: 7 }, () => { const x = 140 + r() * 210, y = 140 + r() * 14, c = ['#fff', '#FFD60A', '#FF7AB6'][Math.floor(r() * 3)]; return `<g transform="translate(${f1(x)} ${f1(y)})">${[0, 72, 144, 216, 288].map(a => `<circle cx="${f1(Math.cos(a / 57.3) * 3)}" cy="${f1(Math.sin(a / 57.3) * 3)}" r="2.4" fill="${c}"/>`).join('')}<circle r="1.8" fill="#FF9F0A"/></g>`; }).join('')}`;
+  },
+  halloween: r => `<defs><linearGradient id="sgH" x2="0" y2="1"><stop offset="0" stop-color="#140726"/><stop offset="1" stop-color="#40205f"/></linearGradient><radialGradient id="sgHm"><stop offset="0" stop-color="#ffeaa8" stop-opacity=".6"/><stop offset="1" stop-color="#ffeaa8" stop-opacity="0"/></radialGradient></defs>
+    <rect width="360" height="160" fill="url(#sgH)"/>${svStars(r, 18, 70)}<circle cx="290" cy="46" r="50" fill="url(#sgHm)"/><circle cx="290" cy="46" r="26" fill="#f7e6ad"/><circle cx="282" cy="40" r="4" fill="#e8d18e"/><circle cx="298" cy="54" r="3" fill="#e8d18e"/>
+    ${[0, 1, 2, 3].map(i => `<g class="bat" style="--d:${8 + i * 2}s;--w:${-i * 2.6}s;--y:${18 + i * 14}px"><path class="flap" fill="#0b0414" d="M0 0 C-6-7-14-6-20 0-15-1-12 2-10 5-8 1-4 1 0 4 4 1 8 1 10 5 12 2 15-1 20 0 14-6 6-7 0 0Z"/></g>`).join('')}
+    <path d="M0 140 Q120 128 240 140 T360 136 V160 H0Z" fill="#12061f"/>
+    ${[[240, 134, 1], [286, 138, 1.25], [328, 136, 0.9]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse rx="15" ry="12" fill="#E8892B"/><ellipse rx="7" ry="12" fill="#F29B3C"/><rect x="-2" y="-16" width="4" height="6" rx="1" fill="#3f6b2a"/><path class="glow" d="M-8-3 -4-7 0-3Z M8-3 4-7 0-3Z M-8 4 Q0 10 8 4 Q0 7-8 4Z" fill="#FFE27A"/></g>`).join('')}
+    <g class="swing" style="transform-origin:246px 0"><line x1="246" y1="0" x2="246" y2="34" stroke="#cfc6e6" stroke-width=".8"/><circle cx="246" cy="38" r="5" fill="#0b0414"/><path d="M241 36 l-6-4 M241 39 l-7 0 M241 42 l-6 4 M251 36 l6-4 M251 39 l7 0 M251 42 l6 4" stroke="#0b0414" stroke-width="1.2"/></g>`,
+  winter: r => `<defs><linearGradient id="sgW" x2="0" y2="1"><stop offset="0" stop-color="#051a29"/><stop offset="1" stop-color="#114a5e"/></linearGradient><linearGradient id="sgA" x1="0" x2="1"><stop offset="0" stop-color="#3DDC84" stop-opacity="0"/><stop offset=".5" stop-color="#3DDC84" stop-opacity=".55"/><stop offset="1" stop-color="#5AC8FA" stop-opacity="0"/></linearGradient></defs>
+    <rect width="360" height="160" fill="url(#sgW)"/>${svStars(r, 24, 80)}
+    <path class="aur" d="M60 40 Q140 10 220 38 T400 30 V70 Q300 50 220 72 T60 70Z" fill="url(#sgA)"/><path class="aur a2" d="M120 58 Q200 30 280 54 T420 50 V80 Q330 66 260 86 T120 84Z" fill="url(#sgA)" opacity=".6"/>
+    <path d="M110 160 L190 80 L230 120 L280 70 L360 140 V160Z" fill="#1d4f66"/><path d="M190 80 L178 92 L186 90 L194 96 L202 92Z M280 70 L266 84 L276 82 L284 88 L294 82Z" fill="#eef6fb"/>
+    <path d="M0 160 L0 130 Q100 116 200 132 T360 126 V160Z" fill="#e9f3fa"/>${[230, 248, 320, 338].map((x, i) => `<path d="M${x} ${132 - (i % 2) * 4} l8-24 8 24z" fill="#0d3a2a"/>`).join('')}${svSnow(r, 24)}`,
+  spring: r => `<defs><linearGradient id="sgS" x2="0" y2="1"><stop offset="0" stop-color="#ffd9e8"/><stop offset="1" stop-color="#eaf8ff"/></linearGradient></defs><rect width="360" height="160" fill="url(#sgS)"/>
+    <path d="M0 142 Q120 130 240 142 T360 138 V160 H0Z" fill="#9fdc8c"/>
+    <path d="M360 6 Q300 20 270 52 Q250 72 214 78 M300 28 Q296 46 312 62 M262 56 Q262 38 246 30" stroke="#6b4a3a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    ${[[214, 78], [246, 30], [312, 62], [270, 52], [300, 22], [330, 14], [232, 74], [290, 40], [318, 44], [256, 64]].map(([x, y], i) => `<g transform="translate(${x} ${y})" class="${i % 3 ? '' : 'bloom'}" style="animation-delay:${i * 0.3}s">${[0, 72, 144, 216, 288].map(a => `<circle cx="${f1(Math.cos(a / 57.3) * 4)}" cy="${f1(Math.sin(a / 57.3) * 4)}" r="3.6" fill="${i % 2 ? '#ffb3cf' : '#ff8fbb'}"/>`).join('')}<circle r="2" fill="#fff3a6"/></g>`).join('')}
+    ${Array.from({ length: 16 }, () => `<ellipse class="pet" cx="${f1(200 + r() * 160)}" cy="-6" rx="3" ry="2" fill="#ff9fc5" style="--d:${f1(6 + r() * 6)}s;--w:${f1(-r() * 10)}s;--dx:${f1(-60 - r() * 80)}px"/>`).join('')}`,
+  summer: r => `<defs><linearGradient id="sgU" x2="0" y2="1"><stop offset="0" stop-color="#1e88e5"/><stop offset="1" stop-color="#7fd3ff"/></linearGradient></defs><rect width="360" height="160" fill="url(#sgU)"/>
+    <g class="spin" style="transform-origin:296px 44px">${Array.from({ length: 16 }, (_, i) => `<rect x="294.5" y="8" width="3" height="12" rx="1.5" fill="#FFE066" opacity=".9" transform="rotate(${i * 22.5} 296 44)"/>`).join('')}</g><circle cx="296" cy="44" r="18" fill="#FFD60A"/>
+    <path d="M200 40 q5-5 10 0 q5-5 10 0 M232 58 q4-4 8 0 q4-4 8 0" stroke="#fff" stroke-width="1.6" fill="none"/>
+    <path d="M0 128 H360 V160 H0Z" fill="#1565c0"/><g class="wave"><path d="M0 124 q22-10 45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 V160 H0Z" fill="#1e7fd6"/></g>
+    <g class="wave w2"><path d="M0 138 q22-8 45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 t45 0 V160 H0Z" fill="#0d5fb3"/></g>`,
+  autumn: r => `<defs><linearGradient id="sgT" x2="0" y2="1"><stop offset="0" stop-color="#3a1626"/><stop offset="1" stop-color="#7a3a2c"/></linearGradient></defs><rect width="360" height="160" fill="url(#sgT)"/>
+    <path d="M0 142 Q120 130 240 142 T360 138 V160 H0Z" fill="#4a2418"/><path d="M296 142 L300 70 M300 96 L320 76 M299 84 L282 66" stroke="#3b2316" stroke-width="7" stroke-linecap="round" fill="none"/>
+    ${Array.from({ length: 26 }, () => `<circle cx="${f1(270 + r() * 64)}" cy="${f1(40 + r() * 44)}" r="${f1(8 + r() * 8)}" fill="${['#b8432f', '#d4a017', '#8e2f2a', '#c96a2b'][Math.floor(r() * 4)]}" opacity=".95"/>`).join('')}
+    ${Array.from({ length: 12 }, () => `<g class="leaf" style="--x:${f1(150 + r() * 200)}px;--d:${f1(6 + r() * 6)}s;--w:${f1(-r() * 10)}s;--dx:${f1(-40 - r() * 60)}px">${svLeaf(['#d4a017', '#b8432f', '#e0b24a'][Math.floor(r() * 3)])}</g>`).join('')}`,
+};
+const LIGHT_SCN = ['spring', 'easter'];
+const daysTo = (m, d) => { const n = new Date(), y = n.getFullYear(); let tg = new Date(y, m - 1, d); if (tg < new Date(y, n.getMonth(), n.getDate())) tg = new Date(y + 1, m - 1, d); return Math.round((tg - new Date(y, n.getMonth(), n.getDate())) / 864e5); };
+function seaHead(k) { // [titre, sous-titre] du bandeau
+  const n = new Date(), md = (n.getMonth() + 1) * 100 + n.getDate(), y = n.getFullYear();
+  if (seaForce) return [t(SEASONS[k].label), t('sbSub_' + k)];
+  if (k === 'noel') return md === 1225 || md === 1226 ? [t('sbXmas'), t('sbSub_noel')] : md === 1224 ? [t('sbXmasEve'), t('sbSub_noel')] : [tn('sbXmasIn', daysTo(12, 25)), t('sbSub_noel')];
+  if (k === 'newyear') return md >= 1230 ? [md === 1231 ? t('sbNyLast', y) : tn('sbNyIn', daysTo(1, 1), y + 1), t('sbSub_newyear')] : [t('sbNy', y), t('sbSub_newyear2')];
+  if (k === 'halloween') return [md === 1031 ? t('sbHallo') : tn('sbHalloIn', daysTo(10, 31)), t('sbSub_halloween')];
+  if (k === 'valentine') return [t('sbValentine'), t('sbSub_valentine')];
+  if (k === 'easter') return [t('sbEaster'), t('sbSub_easter')];
+  return [t(SEASONS[k].label), t('sbSub_' + k)];
+}
+function seasonBanner() {
+  const k = curSeason(); if (!k || S.settings.seaBanner === false) return '';
+  const [title, sub] = seaHead(k), n = new Date(), adv = n.getMonth() === 11 && n.getDate() <= 24 && !seaForce;
+  const svg = `<svg class="sb-scene" viewBox="0 0 360 160" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">${SCN[k](srand(n.getDate() * 97 + k.length * 13))}</svg>`;
+  let acts = '';
+  if (adv) { const left = advLeft(); acts += `<button class="sb-btn${left ? ' dot' : ''}" data-a="adventOpen">${ic.gift}<span>${t('advBtn', n.getDate())}</span></button>`; }
+  acts += mchPill();
+  return `<div class="pad"><section class="sb sb-${k}${LIGHT_SCN.includes(k) ? ' sb-light' : ''}">${svg}<div class="sb-shade"></div><div class="sb-txt"><span class="sb-kick">${esc(SEASONS[k].emo + ' ' + t(SEASONS[k].label))}</span><b>${esc(title)}</b><span>${esc(sub)}</span></div><div class="sb-acts">${acts}</div></section></div>`;
+}
+ic.gift = sv('<rect x="3.5" y="9" width="17" height="11.5" rx="1.8"/><path d="M2.8 9h18.4M12 9v11.5M12 9c-2.4 0-5-1-5-3.2C7 4 9.6 3.6 12 9c2.4-5.4 5-5 5-3.2C17 8 14.4 9 12 9z"/>');
+ic.stats = sv('<path d="M4 20V11M10 20V5M16 20v-8M22 20H2"/>');
+ic.grid = sv('<rect x="3" y="3" width="5" height="5" rx="1"/><rect x="10" y="3" width="5" height="5" rx="1"/><rect x="17" y="3" width="4" height="5" rx="1"/><rect x="3" y="10" width="5" height="5" rx="1"/><rect x="10" y="10" width="5" height="5" rx="1"/><rect x="3" y="17" width="5" height="4" rx="1"/>');
+ic.heart = sv('<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>');
+ic.upload = sv('<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 14v5.5h14V14"/>');
+
+// Récompenses (griffes, coffres, piments) : il faut que le perso existe
+async function grantReward(rw) {
+  if (!gameReady()) {
+    const v = await ask(t('rwNoAv'), t('rwNoAvMsg'), [{ label: t('later'), value: 0, style: 'cancel' }, { label: t('rwGoAv'), value: 1 }]);
+    if (v) { closeAll(); A.goTab({ tab: 'avatar' }); }
+    return false;
+  }
+  const g = S.game;
+  if (rw.coins) g.coins += rw.coins;
+  if (rw.box) g.box[rw.box] = (g.box[rw.box] || 0) + 1;
+  if (rw.pep) g.pep = (g.pep || 0) + rw.pep;
+  save(); renderTabbar();
+  return true;
+}
+const rwTxt = rw => [rw.coins ? t('rwCoins', rw.coins) : '', rw.box ? t('rwBox_' + rw.box) : '', rw.pep ? t('rwPep') : ''].filter(Boolean).join(' + ');
+
+// ---------- Calendrier de l'Avent (1er → 24 décembre) : une case par jour, les cases ratées se rattrapent ----------
+const advRew = d => d === 24 ? { coins: 100, box: 'g' } : d === 20 ? { coins: 30, box: 's' } : d % 6 === 0 ? { coins: 20, box: 'w' } : d === 9 || d === 16 ? { coins: 15, pep: 1 } : { coins: 15 + (d * 7) % 26 };
+const advState = () => { const y = new Date().getFullYear(); if (!S.advent || S.advent.y !== y) S.advent = { y, open: [] }; return S.advent; };
+const advLeft = () => { const n = new Date(); if (n.getMonth() !== 11) return 0; const o = advState().open; let c = 0; for (let d = 1; d <= Math.min(24, n.getDate()); d++) if (!o.includes(d)) c++; return c; };
+A.adventOpen = () => openSheet(() => {
+  const n = new Date(), today = n.getMonth() === 11 ? n.getDate() : 0, o = advState().open;
+  let h = sheetHead(t('advTitle'), '', doneBtn()) + `<div class="sheet-body"><p class="foot top">${t('advIntro')}</p><div class="adv-grid">`;
+  const order = [7, 15, 2, 21, 11, 4, 18, 9, 24, 13, 1, 20, 6, 16, 10, 23, 3, 12, 19, 8, 14, 22, 5, 17];
+  order.forEach(d => {
+    const op = o.includes(d), can = !op && d <= today, rw = advRew(d);
+    h += `<button class="adv${op ? ' op' : ''}${d === today && !op ? ' now' : ''}${d > today ? ' lock' : ''}${d === 24 ? ' big' : ''}" data-a="advTap" data-d="${d}"${can || op ? '' : ' aria-disabled="true"'}><span class="adv-n">${d}</span>${op ? `<span class="adv-r">${rw.box ? ic.chest : rw.pep ? '🌶️' : ic.claw}<small>${rw.coins ? '+' + rw.coins : ''}</small></span>` : can && d < today ? `<small class="adv-late">${t('advLate')}</small>` : ''}</button>`;
+  });
+  return h + `</div><p class="foot">${t('advFoot')}</p></div>`;
+});
+A.advTap = async (d, el) => {
+  const day = +d.day || +d.d, n = new Date(), today = n.getMonth() === 11 ? n.getDate() : 0, st = advState();
+  if (st.open.includes(day)) { toast(rwTxt(advRew(day))); return; }
+  if (day > today) { toast(t('advWait', day)); return; }
+  const rw = advRew(day);
+  if (!(await grantReward(rw))) return;
+  st.open.push(day); save(); haptic();
+  el?.classList.add('flip');
+  setTimeout(() => { refreshSheet(); toast(t('advGot', day, rwTxt(rw))); render(); }, 420);
+};
+
+// ---------- Défi du mois : un nombre de séances adapté à ton rythme, récompense = coffre en argent (en or en décembre) ----------
+function mchState() {
+  const n = new Date(), m = n.getFullYear() + '-' + (n.getMonth() + 1);
+  if (!S.mch || S.mch.m !== m) {
+    const since = Date.now() - 56 * 864e5, nb = S.workouts.filter(w => w.start >= since).length;
+    const dim = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate();
+    const tg = nb ? Math.round(nb / 8 * dim / 7) : 8;
+    S.mch = { m, target: Math.max(6, Math.min(20, tg)), claimed: false };
+    save();
+  }
+  return S.mch;
+}
+const mchDone = () => { const n = new Date(), s0 = new Date(n.getFullYear(), n.getMonth(), 1).getTime(); return S.workouts.filter(w => w.start >= s0).length; };
+const mchRew = () => new Date().getMonth() === 11 ? { coins: 50, box: 'g' } : { coins: 40, box: 's' };
+function mchName() {
+  const mo = new Date().toLocaleDateString(loc(), { month: 'long' });
+  return S.settings.lang === 'fr' ? (/^[aeiouy]/i.test(mo) ? `Défi d’${mo}` : `Défi de ${mo}`) : t('mchName', mo);
+}
+function mchPill() {
+  if (S.settings.mch === false) return '';
+  const st = mchState(), dn = Math.min(mchDone(), st.target), pc = Math.round(100 * dn / st.target), win = dn >= st.target && !st.claimed;
+  return `<button class="sb-ch${win ? ' win' : ''}${st.claimed ? ' ok' : ''}" data-a="mchOpen"><span>${esc(mchName())}</span><i class="sb-bar"><i style="width:${pc}%"></i></i><b>${st.claimed ? '✓' : win ? t('mchClaim') : dn + '/' + st.target}</b></button>`;
+}
+A.mchOpen = () => openSheet(() => {
+  const st = mchState(), dn = mchDone(), rw = mchRew(), pc = Math.min(100, Math.round(100 * dn / st.target));
+  const n = new Date(), s0 = new Date(n.getFullYear(), n.getMonth(), 1).getTime(), left = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate() - n.getDate();
+  let h = sheetHead(mchName(), '', doneBtn()) + `<div class="sheet-body"><div class="mch-hero"><div class="mch-ring">${ring(pc, `${Math.min(dn, st.target)}/${st.target}`, t('mchSess'))}</div><p>${t('mchIntro', st.target, rwTxt(rw))}</p></div>`;
+  if (st.claimed) h += `<p class="foot top acc-t">${t('mchClaimed')}</p>`;
+  else if (dn >= st.target) h += `<div class="pad top"><button class="btn-primary" data-a="mchClaim">${ic.chest}<span>${t('mchClaimBtn', rwTxt(rw))}</span></button></div>`;
+  else h += `<p class="foot top">${tn('mchLeft', st.target - dn, left)}</p>`;
+  const ws = S.workouts.filter(w => w.start >= s0).sort((a, b) => b.start - a.start);
+  if (ws.length) h += sec(t('mchThisMonth')) + `<div class="group">${ws.map(w => row({ title: esc(w.name), sub: dStr(w.start, { weekday: 'long', day: 'numeric', month: 'long' }) })).join('')}</div>`;
+  h += `<p class="foot">${t('mchFoot')}</p>`;
+  return h + '</div>';
+});
+A.mchClaim = async () => { const st = mchState(); if (st.claimed || mchDone() < st.target) return; if (!(await grantReward(mchRew()))) return; st.claimed = true; save(); haptic(); toast(t('mchGot', rwTxt(mchRew()))); refreshSheet(); render(); };
+// Sans thème de saison : le défi reste visible en petite carte
+function mchCard() {
+  if (S.settings.mch === false || (curSeason() && S.settings.seaBanner !== false)) return '';
+  return `<div class="pad"><div class="mch-card">${mchPill()}</div></div>`;
+}
+
+// ---------- Forme du jour (sommeil, énergie, courbatures) → score sur 100 et conseil ----------
+const FQ = [['s', 'fqSleep', ['fqS0', 'fqS1', 'fqS2', 'fqS3'], [5, 22, 36, 40]], ['e', 'fqEnergy', ['fqE0', 'fqE1', 'fqE2', 'fqE3', 'fqE4'], [0, 9, 18, 28, 35]], ['c', 'fqSore', ['fqC0', 'fqC1', 'fqC2', 'fqC3'], [0, 10, 19, 25]]];
+let fqDraft = null;
+const formToday = () => S.form?.[dayKey(Date.now())];
+const formScore = a => FQ.reduce((s, [k, , , pts]) => s + (pts[a[k]] ?? 0), 0);
+const formLvl = v => v >= 75 ? 'good' : v >= 50 ? 'mid' : 'low';
+function gaugeSvg(v) {
+  const r = 34, a = Math.PI * r, p = Math.max(0, Math.min(100, v)) / 100;
+  return `<svg class="fg-svg" viewBox="0 0 84 48"><path d="M8 44 A34 34 0 0 1 76 44" class="fg-bg"/><path d="M8 44 A34 34 0 0 1 76 44" class="fg-fg ${formLvl(v)}" stroke-dasharray="${f1(a * p)} ${f1(a)}"/></svg>`;
+}
+function formCard() {
+  if (S.settings.form === false) return '';
+  const f = formToday(), skip = S.formSkip === dayKey(Date.now());
+  if (!f) return skip ? '' : homeCard(ic.heart, t('formQ'), t('formQSub'), t('formAnswer'), 'formOpen', 'formSkip');
+  return `<div class="pad"><button class="fg-card" data-a="formOpen"><div class="fg-g">${gaugeSvg(f.v)}<b class="mono">${f.v}</b></div><div class="fg-t"><b>${t('formTitle')} · ${t('formL_' + formLvl(f.v))}</b><span>${t('formTip_' + formLvl(f.v))}</span></div></button></div>`;
+}
+A.formSkip = () => { S.formSkip = dayKey(Date.now()); save(); render(); };
+A.formOpen = () => { const f = formToday(); fqDraft = f ? { s: f.s, e: f.e, c: f.c } : {}; openSheet(formView); };
+function formView() {
+  let h = sheetHead(t('formTitle'), cancelBtn(), '') + `<div class="sheet-body"><p class="foot top">${t('formIntro')}</p>`;
+  FQ.forEach(([k, q, opts]) => { h += sec(t(q)) + `<div class="pad"><div class="fq-opts">${opts.map((o, i) => `<button class="fq${fqDraft[k] === i ? ' on' : ''}" data-a="fqPick" data-k="${k}" data-i="${i}">${t(o)}</button>`).join('')}</div></div>`; });
+  const full = FQ.every(([k]) => fqDraft[k] != null);
+  if (full) { const v = formScore(fqDraft); h += `<div class="fg-res"><div class="fg-g big">${gaugeSvg(v)}<b class="mono">${v}</b></div><b>${t('formL_' + formLvl(v))}</b><span>${t('formTip_' + formLvl(v))}</span></div>`; }
+  h += `<div class="pad top"><button class="btn-primary" data-a="formSave"${full ? '' : ' disabled'}>${t('save')}</button></div>`;
+  // 7 derniers jours
+  const days = Array.from({ length: 7 }, (_, i) => dayKey(Date.now() - (6 - i) * 864e5));
+  if (days.some(k => S.form?.[k])) h += sec(t('form7')) + `<div class="group"><div class="fq-week">${days.map(k => { const f = S.form?.[k]; return `<span><i class="${f ? formLvl(f.v) : ''}" style="height:${f ? Math.max(8, f.v * 0.5) : 4}px"></i><small>${new Date(keyToTs(k)).toLocaleDateString(loc(), { weekday: 'narrow' })}</small></span>`; }).join('')}</div></div>`;
+  return h + `<p class="foot">${t('formFoot')}</p></div>`;
+}
+A.fqPick = d => { fqDraft[d.k] = +d.i; haptic(); refreshSheet(); };
+A.formSave = () => {
+  if (!FQ.every(([k]) => fqDraft[k] != null)) return;
+  S.form = S.form || {}; S.form[dayKey(Date.now())] = { ...fqDraft, v: formScore(fqDraft) };
+  const ks = Object.keys(S.form).sort(); while (ks.length > 90) delete S.form[ks.shift()];
+  save(); closeSheet(); render(); haptic();
+};
+C.setForm = (d, el) => { S.settings.form = el.checked; save(); haptic(); };
+
+// ---------- Récupération par muscle (estimation : 48 h petits muscles, 72 h gros muscles) ----------
+const BIG_M = ['quads', 'ischios', 'fessiers', 'dos', 'pecs', 'lombaires'];
+function recovery(now = Date.now()) {
+  const ld = {}, until = {};
+  S.workouts.filter(w => now - w.start < 72 * 36e5).forEach(w => {
+    const h = (now - (w.end || w.start)) / 36e5;
+    w.exercises.forEach(e => {
+      const ex = exById(e.exId), n = E.countSets(e); if (!n) return;
+      const add = (m, k) => { const R = BIG_M.includes(m) ? 72 : 48, rem = 1 - h / R; if (rem <= 0) return; ld[m] = (ld[m] || 0) + n * k * rem; until[m] = Math.max(until[m] || 0, R - h); };
+      ex.primaryMuscles.forEach(m => add(m, 1)); ex.secondaryMuscles.forEach(m => add(m, 0.5));
+    });
+  });
+  return Object.keys(ld).map(m => ({ m, pct: Math.max(0, Math.round(100 * (1 - Math.min(1, ld[m] / 10)))), h: Math.ceil(until[m]) })).filter(x => x.pct < 100).sort((a, b) => a.pct - b.pct);
+}
+function recoveryHtml() {
+  const open = S.settings.recOpen === true, list = recovery();
+  let h = `<div class="pad"><button class="disc" data-a="recToggle" aria-expanded="${open}">${t('recTitle')}${list.length ? ` · ${tn('recTired', list.length)}` : ` · ${t('recAllFresh')}`}${open ? ic.up : ic.down}</button></div>`;
+  if (!open) return h;
+  h += list.length ? `<div class="group rec-list">${list.map(x => `<div class="rec-row"><span class="rec-n">${esc(L(MUSCLES[x.m]))}</span><span class="rec-bar"><i class="${x.pct < 50 ? 'r1' : x.pct < 85 ? 'r2' : 'r3'}" style="width:${Math.max(4, x.pct)}%"></i></span><span class="rec-v mono">${x.pct} %</span><small>${t('recIn', x.h)}</small></div>`).join('')}</div>` : `<div class="group"><div class="empty">${t('recNone')}</div></div>`;
+  return h + `<p class="foot">${t('recFoot')}</p>`;
+}
+A.recToggle = () => { S.settings.recOpen = !S.settings.recOpen; save(); render(); };
+
+// ---------- Régularité : grille de l'année (une case par jour) ----------
+A.regOpen = () => openSheet(() => {
+  const ws = S.workouts, day0 = new Date(); day0.setHours(0, 0, 0, 0);
+  const cnt = {}; ws.forEach(w => { const k = dayKey(w.start); cnt[k] = (cnt[k] || 0) + 1; });
+  const end = day0.getTime(), dow = (day0.getDay() + 6) % 7, start = end - (52 * 7 + dow) * 864e5;
+  let cells = '', months = '', lastM = -1;
+  for (let i = 0, ts = start; ts <= end; i++, ts += 864e5) {
+    const d = new Date(ts), col = Math.floor(i / 7), rw = i % 7, c = cnt[dayKey(ts)] || 0;
+    cells += `<rect x="${col * 6.2}" y="${rw * 6.2 + 10}" width="5.2" height="5.2" rx="1.3" class="rg${Math.min(3, c)}"/>`;
+    if (d.getDate() <= 7 && rw === 0 && d.getMonth() !== lastM) { lastM = d.getMonth(); months += `<text x="${col * 6.2}" y="7">${esc(d.toLocaleDateString(loc(), { month: 'short' }).replace('.', ''))}</text>`; }
+  }
+  const yr = ws.filter(w => new Date(w.start).getFullYear() === day0.getFullYear()).length;
+  const w12 = ws.filter(w => w.start >= end - 84 * 864e5).length / 12;
+  let h = sheetHead(t('regTitle'), '', doneBtn()) + `<div class="sheet-body">`;
+  h += `<div class="stat-tiles top">${[[E.dayStreak(ws, Date.now()), t('regCur')], [E.bestDayStreak(ws), t('regBest')], [E.weekStreak(ws), t('regWeeks')], [yr, t('regYear', day0.getFullYear())], [nf(w12, 1), t('regAvg')]].map(([v, l]) => `<div class="stt"><b class="mono">${v}</b><span>${esc(l)}</span></div>`).join('')}</div>`;
+  h += `<div class="group reg-box"><svg class="reg-svg" viewBox="0 0 ${53 * 6.2} ${7 * 6.2 + 10}">${months}${cells}</svg><div class="legend"><span>${t('regLess')}</span>${[0, 1, 2, 3].map(i => `<i class="lg rgl${i}"></i>`).join('')}<span>${t('regMore')}</span></div></div>`;
+  return h + `<p class="foot">${t('regFoot')}</p></div>`;
+});
+
+// ---------- Statistiques : 12 semaines / 6 mois / 1 an ----------
+let stP = '12w', stM = 'n';
+const STAT_P = [['12w', 'st12w'], ['6m', 'st6m'], ['1y', 'st1y']], STAT_M = [['n', 'stmN'], ['vol', 'stmVol'], ['sets', 'stmSets'], ['time', 'stmTime']];
+function statBuckets() {
+  const now = new Date(), out = [];
+  if (stP === '12w') { const w0 = E.weekStart(Date.now()); for (let k = 11; k >= 0; k--) { const s = E.shiftWeek(w0, -k); out.push({ s, e: E.shiftWeek(s, 1), lb: dStr(s, { day: 'numeric', month: 'numeric' }) }); } }
+  else { const n = stP === '6m' ? 6 : 12; for (let k = n - 1; k >= 0; k--) { const s = new Date(now.getFullYear(), now.getMonth() - k, 1), e = new Date(now.getFullYear(), now.getMonth() - k + 1, 1); out.push({ s: s.getTime(), e: e.getTime(), lb: s.toLocaleDateString(loc(), { month: 'narrow' }) }); } }
+  return out;
+}
+const wSets = w => w.exercises.reduce((a, e) => a + E.countSets(e), 0);
+const wReps = w => w.exercises.reduce((a, e) => a + E.workSets(e).reduce((b, s) => b + (+s.r || 0), 0), 0);
+const stVal = (ws, m) => m === 'n' ? ws.length : m === 'vol' ? ws.reduce((a, w) => a + E.volume(w), 0) : m === 'sets' ? ws.reduce((a, w) => a + wSets(w), 0) : ws.reduce((a, w) => a + (w.end - w.start) / 36e5, 0);
+function statChart(vals, labels, unit) {
+  const W = 320, H = 150, pb = 22, pt = 14, n = vals.length, max = Math.max(1e-9, ...vals), bw = (W - 10) / n;
+  return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">${vals.map((v, i) => { const hh = (H - pb - pt) * v / max, x = 5 + i * bw + bw * 0.18; return `<rect x="${f1(x)}" y="${f1(H - pb - hh)}" width="${f1(bw * 0.64)}" height="${f1(Math.max(hh, 1.5))}" rx="4" style="fill:var(--accent);opacity:${i === n - 1 ? 1 : 0.45}"/><text x="${f1(5 + i * bw + bw / 2)}" y="${H - 6}" text-anchor="middle">${esc(labels[i])}</text>`; }).join('')}<text x="${W - 4}" y="10" text-anchor="end">${nf(max, max < 10 ? 1 : 0)}${unit}</text></svg>`;
+}
+A.statsOpen = () => openSheet(() => {
+  const bk = statBuckets(), from = bk[0].s, ws = S.workouts.filter(w => w.start >= from);
+  const per = bk.map(b => S.workouts.filter(w => w.start >= b.s && w.start < b.e));
+  const hrs = stVal(ws, 'time');
+  let h = sheetHead(t('statsTitle'), '', doneBtn()) + `<div class="sheet-body"><div class="pad top"><div class="seg">${STAT_P.map(([k, l]) => `<button class="${stP === k ? 'on' : ''}" data-a="stPer" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
+  h += `<div class="stat-tiles">${[[ws.length, t('stmN')], [Math.floor(hrs) + ' h ' + String(Math.round(hrs % 1 * 60)).padStart(2, '0'), t('stTime')], [ws.length ? dur(hrs * 36e5 / ws.length) : '–', t('stAvg')], [nf(stVal(ws, 'sets'), 0), t('stmSets')], [nf(ws.reduce((a, w) => a + wReps(w), 0), 0), t('stReps')], [nf(stVal(ws, 'vol') / 1000, 1) + ' t', t('stmVol')]].map(([v, l]) => `<div class="stt"><b class="mono">${v}</b><span>${esc(l)}</span></div>`).join('')}</div>`;
+  h += `<div class="pad"><div class="seg sm">${STAT_M.map(([k, l]) => `<button class="${stM === k ? 'on' : ''}" data-a="stMet" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
+  h += `<div class="group chart">${ws.length ? statChart(per.map(p => stVal(p, stM)), bk.map(b => b.lb), stM === 'vol' ? ' kg' : stM === 'time' ? ' h' : '') : `<div class="chart-empty">${t('noData')}</div>`}</div>`;
+  const ms = E.muscleSets(ws, exById, from), top = Object.entries(ms).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  if (top.length) h += sec(t('stTopM')) + `<div class="group">${top.map(([m, n]) => row({ title: esc(L(MUSCLES[m]) || m), right: `<span class="mono">${tn('stSetsN', Math.round(n))}</span>` })).join('')}</div>`;
+  const exN = {}; ws.forEach(w => w.exercises.forEach(e => { if (E.countSets(e)) exN[e.exId] = (exN[e.exId] || 0) + 1; }));
+  const topE = Object.entries(exN).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (topE.length) h += sec(t('stTopE')) + `<div class="group">${topE.map(([id, n]) => row({ title: esc(exName(id)), right: `<span class="mono">${tn('nWorkouts', n)}</span>`, a: 'exDetail', data: { id }, chev: true })).join('')}</div>`;
+  return h + `<p class="foot">${t('stFoot')}</p></div>`;
+});
+A.stPer = d => { stP = d.k; haptic(); refreshSheet(); };
+A.stMet = d => { stM = d.k; haptic(); refreshSheet(); };
+
+// ---------- Nutrition : semaine en anneaux + eau ----------
+function weekRings() {
+  const tg = currentTargets(), ws = E.weekStart(keyToTs(nDay)), today = dayKey(Date.now());
+  return `<div class="wr-row">${Array.from({ length: 7 }, (_, i) => {
+    const ts = ws + i * 864e5 + 3 * 36e5, k = dayKey(ts), log = S.nutri.log[k] || [], kc = sumLog(log).kcal, fut = k > today;
+    const p = tg && kc ? kc / tg.kcal : 0, cls = !log.length ? 'e' : !tg ? 'n' : p >= 0.9 && p <= 1.1 ? 'g' : p >= 0.75 && p <= 1.25 ? 'y' : 'r';
+    const r = 13, c = 2 * Math.PI * r;
+    return `<button class="wr${k === nDay ? ' on' : ''}${fut ? ' fut' : ''}" data-a="nDayGo" data-k="${k}"${fut ? ' disabled' : ''}><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="${r}" class="wr-bg"/><circle cx="16" cy="16" r="${r}" class="wr-fg ${cls}" stroke-dasharray="${f1(c * Math.min(1, p || (log.length ? 1 : 0)))} ${f1(c)}"/></svg><small>${esc(new Date(ts).toLocaleDateString(loc(), { weekday: 'narrow' }))}</small></button>`;
+  }).join('')}</div>`;
+}
+A.nDayGo = d => { if (d.k > dayKey(Date.now())) return; nDay = d.k; haptic(); render(); };
+function waterGoal(k = nDay) {
+  if (S.nutri.waterGoal) return S.nutri.waterGoal;
+  const sex = S.nutri.profile?.sex || S.game?.sex, base = sex === 'f' ? 1600 : 2000;
+  return base + (S.workouts.some(w => dayKey(w.start) === k) ? 500 : 0);
+}
+function waterHtml() {
+  if (S.settings.water === false) return '';
+  const ml = S.nutri.water?.[nDay] || 0, g = waterGoal(), pc = Math.min(100, Math.round(100 * ml / g));
+  const glasses = Math.ceil(g / 250), full = Math.floor(ml / 250);
+  return `<div class="group wt"><div class="wt-top"><button class="wt-lab" data-a="waterGoalSet"><i class="mdot" style="background:#32ADE6"></i>${t('water')}<span class="mono muted">${nf(ml / 1000, 2)} / ${nf(g / 1000, 2)} L · ${pc} %</span></button><div class="wt-btns"><button class="icon-btn sm" data-a="waterAdd" data-k="-250" aria-label="−250 ml"${ml ? '' : ' disabled'}>−</button><button class="icon-btn sm acc" data-a="waterAdd" data-k="250" aria-label="+250 ml">${ic.plus}</button></div></div>
+    <div class="wt-cups">${Array.from({ length: Math.min(16, glasses) }, (_, i) => `<i class="${i < full ? 'on' : ''}"></i>`).join('')}</div></div>`;
+}
+A.waterAdd = d => { const w = (S.nutri.water ||= {}); w[nDay] = Math.max(0, (w[nDay] || 0) + +d.k); const ks = Object.keys(w).sort(); while (ks.length > 120) delete w[ks.shift()]; save(); haptic(); render(); };
+A.waterGoalSet = async () => {
+  const v = await askText(t('waterGoalQ'), { value: S.nutri.waterGoal ? String(S.nutri.waterGoal / 1000).replace('.', ',') : '', placeholder: nf(waterGoal() / 1000, 1), numeric: true, msg: t('waterGoalMsg') });
+  if (v == null) return;
+  const n = parseFloat(String(v).replace(',', '.'));
+  S.nutri.waterGoal = n >= 0.5 && n <= 6 ? Math.round(n * 1000 / 50) * 50 : 0; save(); render();
+};
+C.setWater = (d, el) => { S.settings.water = el.checked; save(); haptic(); };
+
+// ---------- Import depuis Strong ou Hevy (fichier CSV exporté par ces applis) ----------
+function csvParse(txt) {
+  txt = txt.replace(/^﻿/, '');
+  const first = txt.split(/\r?\n/)[0], dl = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : ',';
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt[i];
+    if (q) { if (c === '"') { if (txt[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === dl) { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && txt[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+const MON3 = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+function csvDate(s) {
+  s = (s || '').trim(); let m;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/))) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 12), +(m[5] || 0)).getTime();
+  if ((m = s.match(/^(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4}),? (\d{1,2}):(\d{2})/)) && MON3[m[2].toLowerCase()] != null) return new Date(+m[3], MON3[m[2].toLowerCase()], +m[1], +m[4], +m[5]).getTime();
+  const p = Date.parse(s); return isNaN(p) ? null : p;
+}
+const nrm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const IMP_EQ = { barbell: 'barbell', dumbbell: 'dumbbell', cable: 'cable', machine: 'machine', bodyweight: 'bodyweight', 'smith machine': 'smith', smith: 'smith', 'ez bar': 'ezbar', kettlebell: 'kettlebell', band: 'band', 'resistance band': 'band', weighted: 'bodyweight', assisted: 'machine', plate: 'plate' };
+const IMP_STOP = new Set(['the', 'of', 'with', 'on', 'a', 'and', 'de', 'du', 'la', 'le', 'a', 'au']);
+const toks = s => nrm(s).split(' ').filter(w => w.length > 1 && !IMP_STOP.has(w)).map(w => w.replace(/s$/, ''));
+function impMatch(name) {
+  const m = name.match(/^(.*?)\s*\(([^)]*)\)\s*$/), base = m ? m[1] : name, eqw = m ? nrm(m[2]) : '', eq = IMP_EQ[eqw] || '';
+  const a1 = new Set(toks(base)), a2 = new Set([...toks(base), ...toks(eqw)]);
+  let best = null, bs = 0;
+  for (const e of allEx()) {
+    const names = [e.name?.en, e.name?.fr].filter(Boolean);
+    for (const nm of names) {
+      const b = new Set(toks(nm)); if (!b.size) continue;
+      const sim = a => { let i = 0; a.forEach(w => { if (b.has(w)) i++; }); return i / Math.max(a.size, b.size); };
+      let sc = Math.max(sim(a1), sim(a2));
+      if (eq) sc += e.equipment === eq ? 0.15 : -0.1;
+      if (sc > bs) { bs = sc; best = e; }
+    }
+  }
+  return bs >= 0.75 ? best.id : null;
+}
+const IMP_MUS = [[/bench|chest|fly|pec|push ?up|dip/, 'pecs'], [/row|pulldown|pull ?up|chin ?up|lat /, 'dos'], [/squat|leg press|lunge|leg extension|step ?up/, 'quads'], [/deadlift|rdl|leg curl|good morning|hamstring/, 'ischios'], [/hip thrust|glute|bridge/, 'fessiers'], [/tricep|pushdown|skull|french/, 'triceps'], [/curl/, 'biceps'], [/lateral raise/, 'delt_lat'], [/rear delt|face pull|reverse fly/, 'delt_post'], [/shoulder|overhead|military|arnold/, 'delt_ant'], [/calf/, 'mollets'], [/shrug/, 'traps'], [/crunch|plank|sit ?up|ab |leg raise/, 'abdos']];
+let impData = null;
+C.importCsv = async (d, el) => {
+  const f = el.files?.[0]; el.value = ''; if (!f) return;
+  let rows; try { rows = csvParse(await f.text()); } catch (e) { rows = []; }
+  const hd = (rows[0] || []).map(x => nrm(x)), col = (...ns) => { for (const n of ns) { const i = hd.indexOf(n); if (i >= 0) return i; } return -1; };
+  const hevy = col('exercise title') >= 0, strong = col('exercise name') >= 0;
+  if (!rows.length || (!hevy && !strong)) { await ask(t('impBad'), t('impBadMsg'), [{ label: 'OK', value: 1 }]); return; }
+  const c = hevy ? { date: col('start time'), end: col('end time'), name: col('title'), ex: col('exercise title'), w: col('weight kg', 'weight lbs'), lbs: col('weight lbs') >= 0, r: col('reps'), rpe: col('rpe'), ty: col('set type'), note: col('exercise notes') }
+    : { date: col('date'), dur: col('duration'), name: col('workout name'), ex: col('exercise name'), w: col('weight'), unit: col('weight unit'), r: col('reps'), rpe: col('rpe'), so: col('set order'), note: col('notes') };
+  const byW = new Map(), names = new Map();
+  rows.slice(1).forEach(r => {
+    const st = csvDate(r[c.date]); if (!st) return;
+    const key = st + '|' + (r[c.name] || ''); let w = byW.get(key);
+    if (!w) {
+      let end = c.end >= 0 ? csvDate(r[c.end]) : null;
+      if (!end && c.dur >= 0) { const s = r[c.dur] || '', hh = +(s.match(/(\d+)\s*h/)?.[1] || 0), mm = +(s.match(/(\d+)\s*m/)?.[1] || 0), sec2 = /^\d+$/.test(s.trim()) ? +s : 0; end = st + ((hh * 60 + mm) * 60 + sec2) * 1000; }
+      if (!end || end <= st) end = st + 3600e3;
+      w = { start: st, end, name: (r[c.name] || '').trim() || t('freeWorkout'), ex: new Map() }; byW.set(key, w);
+    }
+    const en = (r[c.ex] || '').trim(); if (!en) return;
+    let kg = parseFloat(String(r[c.w] || '').replace(',', '.')) || 0;
+    if ((c.lbs || (c.unit >= 0 && /lb/i.test(r[c.unit] || '')))) kg = Math.round(kg * 0.45359237 * 4) / 4;
+    const reps = parseInt(r[c.r]) || 0; if (!reps && !kg) return;
+    const warm = hevy ? /warm/i.test(r[c.ty] || '') : /^w/i.test((r[c.so] || '').trim());
+    const rp = parseFloat(String(r[c.rpe] || '').replace(',', '.'));
+    if (!w.ex.has(en)) w.ex.set(en, { notes: (r[c.note] || '').trim(), sets: [] });
+    w.ex.get(en).sets.push({ w: kg, r: reps, rpe: rp >= 1 && rp <= 10 ? rp : '', type: warm ? 'w' : 'n', done: true });
+    if (!names.has(en)) names.set(en, impMatch(en));
+  });
+  const all = [...byW.values()].filter(w => w.ex.size);
+  const dup = w => S.workouts.some(x => Math.abs(x.start - w.start) < 6e4);
+  impData = { app: hevy ? 'Hevy' : 'Strong', ws: all.filter(w => !dup(w)), dups: all.filter(dup).length, names };
+  openSheet(impView);
+};
+function impView() {
+  const D = impData; if (!D) return '';
+  const known = [...D.names.values()].filter(Boolean).length, unk = D.names.size - known;
+  let h = sheetHead(t('impTitle', D.app), cancelBtn(), '') + `<div class="sheet-body"><div class="stat-tiles top">${[[D.ws.length, t('impWs')], [known, t('impKnown')], [unk, t('impNew')]].map(([v, l]) => `<div class="stt"><b class="mono">${v}</b><span>${esc(l)}</span></div>`).join('')}</div>`;
+  if (D.dups) h += `<p class="foot">${tn('impDups', D.dups)}</p>`;
+  h += `<div class="pad top"><button class="btn-primary" data-a="impGo"${D.ws.length ? '' : ' disabled'}>${ic.upload}<span>${tn('impGo', D.ws.length)}</span></button></div>`;
+  h += sec(t('impMap')) + `<div class="group">${[...D.names.entries()].slice(0, 80).map(([n, id]) => row({ title: esc(n), sub: id ? '→ ' + esc(exName(id)) : t('impAsNew') })).join('')}</div>`;
+  return h + `<p class="foot">${t('impFoot')}</p></div>`;
+}
+A.impGo = () => {
+  const D = impData; if (!D) return;
+  const made = new Map();
+  D.names.forEach((id, n) => {
+    if (id) return;
+    const m = n.match(/\(([^)]*)\)\s*$/), eq = (m && IMP_EQ[nrm(m[1])]) || 'machine', low = ' ' + nrm(n) + ' ';
+    const mus = IMP_MUS.find(([re]) => re.test(low))?.[1];
+    const ex = { id: 'c_' + uid(), name: { fr: n, en: n, it: n }, equipment: eq, category: /squat|deadlift|press|row|pull|lunge|dip|thrust/.test(low) ? 'compound' : 'isolation', bodyRegion: /squat|leg|lunge|calf|deadlift|glute|hip/.test(low) ? 'lower' : 'upper',
+      primaryMuscles: mus ? [mus] : [], secondaryMuscles: [], instructions: {}, commonMistakes: {}, tempo: [2, 0, 1, 0], videoQuery: n + ' technique', imported: D.app };
+    S.custom.push(ex); made.set(n, ex.id);
+  });
+  D.ws.forEach(w => S.workouts.push({ id: uid(), start: w.start, end: w.end, name: w.name, notes: '', imported: D.app,
+    exercises: [...w.ex.entries()].map(([n, e]) => ({ exId: D.names.get(n) || made.get(n), notes: e.notes, sets: e.sets })) }));
+  S.workouts.sort((a, b) => a.start - b.start);
+  const n = D.ws.length; impData = null; save(); closeSheet(); render(); haptic(); toast(tn('impDone', n));
+};
 
 applyTheme();
 applySeason();

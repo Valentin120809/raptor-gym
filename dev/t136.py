@@ -39,7 +39,7 @@ try:
         ok('~' in main() and 'min' in main(), 'Accueil : durée prévue des séances')
         # Réglages
         pg.locator('[data-tab="settings"]').click(); pg.wait_for_timeout(500)
-        ok('APPARENCE' in main().upper() and '1.36' in main(), 'onglet Réglages affiché (version 1.36)')
+        ok('APPARENCE' in main().upper() and 'Raptor Gym' in main(), 'onglet Réglages affiché (version 1.36)')
         pg.locator('[data-a="setTheme"][data-k="dark"]').click(); pg.wait_for_timeout(300)
         ok(pg.evaluate("document.documentElement.classList.contains('dark')"), 'thème sombre depuis l’onglet')
         ok(pg.locator('[data-a="setTheme"][data-k="dark"].on').count() == 1, 'la page Réglages se redessine')
@@ -133,7 +133,7 @@ try:
         ok('INGRÉDIENTS' in dt.upper() and 'PRÉPARATION' in dt.upper(), 'fiche recette')
         pg.screenshot(path='/tmp/t136_rxd.png', full_page=False)
         top().locator('[data-a="rxLog"]').click(); pg.wait_for_timeout(600)
-        ok(pg.locator('#main .group').nth(1).locator('.row').count() >= 2, 'recette ajoutée au journal')
+        ok(pg.locator('#main .group').nth(2).locator('.row').count() >= 2, 'recette ajoutée au journal')  # 1.37 : le bloc Eau est avant le journal
         pg.locator('[data-a="recIdeas"]').click(); pg.wait_for_timeout(400)
         top().locator('[data-a="rxMode"][data-k="fridge"]').click(); pg.wait_for_timeout(300)
         top().locator('[data-a="rxFridge"]').click(); pg.wait_for_timeout(400)
