@@ -2391,6 +2391,11 @@ function suppDayBlock() {
       else sub = esc(t('sdPart', nm, Math.round(100 * r)));
     }
     if (SUP_FOOD[id]) { const g = supG(id), f = FOODS.find(x => x.name.fr === SUP_FOOD[id][0]), it = f && foodItem(f, g); sub = esc(t('sdDose', nf(g), it ? nf(it.kcal, 0) : '–', it ? nf(it.p) : '–')); }
+    if (!SUP_FOOD[id]) {
+      const line = supLineTxt(id), o = supOver(id);
+      if (line) sub = esc(line) + (sub ? '<br>' + sub : '');
+      if (o) sub += `<br><span class="su-warn">${esc(o)}</span>`;
+    }
     if (fq) {
       const [n, per] = SF[fq], others = supOthers(id, per), c = others.length + (on ? 1 : 0);
       done = !on && c >= n;
@@ -2398,7 +2403,7 @@ function suppDayBlock() {
       const line = done ? t(per === 'w' ? 'sfDoneW' : 'sfDoneM', days) : t(per === 'w' ? 'sfCountW' : 'sfCountM', Math.min(c, n), n);
       sub = (sub ? sub + '<br>' : '') + esc(line);
     }
-    h += `<div class="row sd-row sd-wrap${done ? ' sd-done' : ''}"><button class="sd-hit" data-a="sdTick" data-id="${id}" aria-pressed="${on}"><span class="sd-chk${on ? ' on' : ''}">${ic.check}</span><div class="row-main"><div class="row-title">${esc(L(s.name))}</div>${sub ? `<div class="row-sub wrap">${sub}</div>` : ''}</div></button>${SUP_FOOD[id] ? `<button class="cap sd-dose" data-a="sdDoseSet" data-id="${id}">${t('sdDoseBtn')}</button>` : ''}</div>`;
+    h += `<div class="row sd-row sd-wrap${done ? ' sd-done' : ''}"><button class="sd-hit" data-a="sdTick" data-id="${id}" aria-pressed="${on}"><span class="sd-chk${on ? ' on' : ''}">${ic.check}</span><div class="row-main"><div class="row-title">${esc(L(s.name))}</div>${sub ? `<div class="row-sub wrap">${sub}</div>` : ''}</div></button>${SUP_FOOD[id] ? `<button class="cap sd-dose" data-a="sdDoseSet" data-id="${id}">${t('sdDoseBtn')}</button>` : `<button class="cap sd-dose" data-a="suOpen" data-id="${id}">${t('sdDoseBtn')}</button>`}</div>`;
   }
   h += `<button class="row add" data-a="sdEdit">${mine.length ? ic.edit : ic.plus}<span>${t(mine.length ? 'sdEditList' : 'sdAdd')}</span></button></div>`;
   if (any) h += `<p class="foot">${t('sdFoot')}</p>`;
@@ -2434,6 +2439,63 @@ A.sdDoseSet = async d => {
   (S.nutri.supG ||= {})[d.id] = Math.round(g * 10) / 10;
   if (supLine(d.id) >= 0) supSet(d.id, true); // la dose du jour suit
   save(); haptic(); render();
+};
+// v1.44 : prise des compléments : nombre de comprimés (ou gélules, doses) et quantité dans chacun. S.nutri.supU[id] = { n, a, f, u }
+// u = unité de la quantité (null : mélange, on ne compte que les prises) ; max = seuil par jour venant des compléments (EFSA ; mélatonine : limite française)
+const SUP_U = { omega3: ['cap', 'mg', 5000], magnesium: ['tab', 'mg', 250], vitd: ['cap', 'µg', 100], b12: ['tab', 'µg'], iron: ['tab', 'mg', 40], zinc: ['tab', 'mg', 25],
+  caffeine: ['tab', 'mg', 400], melatonin: ['tab', 'mg', 1.9], creatine: ['dose', 'g'], collagen: ['dose', 'g'], beta_alanine: ['dose', 'g'], citrulline: ['dose', 'g'],
+  glutamine: ['dose', 'g'], bcaa: ['dose', 'g'], eaa: ['dose', 'g'], hmb: ['cap', 'g'], carnitine: ['cap', 'mg'], electrolytes: ['dose', null], preworkout: ['dose', null],
+  multivit: ['tab', null], fatburner: ['cap', null], testobooster: ['cap', null] };
+const SUP_FORMS = ['tab', 'cap', 'dose'];
+const supU = id => { const d = SUP_U[id] || ['tab', 'mg'], v = S.nutri.supU?.[id] || {}; return { n: v.n || 1, a: v.a || 0, f: v.f || d[0], u: d[1], iu: id === 'vitd' && !!v.iu, max: d[2], set: !!S.nutri.supU?.[id] }; };
+const supKey = x => 'suf_' + x.f + (x.n === 1 ? '1' : '');
+const supCount = x => t(supKey(x), nf(x.n));
+const supAmt = (x, v) => x.iu ? `${nf(v * 40, 0)} ${t('suIU')}` : `${nf(v, 2)} ${x.u}`;
+// Seuil à ne pas dépasser, adapté aux moins de 18 ans pour le fer et la caféine (3 mg/kg)
+function supMax(id, x) {
+  const p = S.nutri.profile || {}, age = E.ageFromBirth(p.birth);
+  if (age != null && age < 18) { if (id === 'iron') return 35; if (id === 'caffeine') return p.weight ? Math.round(3 * p.weight) : 200; }
+  return x.max;
+}
+function supLineTxt(id) {
+  const x = supU(id); if (!x.set) return '';
+  return x.a && x.u ? `${supCount(x)} × ${supAmt(x, x.a)}${x.n > 1 ? ' = ' + supAmt(x, x.n * x.a) : ''}` : supCount(x);
+}
+const supOver = id => { const x = supU(id), m = supMax(id, x); return m && x.a && x.n * x.a > m ? t('suOver', supAmt(x, m)) : ''; };
+function supTotHtml(id) {
+  const x = supU(id), k = SUPP_NUT[id], tot = x.n * x.a;
+  let h = `<b>${esc(x.u && x.a ? supAmt(x, tot) : supCount(x))}</b><span>${t('suPerTake')}</span>`;
+  const need = k && x.a && !supFreq(id) ? microNeed().v[k] : 0;
+  if (need) h += `<span>${esc(t('suNeed', Math.round(100 * tot / need)))}</span>`;
+  const o = supOver(id); if (o) h += `<span class="su-warn">${esc(o)}</span>`;
+  return h;
+}
+const supSave = (id, patch) => { const x = supU(id); (S.nutri.supU ||= {})[id] = { n: x.n, a: x.a, f: x.f, ...(x.iu ? { iu: true } : {}), ...patch }; save(); };
+let suId = null;
+A.suOpen = d => {
+  suId = d.id;
+  openSheet(() => {
+    const id = suId, x = supU(id), seg = (act, list) => `<div class="pad"><div class="seg">${list.map(([k, l, on]) => `<button class="${on ? 'on' : ''}" data-a="${act}" data-k="${k}">${esc(l)}</button>`).join('')}</div></div>`;
+    let h = sheetHead(L(SUPP[id].name), '', doneBtn()) + '<div class="sheet-body">';
+    h += seg('suForm', SUP_FORMS.map(f => [f, t('suF_' + f), x.f === f]));
+    h += sec(t('suCount')) + `<div class="stepper"><button class="step-b" data-a="suN" data-k="-1" aria-label="−">−</button><div class="step-v"><b class="mono">${nf(x.n)}</b><span>${esc(t(supKey(x), '').trim())}</span></div><button class="step-b" data-a="suN" data-k="1" aria-label="+">+</button></div>`;
+    if (x.u) {
+      h += sec(t('suAmt_' + x.f));
+      if (id === 'vitd') h += seg('suIu', [['0', 'µg', !x.iu], ['1', t('suIU'), x.iu]]);
+      h += `<div class="group top"><label class="frow"><span>${t('suAmt')}</span><span><input class="num mono" inputmode="decimal" value="${x.a ? nf(x.iu ? x.a * 40 : x.a, 2).replace(/\s/g, '') : ''}" placeholder="–" data-in="suAmt"> ${x.iu ? t('suIU') : x.u}</span></label></div>`;
+      h += `<p class="foot">${t(id === 'omega3' ? 'suHintO3' : id === 'magnesium' ? 'suHintMg' : 'suHint')}</p>`;
+    }
+    h += `<div class="su-tot" id="suTot">${supTotHtml(id)}</div>`;
+    return h + '</div>';
+  }, { onClose: render });
+};
+A.suN = d => { const x = supU(suId); supSave(suId, { n: Math.min(20, Math.max(1, x.n + +d.k)) }); haptic(); refreshSheet(); };
+A.suForm = d => { supSave(suId, { f: d.k }); haptic(); refreshSheet(); };
+A.suIu = d => { supSave(suId, { iu: d.k === '1' }); haptic(); refreshSheet(); };
+I.suAmt = (d, el) => {
+  const v = parseFloat(el.value.replace(/\s/g, '').replace(',', '.')), x = supU(suId);
+  supSave(suId, { a: v > 0 && v < 1e6 ? (x.iu ? v / 40 : v) : 0 });
+  document.getElementById('suTot').innerHTML = supTotHtml(suId);
 };
 A.sdToggle = d => { const l = (S.nutri.mySupps ||= []), i = l.indexOf(d.id); if (i < 0) l.push(d.id); else l.splice(i, 1); save(); haptic(); refreshSheet(); };
 
@@ -3631,7 +3693,7 @@ function settingsHtml() {
   h += sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += aiSettingsHtml(); // v1.38
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.43' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.44' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 const vSettings = () => `<header class="lt"><h1>${esc(t('settings'))}</h1></header><div class="set-page">${settingsHtml()}</div>`;

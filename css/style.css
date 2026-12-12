@@ -1591,3 +1591,9 @@ html.dark .br-eco { color: #34D399; }
 .vid-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .vid-row .btn-tinted { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: .9rem; }
 .sd-done .sd-hit { opacity: .55; }
+
+/* v1.44 : comprimés */
+.su-tot { text-align: center; padding: 18px 16px 8px; }
+.su-tot b { display: block; font-size: 1.8rem; font-weight: 700; }
+.su-tot span { display: block; color: var(--label2); font-size: .85rem; }
+.su-warn, .su-tot span.su-warn { color: var(--h1); }
