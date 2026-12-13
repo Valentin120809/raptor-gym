@@ -1597,3 +1597,9 @@ html.dark .br-eco { color: #34D399; }
 .su-tot b { display: block; font-size: 1.8rem; font-weight: 700; }
 .su-tot span { display: block; color: var(--label2); font-size: .85rem; }
 .su-warn, .su-tot span.su-warn { color: var(--h1); }
+
+/* v1.47 : retour à l'accueil pendant une séance */
+.wk-back { padding: 6px 16px 0; }
+.wk-back .txt { display: inline-flex; align-items: center; gap: 4px; }
+.wk-resume { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px; border: 1.5px solid var(--accent); border-radius: 16px; background: var(--card); color: inherit; font: inherit; text-align: left; }
+.wk-resume .sug-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }

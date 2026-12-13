@@ -1,6 +1,6 @@
 # Raptor Gym : le guide complet
 
-Version 1.46, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne (sauf scan, recherche de produits, photos d'exercices et assistant IA facultatif). Adresse : https://valentin120809.github.io/raptor-gym/
+Version 1.47, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne (sauf scan, recherche de produits, photos d'exercices et assistant IA facultatif). Adresse : https://valentin120809.github.io/raptor-gym/
 
 ---
 
@@ -12,7 +12,7 @@ La page « Bienvenue dans Raptor Gym » propose trois étapes, toutes facultativ
 L'appli a 4 onglets : **Accueil**, **Corps**, **Nutrition** et **Avatar**. Les réglages sont dans la roue en haut à droite.
 
 ## Accueil
-- Démarrer une séance vide, depuis un de tes programmes, ou refaire une séance passée. Une séance en cours est reprise même si tu fermes l'appli.
+- Démarrer une séance vide, depuis un de tes programmes, ou refaire une séance passée. Une séance en cours est reprise même si tu fermes l'appli. Pendant une séance, « ‹ Accueil » (ou un second toucher sur l'onglet Accueil) te ramène à l'accueil sans la terminer : « Reprendre » te remet au même endroit.
 - **Ajouter des exercices** : coche-en autant que tu veux (un numéro montre l'ordre), puis « Ajouter N exercices ». Les filtres par muscle et par matériel, et la recherche, gardent ta sélection.
 - Pour chaque série : poids, reps (ou secondes pour le gainage), effort en **RIR** (répétitions en réserve ; le RPE reste possible dans les réglages), type (normale, échauffement, dégressive, échec). Tu peux valider une série sans tout remplir : l'appli te prévient en fin de séance.
 - Les valeurs de ta séance précédente s'affichent à côté ; un toucher les recopie. La note de ta dernière fois s'affiche en haut de l'exercice.

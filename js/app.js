@@ -591,13 +591,26 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { const el = e.target.closest('[data-c]'); if (el && C[el.dataset.c]) { inChange = true; try { C[el.dataset.c](el.dataset, el); } finally { inChange = false; } } });
 document.addEventListener('input', e => { const el = e.target.closest('[data-in]'); if (el && I[el.dataset.in]) I[el.dataset.in](el.dataset, el); });
 
-A.goTab = d => { if (tab === d.tab) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; } tab = d.tab; window.scrollTo(0, 0); render(true); haptic(); };
+A.goTab = d => { if (tab === d.tab) { if (tab === 'workout' && S.active && !wkMin) { A.wkHome(); return; } window.scrollTo({ top: 0, behavior: 'smooth' }); return; } tab = d.tab; window.scrollTo(0, 0); render(true); haptic(); };
 A.closeSheet = () => closeSheet();
 
 // ================= Onglet Séance =================
+// v1.47 : pendant une séance on peut revenir à l'accueil sans la terminer (wkMin, non gardé : à la relance on revient sur la séance)
+let wkMin = false, wkScroll = 0;
+A.wkHome = () => { wkScroll = window.scrollY; wkMin = true; window.scrollTo(0, 0); render(true); haptic(); };
+A.wkResume = () => { wkMin = false; render(true); window.scrollTo(0, wkScroll); haptic(); };
+const resumeCard = () => `<div class="pad"><button class="wk-resume" data-a="wkResume"><span class="sug-ic">${ic.play}</span><span class="sug-txt"><b>${t('wkRunning')}</b><span>${esc(S.active.name)} · <span class="mono" id="elapsed">${elapsed()}</span></span></span><span class="pill-acc">${t('wkResumeBtn')}</span></button></div>`;
+// Une séance tourne déjà : reprendre, ou la remplacer par la nouvelle
+async function canStart() {
+  if (!S.active) return true;
+  const v = await ask(t('replaceActiveTitle'), t('replaceActiveMsg'), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('wkResumeBtn'), value: 1 }, { label: t('replace'), value: 2, style: 'destructive' }]);
+  if (v === 1) A.wkResume();
+  if (v !== 2) return false;
+  S.timer = null; liveStop(); return true;
+}
 function vWorkout() {
-  if (S.active) return vActive();
-  let h = titleBar(t('tabWorkout')) + (seasonBanner() || seasonHello()); // v1.37 : bandeau de saison
+  if (S.active && !wkMin) return vActive();
+  let h = titleBar(t('tabWorkout')) + (S.active ? resumeCard() : '') + (seasonBanner() || seasonHello()); // v1.37 : bandeau de saison
   h += sec(t('fromProgram'));
   // Programmes (v1.15 : l'ancien onglet Programmes est rangé ici)
   S.programs.forEach((p, k) => {
@@ -682,14 +695,16 @@ function quickToggles() {
 }
 A.qSound = () => { S.settings.sound = !S.settings.sound; save(); if (S.settings.sound) { unlockAudio(); beep(); } document.querySelectorAll('.quick').forEach(q => { q.innerHTML = quickToggles(); }); haptic(); };
 A.qVib = () => { S.settings.timerVib = S.settings.timerVib === false; save(); if (S.settings.timerVib) timerBuzz(); document.querySelectorAll('.quick').forEach(q => { q.innerHTML = quickToggles(); }); };
-A.startEmpty = () => { S.active = { id: uid(), start: Date.now(), name: t('freeWorkout'), notes: '', exercises: [] }; save(); render(); window.scrollTo(0, 0); };
-A.startDay = d => {
+A.startEmpty = async () => { if (!await canStart()) return; wkMin = false; S.active = { id: uid(), start: Date.now(), name: t('freeWorkout'), notes: '', exercises: [] }; save(); render(); window.scrollTo(0, 0); };
+A.startDay = async d => {
+  if (!await canStart()) return;
   const p = S.programs.find(x => x.id === d.p), day = p?.days.find(x => x.id === d.d);
   if (!day) return;
   if (day.items.some(it => !it.exId)) { startPick(p.id, day.id); return; }
   beginDay(p, day);
 };
 function beginDay(p, day) {
+  wkMin = false;
   S.active = { id: uid(), start: Date.now(), name: day.name, programId: p.id, dayId: day.id, notes: '', exercises: day.items.filter(it => it.exId).map(it => mkEx(it.exId, it)) };
   save(); render(); window.scrollTo(0, 0);
 }
@@ -716,6 +731,7 @@ const elapsed = () => { const s = Math.floor((Date.now() - S.active.start) / 100
 function vActive() {
   const w = S.active;
   let h = `<div class="wk-top glass-bar"><button class="txt danger" data-a="cancelWorkout">${t('cancel')}</button><span class="elapsed mono" id="elapsed">${elapsed()}</span><button class="txt bold" data-a="finishWorkout">${t('finish')}</button></div>`;
+  h += `<div class="wk-back"><button class="txt acc" data-a="wkHome">${ic.left}<span>${t('tabWorkout')}</span></button></div>`;
   h += `<div class="pad"><input class="title-input" value="${esc(w.name)}" data-c="wName" aria-label="${t('workoutName')}"></div>`;
   h += `<div class="quick">${quickToggles()}</div>`;
   h += expressBox(w);
@@ -1979,7 +1995,7 @@ A.repeatWorkout = async d => {
       ex.sets = e.sets.map(s => ({ w: '', r: '', rpe: '', type: s.type, done: false }));
       return ex;
     }) };
-  S.timer = null; liveStop(); save();
+  S.timer = null; liveStop(); wkMin = false; save();
   while (sheets.length) closeSheet();
   tab = 'workout'; window.scrollTo(0, 0); render(true); haptic();
 };
@@ -3697,7 +3713,7 @@ function settingsHtml() {
   h += sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += aiSettingsHtml(); // v1.38
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.46' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.47' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 const vSettings = () => `<header class="lt"><h1>${esc(t('settings'))}</h1></header><div class="set-page">${settingsHtml()}</div>`;

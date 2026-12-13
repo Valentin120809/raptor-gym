@@ -1813,4 +1813,8 @@ export const T = {
   sfDoneM: ['Déjà pris ce mois-ci ({0})', 'Already taken this month ({0})', 'Già preso questo mese ({0})'],
   ffEst: ['estimé', 'estimate', 'stima'],
   tastyNote: ['Tasty Crousty ne publie aucune valeur : TOUT est estimé (marge d’au moins ± 25 %). Barquette Original comptée à environ 750 g (poids cité par la presse), Daily à environ 500 g (supposé). Sauces blanche, curry et mixte comptées pareil.', 'Tasty Crousty publishes no values: EVERYTHING is estimated (margin of at least ± 25%). Original box counted at about 750 g (weight quoted in the press), Daily at about 500 g (assumed). White, curry and mixed sauces counted the same.', 'Tasty Crousty non pubblica valori: TUTTO è stimato (margine di almeno ± 25%). Vaschetta Original contata circa 750 g (peso citato dalla stampa), Daily circa 500 g (ipotizzato). Salse bianca, curry e miste contate uguali.'],
+
+  // ===== v1.47 =====
+  wkRunning: ['Séance en cours', 'Workout in progress', 'Allenamento in corso'],
+  wkResumeBtn: ['Reprendre', 'Resume', 'Riprendi'],
 };
