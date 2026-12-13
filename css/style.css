@@ -1607,3 +1607,9 @@ html.dark .br-eco { color: #34D399; }
 /* v1.48 : analyse de séance par l'IA */
 .ws-txt { padding: 12px 14px; line-height: 1.45; text-align: left; }
 .ws-err { color: var(--red); }
+
+/* v1.49 : check-list */
+.cl-row .cl-tick { flex: none; display: grid; place-items: center; width: 40px; height: 44px; margin-left: -8px; }
+.cl-row button.row-main { text-align: left; min-width: 0; min-height: 44px; }
+.cl-row .row-title { overflow-wrap: anywhere; white-space: normal; }
+.cl-row.done .row-title { color: var(--label3); text-decoration: line-through; }

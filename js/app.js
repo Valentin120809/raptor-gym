@@ -29,7 +29,7 @@ const defaults = () => ({
   settings: { theme: 'auto', accent: '#0A84FF', iconColor: 'match', lang: 'fr', rest: 'auto', restFixed: 90, sound: true, timerVib: true, vibrate: true, awake: true, warmup: true, effort: 'rir' },
   programs: [], workouts: [], active: null, custom: [], body: [],
   nutri: { profile: null, targets: null, log: {} }, timer: null,
-  goals: {}, lastBackup: 0, backupSnooze: 0, recapSeen: 0,
+  goals: {}, lastBackup: 0, backupSnooze: 0, recapSeen: 0, checklist: [],
 });
 let S = load();
 let inChange = false; // vrai pendant un évènement « change » (voir refreshSheet)
@@ -1869,7 +1869,7 @@ function vProgress() {
     return h;
   }
   if (progSeg === 'records') {
-    { const cs = S.challenges || []; h += `<div class="group top">${row({ title: `<span class="row-ic">${ic.flame}</span><span class="acc">${t('chTitle')}</span>`, sub: cs.length ? tn('chCount', cs.length) : t('chSub'), a: 'chOpen', chev: true })}${row({ title: `<span class="row-ic">${ic.trophy}</span><span class="acc">${t('slSec')}</span>`, sub: t('slRowSub'), a: 'slOpen', chev: true })}</div>`; } // v1.36, v1.38
+    { const cs = S.challenges || []; h += `<div class="group top">${row({ title: `<span class="row-ic">${ic.flame}</span><span class="acc">${t('chTitle')}</span>`, sub: cs.length ? tn('chCount', cs.length) : t('chSub'), a: 'chOpen', chev: true })}${clRow()}${row({ title: `<span class="row-ic">${ic.trophy}</span><span class="acc">${t('slSec')}</span>`, sub: t('slRowSub'), a: 'slOpen', chev: true })}</div>`; } // v1.36, v1.38
     const ids = [...new Set(ws.flatMap(w => w.exercises.map(e => e.exId)))];
     const recs = ids.filter(id => !noRecords(id)).map(id => ({ id, r: E.records(E.sessionsFor(ws, id)) })).filter(x => x.r.maxW > 0 || x.r.e1rm > 0).sort((a, b) => b.r.e1rm - a.r.e1rm);
     h += sec(t('records'));
@@ -3715,7 +3715,7 @@ function settingsHtml() {
   h += sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += aiSettingsHtml(); // v1.38
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.48' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.49' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 const vSettings = () => `<header class="lt"><h1>${esc(t('settings'))}</h1></header><div class="set-page">${settingsHtml()}</div>`;
@@ -5160,6 +5160,34 @@ A.coachSend = async () => {
   c.at = Date.now(); coachBusy = null; save(); refreshSheet(); setTimeout(chatScroll, 50);
 };
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && e.target?.id === 'coachTxt') { e.preventDefault(); A.coachSend(); } });
+
+// ---- v1.49 : check-list de défis écrits par l'utilisateur ----
+const CL_IDEAS = ['clIdea1', 'clIdea2', 'clIdea3', 'clIdea4'];
+const clList = () => S.checklist || (S.checklist = []);
+function clRow() {
+  const l = clList(), n = l.filter(x => x.done).length;
+  return row({ title: `<span class="row-ic">${ic.check}</span><span class="acc">${t('clTitle')}</span>`, sub: l.length ? t('clCount', n, l.length) : t('clSub'), a: 'clOpen', chev: true });
+}
+const clSave = () => { save(); render(); refreshSheet(); };
+const clItem = x => `<div class="row cl-row${x.done ? ' done' : ''}"><button class="cl-tick" data-a="clToggle" data-id="${esc(x.id)}" aria-pressed="${!!x.done}" aria-label="${esc(x.txt)}"><span class="act-check${x.done ? ' on' : ''}">${x.done ? ic.check : ''}</span></button><button class="row-main" data-a="clEdit" data-id="${esc(x.id)}"><div class="row-title">${esc(x.txt)}</div>${x.done ? `<div class="row-sub">${t('clDoneOn', dStr(x.done, { day: 'numeric', month: 'short', year: 'numeric' }))}</div>` : ''}</button><button class="icon-btn sm danger" data-a="clDel" data-id="${esc(x.id)}" aria-label="${t('delete')}">${ic.trash}</button></div>`;
+A.clOpen = () => openSheet(() => {
+  const l = clList(), todo = l.filter(x => !x.done), done = l.filter(x => x.done).sort((a, b) => b.done - a.done);
+  let h = sheetHead(t('clTitle'), '', doneBtn()) + `<div class="sheet-body"><div class="group top">${row({ title: `<span class="row-ic">${ic.plus}</span><span class="acc">${t('clAdd')}</span>`, a: 'clAdd' })}</div>`;
+  if (todo.length) h += sec(t('clTodo')) + `<div class="group">${todo.map(clItem).join('')}</div>`;
+  if (done.length) h += sec(t('clDoneSec', done.length)) + `<div class="group">${done.map(clItem).join('')}</div>`;
+  if (!l.length) h += sec(t('clIdeas')) + `<div class="group">${CL_IDEAS.map(k => row({ title: esc(t(k)), right: ic.plus, a: 'clIdea', data: { k } })).join('')}</div>`;
+  return h + `<p class="foot">${t('clFoot')}</p></div>`;
+});
+const clPush = txt => { clList().push({ id: uid(), txt: txt.slice(0, 120), at: Date.now(), done: 0 }); haptic(); clSave(); };
+A.clAdd = async () => { const v = await askText(t('clNew'), { placeholder: t('clPh') }); if (v) clPush(v); };
+A.clIdea = d => clPush(t(d.k));
+A.clToggle = d => { const x = clList().find(y => y.id === d.id); if (!x) return; x.done = x.done ? 0 : Date.now(); haptic(); if (x.done) toast(t('clBravo')); clSave(); };
+A.clEdit = async d => { const x = clList().find(y => y.id === d.id); if (!x) return; const v = await askText(t('clEditQ'), { value: x.txt }); if (v) { x.txt = v.slice(0, 120); clSave(); } };
+A.clDel = async d => {
+  const x = clList().find(y => y.id === d.id); if (!x) return;
+  if (!await ask(t('clDelQ'), x.txt, [{ label: t('cancel'), value: false, style: 'cancel' }, { label: t('delete'), value: true, style: 'destructive' }])) return;
+  S.checklist = clList().filter(y => y.id !== d.id); clSave();
+};
 
 // ---- v1.48 : résumé et conseils de l'IA après une séance ----
 // Gardé dans la séance (w.ai = { txt, at }) ; effacé si la séance est modifiée.
