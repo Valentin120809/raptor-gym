@@ -1317,6 +1317,8 @@ export const T = {
   suHintMg: ['Recopie le magnésium « élément » (pas le poids du citrate ou du bisglycinate).', 'Enter the elemental magnesium (not the weight of the citrate or bisglycinate).', 'Inserisci il magnesio elementare (non il peso del citrato o bisglicinato).'],
   suPerTake: ['par jour de prise', 'per day taken', 'per giorno di assunzione'],
   suNeed: ['soit {0} % de ton besoin du jour', 'that is {0}% of your daily need', 'pari al {0}% del fabbisogno giornaliero'],
+  suCovered: ['Besoin du jour couvert', 'Daily need covered', 'Fabbisogno giornaliero coperto'],
+  suCoveredMax: ['Besoin couvert · maximum {0} : OK', 'Need covered · maximum {0}: OK', 'Fabbisogno coperto · massimo {0}: OK'],
   suOver: ['Au-dessus de {0} par jour : demande à un médecin ou un pharmacien.', 'Above {0} a day: ask a doctor or pharmacist.', 'Oltre {0} al giorno: chiedi a un medico o farmacista.'],
   sdDoseQ: ['Dose de {0}', '{0} dose', 'Dose di {0}'],
   sdDoseMsg: ['En grammes de poudre (une dosette ≈ 30 g, regarde ton paquet).', 'In grams of powder (one scoop ≈ 30 g, check your tub).', 'In grammi di polvere (un misurino ≈ 30 g, guarda la confezione).'],

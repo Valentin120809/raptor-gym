@@ -1,6 +1,6 @@
 # Raptor Gym : le guide complet
 
-Version 1.44, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne (sauf scan, recherche de produits, photos d'exercices et assistant IA facultatif). Adresse : https://valentin120809.github.io/raptor-gym/
+Version 1.45, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne (sauf scan, recherche de produits, photos d'exercices et assistant IA facultatif). Adresse : https://valentin120809.github.io/raptor-gym/
 
 ---
 
@@ -69,7 +69,7 @@ Le bonhomme de la semaine montre, muscle par muscle, le pourcentage de séries f
 - **Recherche Open Food Facts** (1.38) : tape le nom d'un produit de marque dans la recherche, puis « Chercher dans Open Food Facts ».
 - **Journal** (1.38) : touche un aliment pour **modifier la quantité** ou le dupliquer ; un jour vide propose de **reprendre les repas d'un autre jour**.
 - **Liste de courses** (1.38) : dans une recette, « Ajouter à la liste de courses » (les quantités s'additionnent) ; la liste est rangée par rayon, à cocher et à partager (Nutrition → Liste de courses).
-- **Compléments du jour** : coche ce que tu prends. Depuis la 1.42, chaque complément a sa fréquence (chaque jour, 1 à 3 fois par semaine, 1 fois par mois), à régler dans « Modifier ma liste ». Depuis la 1.44, le bouton « Dose » règle pour chacun la forme (comprimé, gélule, poudre), le nombre par jour et la quantité dans chaque unité (vitamine D en µg ou UI ; oméga-3 : EPA + DHA) ; l’appli prévient au-dessus des seuils journaliers (magnésium 250 mg, vitamine D 100 µg, zinc 25 mg, fer, caféine, oméga-3, mélatonine).
+- **Compléments du jour** : coche ce que tu prends. Depuis la 1.42, chaque complément a sa fréquence (chaque jour, 1 à 3 fois par semaine, 1 fois par mois), à régler dans « Modifier ma liste ». Depuis la 1.44, le bouton « Dose » règle pour chacun la forme (comprimé, gélule, poudre), le nombre par jour et la quantité dans chaque unité (vitamine D en µg ou UI ; oméga-3 : EPA + DHA) ; quand le besoin du jour est atteint, l’appli affiche « Besoin couvert » et le maximum à ne pas dépasser, et elle prévient au-dessus des seuils journaliers (magnésium 250 mg, vitamine D 100 µg, zinc 25 mg, fer, caféine, oméga-3, mélatonine).
 - **Guide des compléments** : quand en prendre, du plus utile au moins utile, avec un QCM qui te dit ce qui a du sens pour toi. Depuis la 1.41, la fiche des compléments les plus utiles (whey, créatine, vitamine D, magnésium, oméga-3) donne des **marques reconnues rangées par prix** (petit prix, qualité-prix, haut de gamme), avec un prix moyen relevé en 2026 : vérifie le prix avant d'acheter, il change souvent. Aucun lien sponsorisé.
 
 ## Avatar
