@@ -474,6 +474,7 @@ export function refineMuscles(EXERCISES) {
   });
   // Noms complets fixés à la main quand la règle « Base (précision) » donnerait un nom faux
   const ren = {
+    db_shoulder_standing: ['Développé militaire (haltères)', 'Dumbbell military press', 'Lento avanti con manubri'],
     close_grip_bench: ['Développé couché (prise serrée)', 'Bench press (close grip)', 'Panca piana (presa stretta)'],
     close_grip_smith: ['Développé couché (prise serrée, à la Smith machine)', 'Bench press (close grip, Smith machine)', 'Panca piana (presa stretta, al Multipower)'],
     db_row: ['Rowing (haltère, unilatéral)', 'Dumbbell row (single-arm)', 'Rematore con manubrio (unilaterale)'],
@@ -531,6 +532,7 @@ export function refineMuscles(EXERCISES) {
     [['skull*'], ['barre au front', 'skull crusher']],
     [['lat_pulldown*'], ['tirage vertical', 'tirage poitrine', 'lat pulldown']],
     [['ohp*'], ['développé militaire', 'overhead press', 'press épaules']],
+    [['db_shoulder*'], ['développé militaire', 'military press', 'overhead press', 'press épaules']],
     [['pull_up*'], ['tractions', 'pull up']],
     [['lateral_raise*', 'cable_lateral_raise*', 'machine_lateral_raise'], ['élévations latérales', 'lat raise', 'side raise']],
     [['hip_thrust*'], ['hip thrust', 'pont fessier']],
