@@ -1,6 +1,6 @@
 # Raptor Gym : le guide complet
 
-Version 1.47, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne (sauf scan, recherche de produits, photos d'exercices et assistant IA facultatif). Adresse : https://valentin120809.github.io/raptor-gym/
+Version 1.48, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne (sauf scan, recherche de produits, photos d'exercices et assistant IA facultatif). Adresse : https://valentin120809.github.io/raptor-gym/
 
 ---
 
@@ -19,7 +19,7 @@ L'appli a 4 onglets : **Accueil**, **Corps**, **Nutrition** et **Avatar**. Les r
 - Supersets (« ⋯ » → « Lier au suivant »), notes par exercice, par séance et par série, réordonner ou remplacer un exercice.
 - Échauffement proposé automatiquement sur les gros exercices, calculé depuis ta charge de travail.
 - **Repos adapté à chaque exercice** (plus long sur un squat que sur un curl), avec −15 s / +15 s, son et vibration réglables, et une notification à la fin du repos si l'appli est en arrière-plan.
-- L'écran reste allumé pendant la séance (réglable). À la fin : récapitulatif, records, objectifs atteints et XP pour ton avatar.
+- L'écran reste allumé pendant la séance (réglable). À la fin : récapitulatif, records, objectifs atteints et XP pour ton avatar. Avec l'assistant IA branché, « Résumé et conseils de l'IA » compare la séance avec les précédentes (résumé, points forts, à améliorer, prochaine séance) ; l'analyse reste aussi dans Historique.
 
 **Surcharge progressive** : une suggestion discrète (+ charge, + 1 rep, garder ou −5 %) selon tes séries précédentes. Rien ne change sans que tu touches « Appliquer ». Pour les exercices assistés, c'est inversé : moins d'assistance = progrès.
 
@@ -90,7 +90,7 @@ C'est un onglet à part entière. **Caméra** (1.40) : « Dans l'appli » (vidé
 - Les valeurs nutritionnelles sont des moyennes ; pour un produit précis, scanne-le ou recopie l'étiquette.
 
 ## Tes données
-- Tout est enregistré **uniquement sur ton iPhone**. Contactent internet : le scanner et la recherche de produits (Open Food Facts : juste le code-barres ou le nom tapé), les photos d'exercices (GitHub) et, si tu l'as branché, l'assistant IA (la photo ou le texte du repas ; pour le coach, ta question avec un résumé de ton programme et de tes séances).
+- Tout est enregistré **uniquement sur ton iPhone**. Contactent internet : le scanner et la recherche de produits (Open Food Facts : juste le code-barres ou le nom tapé), les photos d'exercices (GitHub) et, si tu l'as branché, l'assistant IA (la photo ou le texte du repas ; pour le coach, ta question avec un résumé de ton programme et de tes séances ; pour l’analyse d’une séance, tes séances avec tes notes, ton poids, ton âge et tes objectifs).
 - **Si tu supprimes l'icône de l'écran d'accueil, tes données sont effacées.**
 - Fais de temps en temps Réglages → « Exporter mes données », et range le fichier dans Fichiers ou iCloud Drive (toutes les 2 semaines, et toujours avant de changer de téléphone ou de réinstaller l’appli). « Importer une sauvegarde » remet tout, photos comprises.
 - Utilise toujours l'icône de l'écran d'accueil, pas Safari : les deux ont des données séparées.

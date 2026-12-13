@@ -989,7 +989,7 @@ A.finishWorkout = async () => {
   openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="done-hero">${doneHeroHtml(rec, pep)}<h2>${t('wellDone')}</h2><p>${esc(rec.name)}</p></div>
     <div class="stats">${stat(dur(rec.end - rec.start), t('duration'))}${stat(nf(E.volume(rec), 0) + ' kg', t('volume'))}${stat(nSets, t('sets'))}</div>
     ${goals.length ? sec(t('goalReached')) + `<div class="group">${goals.map(x => row({ title: `<span class="pr">${ic.target}</span>${esc(exName(x.exId))}`, right: nf(x.g) + ' kg' })).join('')}</div>` : ''}
-    ${prs.length ? sec(t('newRecords')) + `<div class="group">${prs.map(p => row({ title: `<span class="pr">${ic.trophy}</span>${esc(exName(p.exId))}`, right: nf(p.e1rm) + ' kg' })).join('')}</div><p class="foot">${t('e1rmNote')}</p>` : ''}${doneFeatsHtml(rec)}</div>`);
+    ${prs.length ? sec(t('newRecords')) + `<div class="group">${prs.map(p => row({ title: `<span class="pr">${ic.trophy}</span>${esc(exName(p.exId))}`, right: nf(p.e1rm) + ' kg' })).join('')}</div><p class="foot">${t('e1rmNote')}</p>` : ''}${wsBox(rec)}${doneFeatsHtml(rec)}</div>`);
 };
 const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${esc(l)}</span></div>`;
 
@@ -1912,6 +1912,7 @@ A.openWorkout = d => {
       h += `<h2 class="sec">${linked ? `<span class="acc">${t('superset')} · </span>` : ''}${esc(exName(e.exId))}</h2><div class="group${linked ? ' ss' : ''}">${e.sets.map(s => row({ title: `<span class="set-badge t-${s.type}">${s.type === 'n' ? ++n : t('type_' + s.type + '_s')}</span><span class="mono">${+s.w || !needW(e.exId) ? nf(s.w) : '–'} kg × ${+s.r > 0 ? s.r : '–'}</span>`, sub: s.note ? esc(s.note) : '', right: s.rpe !== '' && s.rpe != null ? `<span class="mono">${effTxt(s.rpe)}</span>` : '' })).join('')}${e.notes ? `<div class="row"><div class="row-sub wrap">${esc(e.notes)}</div></div>` : ''}</div>`;
     });
     if (w.notes) h += sec(t('workoutNotes')) + `<div class="group"><div class="row"><div class="row-main wrap">${esc(w.notes)}</div></div></div>`;
+    h += wsBox(w);
     h += `<div class="pad top"><button class="btn-primary" data-a="repeatWorkout" data-id="${id}">${ic.play}<span>${t('repeatWorkout')}</span></button></div>`;
     h += `<div class="group top">${row({ title: `<span class="row-ic acc">${ic.compare}</span><span class="acc">${t('compareWith')}</span>`, a: 'cmpOpen', data: { id }, chev: true })}${row({ title: `<span class="row-ic acc">${ic.share}</span><span class="acc">${t('shareWorkout')}</span>`, a: 'shareWorkout', data: { id } })}${row({ title: `<span class="row-ic acc">${ic.photo}</span><span class="acc">${t('shiRow')}</span>`, a: 'shareImg', data: { id } })}</div>`;
     h += `<div class="group top">${row({ title: `<span class="danger">${t('deleteWorkout')}</span>`, a: 'delWorkout', data: { id } })}</div>`;
@@ -1977,6 +1978,7 @@ A.saveEdit = () => {
   if (exs.length) exs.at(-1).ss = false;
   if (!exs.length) { toast(t('needOneSet')); return; }
   const i = S.workouts.findIndex(x => x.id === ed.id); if (i < 0) return;
+  delete ed.ai;
   S.workouts[i] = { ...ed, exercises: exs };
   save(); closeSheet(); render(); sheets.forEach((_, k) => refreshSheet(k)); haptic(); toast(t('saved'));
 };
@@ -3713,7 +3715,7 @@ function settingsHtml() {
   h += sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += aiSettingsHtml(); // v1.38
   h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.47' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.48' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 const vSettings = () => `<header class="lt"><h1>${esc(t('settings'))}</h1></header><div class="set-page">${settingsHtml()}</div>`;
@@ -5158,6 +5160,49 @@ A.coachSend = async () => {
   c.at = Date.now(); coachBusy = null; save(); refreshSheet(); setTimeout(chatScroll, 50);
 };
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && e.target?.id === 'coachTxt') { e.preventDefault(); A.coachSend(); } });
+
+// ---- v1.48 : résumé et conseils de l'IA après une séance ----
+// Gardé dans la séance (w.ai = { txt, at }) ; effacé si la séance est modifiée.
+const wsBusy = new Set(), wsErr = {};
+const wsSets = e => E.workSets(e).map(s => `${s.w}x${s.r}` + (s.rpe !== '' && s.rpe != null ? `@RPE${s.rpe}` : '') + (s.type === 'f' ? '(failure)' : s.type === 'd' ? '(drop)' : '') + (s.note ? ` [${s.note}]` : '')).join(' ');
+function wsContext(w) {
+  const p = S.nutri.profile, tg = currentTargets(), older = S.workouts.filter(x => x.id !== w.id && x.start < w.start).sort((a, b) => b.start - a.start);
+  const day = S.programs.find(x => x.id === w.programId)?.days.find(x => x.id === w.dayId);
+  const head = x => `${dayKey(x.start)} "${x.name}", ${Math.round((x.end - x.start) / 60000)} min, ${x.exercises.reduce((a, e) => a + E.workSets(e).length, 0)} work sets, ${Math.round(E.volume(x))} kg total volume`;
+  const lines = [`Sex: ${mySex()}. Body weight: ${latestBw() || '?'} kg.` + (p?.birth ? ` Age: ${E.ageFromBirth(p.birth)}.` : '') + (tg ? ` Daily targets: ${Math.round(tg.kcal)} kcal, protein ${tg.p} g.` : '')];
+  lines.push(`\nWORKOUT TO REVIEW: ${head(w)}.` + (w.notes ? ` Note: ${w.notes.slice(0, 300)}` : ''));
+  for (const e of w.exercises) {
+    const it = day?.items.find(x => x.exId === e.exId), past = E.sessionsFor(older, e.exId).slice(0, 3);
+    lines.push(`- ${exById(e.exId).name.en}${exById(e.exId).timed ? ' (reps = seconds)' : ''}${exById(e.exId).assist ? ' (kg = assistance, lower is better)' : ''}${it ? ` [program: ${it.sets} sets of ${it.min}-${it.max}]` : ''}: ${wsSets(e) || 'warm-up only'}${e.notes ? ` | note: ${e.notes.slice(0, 200)}` : ''}`);
+    lines.push('  previously: ' + (past.length ? past.map(z => `${dayKey(z.date)}: ${wsSets(z)}`).join(' / ') : 'never done before'));
+  }
+  if (older.length) lines.push('\nEARLIER WORKOUTS (newest first):\n' + older.slice(0, 8).map(x => `${head(x)}: ${x.exercises.map(e => exById(e.exId).name.en).join(', ')}`).join('\n'));
+  else lines.push('\nNo earlier workout: this is the first one recorded.');
+  return lines.join('\n');
+}
+const wsText = txt => esc(txt).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#+\s*(.+)$/gm, '<b>$1</b>').replace(/^\s*[-*]\s+/gm, '• ').replace(/\n/g, '<br>');
+function wsInner(w) {
+  if (wsBusy.has(w.id)) return `<div class="group"><div class="ws-txt"><span class="spin-dot"></span> ${t('wsBusy')}</div></div>`;
+  const err = wsErr[w.id] ? `<p class="foot ws-err">${esc(wsErr[w.id])}</p>` : '';
+  if (w.ai) return `<div class="group"><div class="ws-txt">${wsText(w.ai.txt)}</div></div><p class="foot">${t('coachFoot')}</p>${err}<div class="pad"><button class="txt acc" data-a="wsAsk" data-id="${w.id}">${t('wsAgain')}</button></div>`;
+  return `<div class="pad"><button class="btn-tinted" data-a="wsAsk" data-id="${w.id}">${ic.ai}<span>${t('wsAsk')}</span></button></div>${err}<p class="foot">${t('wsFoot')}</p>`;
+}
+const wsBox = w => sec(t('wsTitle')) + `<div class="ws-box" data-id="${w.id}">${wsInner(w)}</div>`;
+// Mise à jour sur place : la feuille de fin de séance ne doit pas rejouer son animation
+const wsPaint = id => { const w = S.workouts.find(x => x.id === id); if (w) document.querySelectorAll(`.ws-box[data-id="${id}"]`).forEach(el => { el.innerHTML = wsInner(w); }); };
+A.wsAsk = async d => {
+  const w = S.workouts.find(x => x.id === d.id); if (!w || wsBusy.has(w.id)) return;
+  if (!await aiNeed()) return;
+  wsBusy.add(w.id); delete wsErr[w.id]; wsPaint(w.id);
+  const heads = [1, 2, 3, 4].map(i => `**${t('wsH' + i)}**`);
+  const sys = `You are "Raptor Coach", an evidence-based strength training coach inside the Raptor Gym app. Review the user's workout and compare it with the earlier ones. Answer in ${LANG_NAME[S.settings.lang]}, max ~180 words, with exactly these four headings: ${heads.join(', ')}. Under the first: 2 sentences. Under the others: 1 to 3 short bullet points starting with "- ". Be concrete (exercise, kg, reps) and honest: say what did not improve. In the last section give precise targets for next time, with small load steps. Use only the data given, never invent a number or a past workout. Write exercise names in the answer language. RPE is out of 10. No medical diagnosis; if a note mentions pain, advise not to push through it and to see a professional. The user may be a teenager: conservative advice, no drugs, no extreme diets.`;
+  try {
+    const r = await aiCall([{ role: 'system', content: sys }, { role: 'user', content: wsContext(w) }], { max: 900 });
+    const cur = S.workouts.find(x => x.id === d.id);
+    if (cur) { cur.ai = { txt: r.slice(0, 3000), at: Date.now() }; save(); }
+  } catch (e) { wsErr[w.id] = aiErrTxt(e); }
+  wsBusy.delete(w.id); wsPaint(d.id);
+};
 
 // ================= Recherche Open Food Facts par nom =================
 // fs.off = { q, busy, list, err }

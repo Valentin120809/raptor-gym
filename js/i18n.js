@@ -1588,7 +1588,7 @@ export const T = {
   aiHow2: ['Crée une clé (« Create key »), puis copie-la.', 'Create a key (“Create key”), then copy it.', 'Crea una chiave (“Create key”) e copiala.'],
   aiHow3: ['Reviens ici et colle-la dans « Clé API ».', 'Come back and paste it into “API key”.', 'Torna qui e incollala in “Chiave API”.'],
   aiHow4: ['Touche « Tester ». Si c’est vert, c’est prêt : Nutrition → Ajouter un aliment → Analyser avec l’IA.', 'Tap “Test”. If it’s green, you’re set: Nutrition → Add food → Analyse with AI.', 'Tocca “Prova”. Se è verde, è pronto: Nutrizione → Aggiungi alimento → Analizza con l’IA.'],
-  aiPrivacy: ['Ce qui est envoyé : seulement la photo ou le texte du repas (et, pour le coach, ta question avec un résumé de ton programme, de tes dernières séances, de ton poids et de tes objectifs). La clé reste sur ce téléphone et n’est jamais mise dans les sauvegardes. Les offres gratuites ont des limites (ex. 50 demandes par jour chez OpenRouter).', 'What is sent: only the meal photo or text (and, for the coach, your question with a summary of your program, last workouts, weight and targets). The key stays on this phone and is never put in backups. Free plans have limits (e.g. 50 requests a day at OpenRouter).', 'Cosa viene inviato: solo la foto o il testo del pasto (e, per il coach, la domanda con un riassunto di programma, ultimi allenamenti, peso e obiettivi). La chiave resta su questo telefono e non va mai nei backup. I piani gratuiti hanno limiti (es. 50 richieste al giorno su OpenRouter).'],
+  aiPrivacy: ['Ce qui est envoyé : seulement la photo ou le texte du repas (et, pour le coach, ta question avec un résumé de ton programme, de tes dernières séances, de ton poids et de tes objectifs ; pour l’analyse d’une séance, tes séances avec tes notes, ton poids, ton âge et tes objectifs). La clé reste sur ce téléphone et n’est jamais mise dans les sauvegardes. Les offres gratuites ont des limites (ex. 50 demandes par jour chez OpenRouter).', 'What is sent: only the meal photo or text (and, for the coach, your question with a summary of your program, last workouts, weight and targets; for a workout review, your workouts with your notes, weight, age and targets). The key stays on this phone and is never put in backups. Free plans have limits (e.g. 50 requests a day at OpenRouter).', 'Cosa viene inviato: solo la foto o il testo del pasto (e, per il coach, la domanda con un riassunto di programma, ultimi allenamenti, peso e obiettivi; per l’analisi di un allenamento, i tuoi allenamenti con le note, peso, età e obiettivi). La chiave resta su questo telefono e non va mai nei backup. I piani gratuiti hanno limiti (es. 50 richieste al giorno su OpenRouter).'],
   camMeal: ['Repas', 'Meal', 'Pasto'],
   camLab: ['Étiquette', 'Label', 'Etichetta'],
   camTxt: ['Texte', 'Text', 'Testo'],
@@ -1817,4 +1817,15 @@ export const T = {
   // ===== v1.47 =====
   wkRunning: ['Séance en cours', 'Workout in progress', 'Allenamento in corso'],
   wkResumeBtn: ['Reprendre', 'Resume', 'Riprendi'],
+
+  // ===== v1.48 =====
+  wsTitle: ['Analyse de ta séance', 'Your workout review', 'Analisi del tuo allenamento'],
+  wsAsk: ['Résumé et conseils de l’IA', 'AI summary and advice', 'Riepilogo e consigli dell’IA'],
+  wsAgain: ['Refaire l’analyse', 'Analyse again', 'Rianalizza'],
+  wsBusy: ['L’IA compare avec tes séances…', 'The AI is comparing with your workouts…', 'L’IA confronta con i tuoi allenamenti…'],
+  wsFoot: ['Envoie au service d’IA cette séance, tes précédentes (avec tes notes), ton poids, ton âge et tes objectifs.', 'Sends this workout, your earlier ones (with your notes), your weight, age and targets to the AI service.', 'Invia al servizio IA questo allenamento, i precedenti (con le note), peso, età e obiettivi.'],
+  wsH1: ['Résumé', 'Summary', 'Riepilogo'],
+  wsH2: ['Points forts', 'What went well', 'Punti di forza'],
+  wsH3: ['À améliorer', 'To improve', 'Da migliorare'],
+  wsH4: ['Prochaine séance', 'Next time', 'La prossima volta'],
 };

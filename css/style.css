@@ -1603,3 +1603,7 @@ html.dark .br-eco { color: #34D399; }
 .wk-back .txt { display: inline-flex; align-items: center; gap: 4px; }
 .wk-resume { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px; border: 1.5px solid var(--accent); border-radius: 16px; background: var(--card); color: inherit; font: inherit; text-align: left; }
 .wk-resume .sug-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+/* v1.48 : analyse de séance par l'IA */
+.ws-txt { padding: 12px 14px; line-height: 1.45; text-align: left; }
+.ws-err { color: var(--red); }
