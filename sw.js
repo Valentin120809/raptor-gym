@@ -42,3 +42,4 @@ self.addEventListener('notificationclick', e => {
     return c ? c.focus() : self.clients.openWindow('./');
   }));
 });
+// 1.49
