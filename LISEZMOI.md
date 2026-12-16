@@ -1,6 +1,6 @@
 # Raptor Gym : le guide complet
 
-Version 1.49, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne (sauf scan, recherche de produits, photos d'exercices et assistant IA facultatif). Adresse : https://valentin120809.github.io/raptor-gym/
+Version 1.50, décembre 2026. Web app gratuite, sans compte, sans publicité, qui marche hors ligne (sauf scan, recherche de produits, photos d'exercices et assistant IA facultatif). Adresse : https://valentin120809.github.io/raptor-gym/
 
 ---
 
@@ -41,7 +41,7 @@ L'appli a 4 onglets : **Accueil**, **Corps**, **Nutrition** et **Avatar**. Les r
 ## Exercices
 248 exercices et variantes (barre, haltères, poulie, machine, Smith, poids du corps, élastique…), avec la précision entre parenthèses, par exemple « Développé couché (haltères, unilatéral) ». La liste suit ton matériel ; le bouton « + Matériel » montre le reste. Chaque fiche contient :
 - les muscles travaillés (principaux et secondaires) et, quand c'est prouvé, la partie du muscle la plus travaillée (« Accent ») ;
-- **le mouvement** : un bonhomme animé fait l'exercice au rythme de son tempo (descente, pause, montée), avec le matériel dessiné et les membres qui travaillent en couleur ;
+- **le mouvement** : un bonhomme animé fait l'exercice au rythme de son tempo (descente, pause, montée), avec le matériel dessiné et les membres qui travaillent en couleur (toutes les poses ont été refaites en 1.50) ;
 - l'exécution, les erreurs fréquentes, l'effort conseillé (RIR), le tempo et la respiration ;
 - tes records, la courbe de ton 1RM, ton historique avec tes notes, un objectif de force facultatif ;
 - deux boutons qui ouvrent des vidéos de l'exercice sur YouTube ou sur TikTok.
