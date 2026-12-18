@@ -1,0 +1,18 @@
+# Raptor Gym — version 1.26 (rotation 360° de l'avatar, option A) — complète MAJ-1.25
+
+- Statut (7 déc. 2026) : terminée et en ligne. Les 10 formes (5 masculines, 5 féminines) ont leurs 5 vues dessinées par Gemini, toutes dans le même style. À l'époque : cache v33.
+- Piège de mise en ligne : un déploiement GitHub Pages ne s'était pas lancé après le commit de sw.js ; relancé en renvoyant sw.js avec une ligne de commentaire en plus. Toujours vérifier qu'un nouveau run apparaît dans Actions.
+- Nettoyage fait : les 10 anciens fichiers heroB0-4 / heroFB0-4 ont été supprimés de GitHub ; rien dans sw.js ni dans js/ ne les référence.
+- Forme 5 féminine (heroF4) : Gemini avec la forme 4 (heroF3) en référence et « at her next level … a bit taller and noticeably stronger » (les essais avec l'ancien sprite et « female bodybuilder » échouaient tous). Hauteur native 112 px.
+- Forme 3 masculine (hero2) : faite dans le navigateur intégré de l'appli Claude avec un autre compte Google de Valentin. Référence hero1 + « at his next level … a bit taller and stronger », puis « nettement plus musclé … niveau intermédiaire entre un sportif mince et un bodybuilder ». Hauteur native 120 px.
+
+## Ce qui est fait
+- 5 vues par forme et par sexe : 0 face, 1 trois-quarts (tourné vers la droite de l'écran), 2 profil droit, 3 trois-quarts dos, 4 dos. Fichiers img/av/hero{s}.png (face) et hero{s}_{1..4}.png, idem heroF.
+- Rotation sur 8 directions : `AV.dirView(d)` = [0,1,2,3,4,3,2,1], `AV.dirMirror(d)` = d > 4 (vues de gauche = miroir CSS `scale: -1 1` sur `.rig .spin`, origine = cou `ncx`). Onglet Avatar : les 5 toiles sont peintes d'un coup (`heroHtml(..., { dir, turn: true })`, une seule visible) → rotation instantanée. Glisser le doigt sur la scène = une direction tous les 22 px ; bouton rond = un tour complet (8 × 85 ms). `.av-stage` en `touch-action: pan-y`. Dino compagnon retourné pour les directions 3-5.
+- js/rig360.js (généré) : `RIG_W[sexe][forme][vue]` = points d'accroche des accessoires par vue (yeux par pixels sombres pour face / 3/4, menton par la largeur de peau, débardeur sous la zone de la tête, short = bande sombre d'au moins 4 lignes, côtés du crâne sans la queue de cheval pour la version féminine). wear.js : `anchors(r, v)` sans miroir (face 'r' pour v ≤ 2, 'b' pour v ≥ 3), `viewOf`, `bodySrc(stage, sex, v)`, ctx.v. avatar.js : `rigOf(stage, sex, v)`, `wearKey` avec la vue en chiffre.
+- Accessoires portés : dessinés sur les 5 vues avec les mêmes fonctions. Défauts mineurs connus : branche des lunettes un peu longue de profil ; avec la tenue dorée, le short paraît gris de dos.
+
+## Outils (perdus avec les anciens conteneurs ; à refaire si on redessine l'avatar)
+- Gemini via Claude in Chrome : sprite (×5, fond magenta) copié dans le presse-papiers (clic réel nécessaire) → onglet Gemini neuf : clic réel sur la zone de saisie, ctrl+v, attendre ~3 s et vérifier qu'il y a une seule image, texte inséré par `execCommand('insertText')`, Entrée. Prompt commençant par « Génère une image : character turnaround sprite sheet of … ». Quota gratuit ≈ 10 images puis « Limite atteinte » (~2 h) ; échecs aléatoires fréquents.
+- Extraction : image Gemini affichée 1:1 sur une toile plein écran, captures d'écran à l'échelle 1, assemblage, extraction (grille de pixels détectée par Fourier, composantes connexes), nettoyage (frange magenta, palette commune 48 couleurs), détection des points d'accroche, installation dans img/av + écriture de js/rig360.js.
+- Tests de l'époque : rotation (5 toiles peintes, 8 directions par glissé, tour complet), planche objets × 5 vues, smoke de tous les onglets. Pas testé sur un vrai iPhone.

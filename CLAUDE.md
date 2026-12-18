@@ -1,0 +1,52 @@
+# Raptor Gym — instructions pour Claude Code
+
+Appli de musculation (PWA en HTML / CSS / JavaScript, sans framework ni serveur), faite pour Valentin (iPhone) et partageable à des amis : chacun garde ses données sur son téléphone. En ligne : https://valentin120809.github.io/raptor-gym/ (GitHub Pages, branche main, racine).
+
+**Le dépôt est public** : ne jamais y mettre de clé d'API, de mot de passe ni d'information personnelle.
+
+## Statut
+- Version **1.50 en ligne** (16 déc. 2026), cache `raptor-gym-v56` dans sw.js. Prochaine version : **cache v57**. Numéro affiché dans Réglages → À propos : '1.50'.
+- Quoi faire ensuite : `docs/PROCHAINE-MAJ.md`.
+- Jamais testé sur un vrai iPhone : tout ce qui touche à la caméra, au son pendant le repos, aux notifications, au partage iOS, aux animations de saison, et tout appel à une vraie IA (les tests simulent la réponse).
+- Historique des versions : `docs/README.md`.
+
+## Façon de travailler avec Valentin
+- Il débute en programmation : tutoie-le, en français, ton direct. Explique en 2-3 phrases ce que tu fais et pourquoi.
+- **Avant de commencer une tâche, dis quel modèle et quel effort il devrait choisir.** Sonnet 5.5 en effort moyen : petits bugs, affichage, ajout d'exercices ou d'aliments. Opus 5.5 en effort élevé : grosses nouveautés sur plusieurs fichiers, sources scientifiques ou nutritionnelles, bugs qui résistent. (Pas besoin de le redire quand il demande « ajoute un max de nouveautés, en ligne direct ».)
+- Une fonctionnalité à la fois, tester avant de livrer, réponses courtes (il surveille son quota).
+- Lui proposer de nouvelles fonctionnalités.
+- **Règle permanente** : à chaque version, mettre en ligne directement, sans attendre qu'il le demande.
+- À la fin de chaque version : mettre à jour ce fichier (statut), écrire `docs/MAJ-x.md` (court) et `docs/PROCHAINE-MAJ.md`.
+- N'ajouter dans l'appli que ce qui est prouvé ou solide (nutrition, muscles), avec la source. Tout service externe est permis s'il est gratuit (« 0 € dépensé ») : `docs/SERVICES-GRATUITS.md`.
+- Design : style iOS « Liquid Glass », contrôles fluides, appli bien rangée (fonctions de niche discrètes), jamais d'orange (accent ni lipides). Références : `docs/REFERENCE-DESIGN-TEKIO.md`.
+
+## Mettre en ligne
+1. Partir du dépôt à jour (`git fetch`). Une seule conversation à la fois pousse sur main.
+2. Changer `CACHE` dans sw.js et y lister tout nouveau fichier JS ou image.
+3. Un seul commit, puis `git -c push.negotiate=true push origin HEAD:main`.
+4. Vérifier : WebFetch de `https://valentin120809.github.io/raptor-gym/sw.js?v=<x>` (paramètre obligatoire, attendre ~1 min ; curl depuis le shell est refusé).
+5. Site encore ancien après 2-3 min : `gh api repos/Valentin120809/raptor-gym/actions/runs`. Si le déploiement a échoué, pousser un nouveau commit (une ligne de commentaire dans sw.js) plutôt que relancer le run. Prévenir Valentin.
+6. Dire à Valentin d'ouvrir l'appli, de la fermer complètement, de la rouvrir (la nouvelle version s'applique au 2e lancement ; ses données restent).
+7. Livrer aussi un zip des fichiers modifiés (copie de secours).
+
+Plan B (Chrome + page d'envoi de GitHub), conversations en parallèle : `docs/MISE-EN-LIGNE.md`.
+
+## Pièges du code
+- Tous les textes sont dans `js/i18n.js` en `[fr, en, it]` ; jamais de texte en dur dans les vues ; pluriel par `tn(clé, n)` (`clé1` = singulier).
+- **Une action `A.xxx` ou `C.xxx` définie deux fois écrase la première sans erreur.** Vérifier : `grep -o "^A\.[a-zA-Z]*" js/app.js | sort | uniq -d`. Déclarations en double : `grep -oE "^(const|let|function|async function|class) [A-Za-z_$][A-Za-z0-9_$]*" js/app.js | awk '{print $NF}' | sort | uniq -d`. Syntaxe : `cp js/app.js /tmp/a.mjs && node --check /tmp/a.mjs`.
+- Un handler `C.xxx` ne doit pas détruire le champ en cours de saisie (sinon le clavier iPhone se ferme) : mise à jour sur place, ou `refreshSheet` (qui rend le focus).
+- Nouvel exercice : règle dans `RULES` de `js/move.js` (la plus précise en premier), puis `node --experimental-default-type=module dev/movecheck.mjs` et `dev/shot.py`. Chaque variante est un exercice à part, la précision entre parenthèses.
+- Nouvel aliment : ligne dans `MI` (`js/micro-data.js`) ; nouveau produit de fast-food : ligne dans `MIF`.
+- Nouveau fichier JS ou image : à lister dans sw.js (le dossier `dev/` et `docs/` n'y sont pas).
+- Pas de `data-tab` sur `<html>` (le halo utilise `data-htab`). Règle CSS globale sur les `svg` (22 px, trait) : mettre `stroke: none` / `height: auto` sur les SVG de scène, de jauge et de grille.
+- État de l'appli : localStorage `raptorgym.v1` ; photos dans IndexedDB. La clé IA et les discussions du coach ne sont jamais exportées.
+
+## Tests
+Depuis la racine : `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 dev/<test>.py` (smoke, welcome, nutri, t135 à t150, chaque test a son port). `node --experimental-default-type=module dev/movecheck.mjs` pour les animations. Toutes les suites : 10-12 min, à lancer en arrière-plan. Tout état de test injecté dans localStorage doit avoir `welcomeSeen: true` et `setupHide: true`. Détails et pièges : `docs/ARCHITECTURE.md`.
+
+## Où trouver le reste
+- `docs/ARCHITECTURE.md` : contexte, limites de la web app, fichiers et fonctions de chaque module, repères fonctionnels, vérification complète.
+- `docs/MISE-EN-LIGNE.md` : plan B et cas particuliers de déploiement.
+- `docs/PROCHAINE-MAJ.md`, `docs/SERVICES-GRATUITS.md`, `docs/REFERENCE-DESIGN-TEKIO.md`.
+- `docs/MAJ-1.26.md` (avatar 360°), `docs/MAJ-1.33.md` (données de micronutriments), `docs/MAJ-1.40.md` (priorités du questionnaire), `docs/MAJ-1.50.md` (bonhomme animé).
+- `LISEZMOI.md` : guide utilisateur ; `dev/README.md` : outils de test.
