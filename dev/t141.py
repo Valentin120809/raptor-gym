@@ -54,6 +54,7 @@ try:
             top().locator('[data-a="closeSheet"]').last.click(); pg.wait_for_timeout(450)
             # Version
             pg.locator('[data-tab="settings"]').first.click(); pg.wait_for_timeout(500)
+            pg.locator('#main [data-a="setOpen"][data-k="about"]').click(); pg.wait_for_timeout(400)  # 1.51 : rubriques
             ok(re.search(r'1\.(4[1-9]|[5-9]\d)', pg.locator('#main').inner_text()) is not None, f'{lang} : version 1.41 ou plus dans À propos')
             ok(not errs, f'{lang} : 0 erreur JS {errs[:3]}')
             ctx.close()

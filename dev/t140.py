@@ -66,6 +66,7 @@ try:
         while pg.locator('.sheet-wrap.open').count(): close()
         # ---- Réglages : caméra ----
         tabgo('settings')
+        pg.locator('#main [data-a="setOpen"][data-k="device"]').click(); pg.wait_for_timeout(300)  # 1.51 : rubriques
         ok('Caméra' in main() and 'Appareil photo iPhone' in main(), 'Réglages : section Caméra')
         pg.locator('#main [data-a="setCamMode"][data-k="ios"]').click(); pg.wait_for_timeout(300)
         ok(st()['settings'].get('camMode') == 'ios', 'réglage « Appareil photo iPhone » enregistré')
@@ -83,7 +84,7 @@ try:
         ok(fc.value is not None, 'déclencheur → sélecteur de l’appareil photo')
         close(); close()
         # ---- Retour au mode « dans l'appli » : la caméra se lance ----
-        tabgo('settings'); pg.locator('#main [data-a="setCamMode"][data-k="live"]').click(); pg.wait_for_timeout(300)
+        tabgo('settings'); pg.locator('#main [data-a="setOpen"][data-k="device"]').click(); pg.wait_for_timeout(300); pg.locator('#main [data-a="setCamMode"][data-k="live"]').click(); pg.wait_for_timeout(300)
         tabgo('nutrition'); pg.locator('[data-a="addFood"]').click(); pg.wait_for_timeout(500)
         top().locator('[data-a="aiMenu"]').click(); pg.wait_for_timeout(1200)
         ok(gum() == g0 + 1 and top().locator('.cam-ios').count() == 0, 'mode « dans l’appli » : vidéo en direct')
@@ -109,7 +110,7 @@ try:
         ok(abs(lg['kcal'] - want) <= 2 and lg['g'] == 480, 'ajout au journal : macros recalculées par l’appli (%s kcal, attendu %d)' % (lg['kcal'], want))
         # ---- Langues ----
         for lang, word in [('en', 'Camera'), ('it', 'Fotocamera')]:
-            tabgo('settings'); pg.locator(f'#main [data-a="setLang"][data-k="{lang}"]').click(); pg.wait_for_timeout(400)
+            tabgo('settings'); pg.locator('#main [data-a="setOpen"][data-k="device"]').click(); pg.wait_for_timeout(300); pg.locator(f'#main [data-a="setLang"][data-k="{lang}"]').click(); pg.wait_for_timeout(400)
             ok(word in main(), f'{lang} : section caméra traduite')
         ok(not errs, '0 erreur JS %s' % errs[:3])
         b.close()

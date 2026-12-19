@@ -98,6 +98,7 @@ try:
         pg.screenshot(path='/tmp/t137_nut.png')
         # Import Strong puis Hevy
         pg.locator('[data-tab="settings"]').click(); pg.wait_for_timeout(400)
+        pg.locator('#main [data-a="setOpen"][data-k="data"]').click(); pg.wait_for_timeout(300)
         n0 = len(st()['workouts'])
         pg.locator('input[data-c="importCsv"]').set_input_files(os.path.join(root, 'dev/fixtures/strong.csv')); pg.wait_for_timeout(700)
         txt = top().inner_text()
@@ -115,13 +116,16 @@ try:
         hv = [w for w in st()['workouts'] if w.get('imported') == 'Hevy']
         ok(len(hv) == 1 and hv[0]['exercises'][0]['exId'] == 'lat_pulldown' and hv[0]['exercises'][0]['sets'][0]['type'] == 'w', 'import Hevy : tirage vertical + échauffement')
         # Réglages
+        pg.locator('[data-tab="settings"]').click(); pg.wait_for_timeout(300)  # 1.51 : retour au menu des rubriques
         ok(re.search(r'1\.(3[7-9]|[4-9]\d)', main()) is not None, 'version 1.37 ou plus')
+        pg.locator('#main [data-a="setOpen"][data-k="look"]').click(); pg.wait_for_timeout(300)
         pg.locator('input[data-c="setSeaBanner"]').uncheck(); pg.wait_for_timeout(200)
         pg.locator('input[data-c="setHalo"]').uncheck(); pg.wait_for_timeout(200)
         ok(pg.locator('#halo').count() == 0, 'halo désactivé')
         pg.locator('[data-tab="workout"]').click(); pg.wait_for_timeout(400)
         ok(pg.locator('.sb').count() == 0 and pg.locator('.mch-card').count() == 1, 'sans bandeau : défi du mois en petite carte')
         pg.locator('[data-tab="settings"]').click(); pg.wait_for_timeout(300)
+        pg.locator('#main [data-a="setOpen"][data-k="look"]').click(); pg.wait_for_timeout(300)
         pg.locator('input[data-c="setSeaBanner"]').check(); pg.locator('input[data-c="setHalo"]').check(); pg.wait_for_timeout(200)
         # Tous les thèmes de saison (aperçu)
         for i in range(1, 10):
@@ -130,8 +134,11 @@ try:
             pg.locator('[data-tab="workout"]').click(); pg.wait_for_timeout(500)
             ok(pg.locator('.sb .sb-scene').count() == 1, 'aperçu du thème %d' % i)
             pg.locator('[data-tab="settings"]').click(); pg.wait_for_timeout(300)
+            pg.locator('#main [data-a="setOpen"][data-k="look"]').click(); pg.wait_for_timeout(300)
         # 3 langues, tous les onglets
         for lg in ('en', 'it', 'fr'):
+            pg.locator('[data-tab="settings"]').click(); pg.wait_for_timeout(300)
+            pg.locator('#main [data-a="setOpen"][data-k="device"]').click(); pg.wait_for_timeout(300)
             pg.locator(f'[data-a="setLang"][data-k="{lg}"]').click(); pg.wait_for_timeout(300)
             for tb in ('workout', 'progress', 'nutrition', 'settings'):  # Avatar : déjà couvert par smoke.py (feuille de niveau qui s'ouvre)
                 pg.locator(f'[data-tab="{tb}"]').click(); pg.wait_for_timeout(350)

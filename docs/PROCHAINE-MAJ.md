@@ -2,12 +2,12 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.50 est en ligne (cache v56, prochaine version v57), voir docs/MAJ-1.50.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.51 est en ligne (cache v57, prochaine version v58), voir docs/MAJ-1.51.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
 
 ## Proposé, en attente de sa réponse
 - % de la semaine (13 déc.) : le calculer en séries validées / séries prévues du programme (aujourd'hui il baisse quand on choisit des exercices). Pas encore validé.
 
-## Fait en 1.40 à 1.50 (ne plus refaire)
+## Fait en 1.40 à 1.51 (ne plus refaire)
 - 1.40 : réglage Caméra, muscles prioritaires du QCM, idées de repas IA.
 - 1.41 : marques de compléments par prix, vérification de cohérence, photos d'exercices.
 - 1.42 : fréquence des compléments, Tasty Crousty (estimé), seated row pronation, tirage archer, vidéos TikTok. Sigrossi abandonné (n'existe pas, dit Valentin).
@@ -19,6 +19,7 @@
 - 1.48 : résumé et conseils de l'IA après une séance.
 - 1.49 : « Ma check-list » de défis (Corps → Records).
 - 1.50 : bonhomme animé refait sur les 248 exercices.
+- 1.51 : 7 esthétiques (accent d'esthétique activable), Réglages en 8 rubriques, accueil : 2 rappels visibles et le reste replié, Nutrition : « Outils » au lieu de « Calculateur ».
 
 ## Rappels de séance par une vraie notification de l'appli (demande de Valentin, 12 déc. 2026)
 Aujourd'hui (1.36) : fichier .ics ajouté au Calendrier, donc l'alerte vient du Calendrier et pas de l'appli.

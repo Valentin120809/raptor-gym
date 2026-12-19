@@ -5,7 +5,7 @@ Appli de musculation (PWA en HTML / CSS / JavaScript, sans framework ni serveur)
 **Le dépôt est public** : ne jamais y mettre de clé d'API, de mot de passe ni d'information personnelle.
 
 ## Statut
-- Version **1.50 en ligne** (16 déc. 2026), cache `raptor-gym-v56` dans sw.js. Prochaine version : **cache v57**. Numéro affiché dans Réglages → À propos : '1.50'.
+- Version **1.51 en ligne** (20 déc. 2026), cache `raptor-gym-v57` dans sw.js. Prochaine version : **cache v58**. Numéro affiché dans Réglages → À propos : '1.51'.
 - Quoi faire ensuite : `docs/PROCHAINE-MAJ.md`.
 - Jamais testé sur un vrai iPhone : tout ce qui touche à la caméra, au son pendant le repos, aux notifications, au partage iOS, aux animations de saison, et tout appel à une vraie IA (les tests simulent la réponse).
 - Historique des versions : `docs/README.md`.
@@ -38,6 +38,7 @@ Plan B (Chrome + page d'envoi de GitHub), conversations en parallèle : `docs/MI
 - Nouvel exercice : règle dans `RULES` de `js/move.js` (la plus précise en premier), puis `node --experimental-default-type=module dev/movecheck.mjs` et `dev/shot.py`. Chaque variante est un exercice à part, la précision entre parenthèses.
 - Nouvel aliment : ligne dans `MI` (`js/micro-data.js`) ; nouveau produit de fast-food : ligne dans `MIF`.
 - Nouveau fichier JS ou image : à lister dans sw.js (le dossier `dev/` et `docs/` n'y sont pas).
+- **Esthétiques (1.51)** : table `LOOKS` dans app.js (palette claire/sombre, accent, police, arrondis, halo) posée par `applyTheme()` en variables CSS inline ; formes et bordures sous `html[data-look="…"]` à la fin de style.css. Texte sur fond d'accent = `var(--onacc, #fff)` (jamais `#fff` en dur). Nouvelle esthétique : entrée dans `LOOKS` + `LOOK_ORDER`, clés `look_x` / `lookSub_x`, bloc CSS, test `dev/t151.py`. Réglages = menu + sous-pages : marqueurs `<!--P:rubrique-->` dans `settingsHtml()`, rubriques dans `SET_PAGES` ; un test qui cherche un réglage doit d'abord ouvrir la rubrique (`[data-a="setOpen"][data-k="…"]`).
 - Pas de `data-tab` sur `<html>` (le halo utilise `data-htab`). Règle CSS globale sur les `svg` (22 px, trait) : mettre `stroke: none` / `height: auto` sur les SVG de scène, de jauge et de grille.
 - État de l'appli : localStorage `raptorgym.v1` ; photos dans IndexedDB. La clé IA et les discussions du coach ne sont jamais exportées.
 
@@ -48,5 +49,5 @@ Depuis la racine : `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 dev/<test>
 - `docs/ARCHITECTURE.md` : contexte, limites de la web app, fichiers et fonctions de chaque module, repères fonctionnels, vérification complète.
 - `docs/MISE-EN-LIGNE.md` : plan B et cas particuliers de déploiement.
 - `docs/PROCHAINE-MAJ.md`, `docs/SERVICES-GRATUITS.md`, `docs/REFERENCE-DESIGN-TEKIO.md`.
-- `docs/MAJ-1.26.md` (avatar 360°), `docs/MAJ-1.33.md` (données de micronutriments), `docs/MAJ-1.40.md` (priorités du questionnaire), `docs/MAJ-1.50.md` (bonhomme animé).
+- `docs/MAJ-1.26.md` (avatar 360°), `docs/MAJ-1.33.md` (données de micronutriments), `docs/MAJ-1.40.md` (priorités du questionnaire), `docs/MAJ-1.50.md` (bonhomme animé), `docs/MAJ-1.51.md` (esthétiques, Réglages en rubriques).
 - `LISEZMOI.md` : guide utilisateur ; `dev/README.md` : outils de test.

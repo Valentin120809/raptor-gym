@@ -212,17 +212,23 @@ try:
         pg.screenshot(path='/tmp/t138_shop.png'); close()
         # ---- Sauvegarde : pas de clé IA dedans ----
         tabgo('settings')
-        ok('Assistant IA (bêta)' in main() and 'Photos des exercices' in main() and re.search(r"1\.(39|4\d)", main()), 'Réglages : IA, photos, version')
+        ok('Assistant IA' in main() and re.search(r"1\.(39|4\d|5\d)", main()), 'Réglages : IA, version (menu des rubriques, 1.51)')
+        pg.locator('#main [data-a="setOpen"][data-k="session"]').click(); pg.wait_for_timeout(300)
+        ok('Photos des exercices' in main(), 'Réglages : photos des exercices (rubrique Séance)')
+        pg.locator('#main [data-a="setOpen"][data-k=""]').click(); pg.wait_for_timeout(300)
+        pg.locator('#main [data-a="setOpen"][data-k="data"]').click(); pg.wait_for_timeout(300)
         with pg.expect_download(timeout=8000) as dl: pg.locator('#main [data-a="exportData"]').first.click()
         dl.value.save_as('/tmp/t138_backup.json'); bk = json.load(open('/tmp/t138_backup.json'))
         ok(bk.get('ai', {}).get('key') == '' and 'sk-or' not in open('/tmp/t138_backup.json').read(), 'sauvegarde sans la clé de l’IA')
         # ---- 3 langues ----
         for lang in ('en', 'it'):
+            tabgo('settings'); pg.locator('#main [data-a="setOpen"][data-k="device"]').click(); pg.wait_for_timeout(300)
             pg.locator(f'[data-a="setLang"][data-k="{lang}"]').click(); pg.wait_for_timeout(400)
             txt = main(); tabgo('nutrition'); pg.locator('[data-a="addFood"]').click(); pg.wait_for_timeout(400)
             txt += top().inner_text(); close(); tabgo('workout'); txt += main(); tabgo('settings')
             raw = [k for k in ('aiSec', 'aiRow', 'ivTitle', 'coachTitle', 'shopTitle', 'yrCard', 'xphSet', 'rdyPct') if k in txt]
             ok(not raw, f'{lang} : pas de clé de traduction brute {raw}')
+        tabgo('settings'); pg.locator('#main [data-a="setOpen"][data-k="device"]').click(); pg.wait_for_timeout(300)
         pg.locator('[data-a="setLang"][data-k="fr"]').click(); pg.wait_for_timeout(300)
         ok(not errs, 'aucune erreur JS ' + str(errs[:3]))
         b.close()

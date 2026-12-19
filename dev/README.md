@@ -12,4 +12,5 @@ Lancer depuis la racine du dépôt avec `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browse
 - `t141.py` (1.41 : marques de compléments par prix dans la fiche du guide et sous le résultat du questionnaire, version 1.41, 3 photos d'exercices en plus, sw.js v47, 3 langues ; port 8781 ; captures /tmp/t141_*.png).
 - `t143.py` (1.43 : historique des discussions du coach (IA simulée), ajout en haut des listes, ordre de l'accueil et de Nutrition, 3 langues ; port 8783 ; captures /tmp/t143_*.png).
 - `movecheck.mjs` (1.50 : contrôle de toutes les animations, à lancer après tout changement de js/move.js : `node --experimental-default-type=module dev/movecheck.mjs` ; sens des coudes et des genoux, longueur des membres, sol, cadre).
+- `t151.py` (1.51 : 8 rubriques des Réglages, 7 esthétiques (accent suivi ou non, thème imposé, relance), accueil à 2 rappels, 3 langues ; port 8791 ; captures /tmp/t151_*.png).
 - `t150.py` (1.50 : fiche de 12 exercices en thème sombre, bonhomme dans son cadre et animé sans erreur pour chaque mouvement ; port 8790 ; captures /tmp/t150_*.png).

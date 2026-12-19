@@ -26,7 +26,7 @@ const RESTS = [30, 45, 60, 75, 90, 105, 120, 150, 180, 240, 300];
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 const defaults = () => ({
   v: 1,
-  settings: { theme: 'auto', accent: '#0A84FF', iconColor: 'match', lang: 'fr', rest: 'auto', restFixed: 90, sound: true, timerVib: true, vibrate: true, awake: true, warmup: true, effort: 'rir' },
+  settings: { theme: 'auto', look: 'classic', lookAcc: true, accent: '#0A84FF', iconColor: 'match', lang: 'fr', rest: 'auto', restFixed: 90, sound: true, timerVib: true, vibrate: true, awake: true, warmup: true, effort: 'rir' },
   programs: [], workouts: [], active: null, custom: [], body: [],
   nutri: { profile: null, targets: null, log: {} }, timer: null,
   goals: {}, lastBackup: 0, backupSnooze: 0, recapSeen: 0, checklist: [],
@@ -157,14 +157,50 @@ const ic = {
 
 // ================= Thème, son, haptique =================
 const mq = matchMedia('(prefers-color-scheme: dark)');
+// v1.51 : esthétiques. Chacune = une palette (clair et/ou sombre), une couleur d'accent, une police, des arrondis et un halo.
+// Les détails de forme (bordures, ombres, titres) sont dans css/style.css sous html[data-look="…"].
+const mkP = (bg, card, label, o) => ({ '--bg': bg, '--card': card, '--label': label, '--label2': o.l2, '--label3': o.l3, '--sep': o.sep, '--fill': o.fill, '--glass': o.glass, '--glass-border': o.gb, '--shadow': o.sh, '--red': o.red, '--green': o.green, '--purple': o.pur });
+const LOOKS = {
+  classic: { emo: '🍎', force: null, acc: null, halo: null },
+  beast: { emo: '🔥', force: 'dark', acc: ['#E5202E', '#E5202E'], onacc: '#fff', halo: ['#E5202E', '#6E0D14'], font: '-apple-system, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif', lr: 8, lb: 8,
+    dark: mkP('#0A0A0B', '#161618', '#F5F5F5', { l2: 'rgba(245,245,245,.62)', l3: 'rgba(245,245,245,.32)', sep: 'rgba(255,255,255,.1)', fill: 'rgba(255,255,255,.09)', glass: 'rgba(20,20,22,.74)', gb: 'rgba(229,32,46,.28)', sh: '0 8px 32px rgba(0,0,0,.7)', red: '#FF453A', green: '#3DDC84', pur: '#B866FF' }) },
+  clean: { emo: '🌸', force: null, acc: ['#E27D96', '#F0A0B5'], onacc: '#fff', halo: ['#F6B8C8', '#D9C2F0'], font: 'ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif', lr: 26, lb: 999,
+    light: mkP('#FBF5F0', '#FFFFFF', '#3B2F2F', { l2: 'rgba(80,55,55,.62)', l3: 'rgba(80,55,55,.3)', sep: 'rgba(150,100,100,.16)', fill: 'rgba(226,160,170,.16)', glass: 'rgba(255,250,246,.78)', gb: 'rgba(255,255,255,.85)', sh: '0 10px 30px rgba(226,125,150,.2)', red: '#E0566B', green: '#5DB985', pur: '#B48AD8' }),
+    dark: mkP('#1B1417', '#291F24', '#F7ECEE', { l2: 'rgba(247,236,238,.62)', l3: 'rgba(247,236,238,.32)', sep: 'rgba(255,200,215,.14)', fill: 'rgba(255,170,195,.13)', glass: 'rgba(41,31,36,.7)', gb: 'rgba(255,255,255,.1)', sh: '0 10px 30px rgba(0,0,0,.5)', red: '#FF6B84', green: '#6FD39B', pur: '#C9A0EE' }) },
+  neon: { emo: '⚡', force: 'dark', acc: ['#00E5FF', '#00E5FF'], onacc: '#001318', halo: ['#00E5FF', '#C77DFF'], font: '-apple-system, "SF Pro Display", system-ui, sans-serif', lr: 16, lb: 14,
+    dark: mkP('#050508', '#0E0E15', '#F2F6FF', { l2: 'rgba(222,228,255,.64)', l3: 'rgba(222,228,255,.32)', sep: 'rgba(130,150,255,.18)', fill: 'rgba(150,130,255,.14)', glass: 'rgba(12,12,20,.72)', gb: 'rgba(0,229,255,.3)', sh: '0 0 26px rgba(0,229,255,.14)', red: '#FF4D6D', green: '#00F5A0', pur: '#C77DFF' }) },
+  jurassic: { emo: '🦖', force: 'dark', acc: ['#B6F23A', '#B6F23A'], onacc: '#0B1A0E', halo: ['#B6F23A', '#1F7A3A'], font: '"Avenir Next Condensed", "Avenir Next", -apple-system, system-ui, sans-serif', lr: 12, lb: 10,
+    dark: mkP('#07120B', '#112219', '#EAF5E4', { l2: 'rgba(214,236,206,.62)', l3: 'rgba(214,236,206,.32)', sep: 'rgba(170,215,140,.18)', fill: 'rgba(150,200,120,.14)', glass: 'rgba(14,30,20,.72)', gb: 'rgba(182,242,58,.2)', sh: '0 8px 30px rgba(0,0,0,.6)', red: '#FF5A4F', green: '#7DD56F', pur: '#B58CF0' }) },
+  mono: { emo: '⚫', force: null, acc: ['#0B0B0B', '#F4F4F2'], onacc: ['#fff', '#0B0B0B'], halo: null, font: 'ui-serif, "New York", Georgia, serif', lr: 6, lb: 6,
+    light: mkP('#F4F4F2', '#FFFFFF', '#0B0B0B', { l2: 'rgba(0,0,0,.58)', l3: 'rgba(0,0,0,.3)', sep: 'rgba(0,0,0,.14)', fill: 'rgba(0,0,0,.06)', glass: 'rgba(255,255,255,.82)', gb: 'rgba(0,0,0,.12)', sh: '0 2px 10px rgba(0,0,0,.07)', red: '#D0021B', green: '#1B7F3B', pur: '#5A2CA0' }),
+    dark: mkP('#0B0B0B', '#171717', '#F4F4F2', { l2: 'rgba(244,244,242,.6)', l3: 'rgba(244,244,242,.3)', sep: 'rgba(255,255,255,.16)', fill: 'rgba(255,255,255,.09)', glass: 'rgba(23,23,23,.8)', gb: 'rgba(255,255,255,.16)', sh: '0 2px 10px rgba(0,0,0,.5)', red: '#FF5A4F', green: '#4CD97B', pur: '#B58CF0' }) },
+  retro: { emo: '👾', force: 'dark', acc: ['#FFD60A', '#FFD60A'], onacc: '#1B1035', halo: ['#FF4DB8', '#5CE1FF'], font: 'ui-monospace, "SF Mono", Menlo, monospace', lr: 0, lb: 0,
+    dark: mkP('#1B1035', '#2B1B55', '#F4EEFF', { l2: 'rgba(244,238,255,.68)', l3: 'rgba(244,238,255,.34)', sep: 'rgba(244,238,255,.24)', fill: 'rgba(244,238,255,.12)', glass: 'rgba(43,27,85,.94)', gb: 'rgba(0,0,0,.7)', sh: '4px 4px 0 rgba(0,0,0,.6)', red: '#FF4D6A', green: '#5CFF9D', pur: '#B57BFF' }) },
+};
+const LOOK_ORDER = ['classic', 'beast', 'clean', 'neon', 'jurassic', 'mono', 'retro'];
+const curLook = () => LOOKS[S.settings.look] ? S.settings.look : 'classic';
+const lookAccOn = () => curLook() !== 'classic' && S.settings.lookAcc !== false;
+const lookForce = () => LOOKS[curLook()].force;
+let lookVars = [];
 function applyTheme() {
-  const th = S.settings.theme;
-  const dark = th === 'dark' || (th === 'auto' && mq.matches);
+  const th = S.settings.theme, lk = curLook(), L = LOOKS[lk];
+  const dark = L.force ? L.force === 'dark' : (th === 'dark' || (th === 'auto' && mq.matches));
   const root = document.documentElement;
   root.classList.toggle('dark', dark);
-  root.style.setProperty('--accent', S.settings.accent);
+  // Palette de l'esthétique (retirée si on revient à Classique : les couleurs d'origine du CSS reprennent)
+  lookVars.forEach(k => root.style.removeProperty(k)); lookVars = [];
+  const put = (k, v) => { root.style.setProperty(k, v); lookVars.push(k); };
+  if (lk === 'classic') delete root.dataset.look;
+  else {
+    root.dataset.look = lk;
+    Object.entries(L[dark ? 'dark' : 'light'] || L.dark || L.light).forEach(([k, v]) => put(k, v));
+    put('--lf', L.font); put('--lr', L.lr + 'px'); put('--lb', L.lb + 'px');
+    if (lookAccOn()) put('--onacc', Array.isArray(L.onacc) ? L.onacc[dark ? 1 : 0] : L.onacc);
+  }
+  const accent = lookAccOn() ? L.acc[dark ? 1 : 0] : S.settings.accent;
+  root.style.setProperty('--accent', accent);
   root.lang = S.settings.lang;
-  document.querySelector('meta[name=theme-color]').content = dark ? '#000000' : '#f2f2f7';
+  document.querySelector('meta[name=theme-color]').content = lk !== 'classic' ? (L[dark ? 'dark' : 'light'] || L.dark || L.light)['--bg'] : dark ? '#000000' : '#f2f2f7';
   const href = iconHref();
   document.querySelector('link[rel=apple-touch-icon]').href = href;
   document.querySelector('link[rel=icon]').href = href;
@@ -591,7 +627,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { const el = e.target.closest('[data-c]'); if (el && C[el.dataset.c]) { inChange = true; try { C[el.dataset.c](el.dataset, el); } finally { inChange = false; } } });
 document.addEventListener('input', e => { const el = e.target.closest('[data-in]'); if (el && I[el.dataset.in]) I[el.dataset.in](el.dataset, el); });
 
-A.goTab = d => { if (tab === d.tab) { if (tab === 'workout' && S.active && !wkMin) { A.wkHome(); return; } window.scrollTo({ top: 0, behavior: 'smooth' }); return; } tab = d.tab; window.scrollTo(0, 0); render(true); haptic(); };
+A.goTab = d => { if (tab === d.tab) { if (tab === 'workout' && S.active && !wkMin) { A.wkHome(); return; } if (tab === 'settings' && setSub) { A.setOpen({ k: '' }); return; } window.scrollTo({ top: 0, behavior: 'smooth' }); return; } tab = d.tab; if (tab === 'settings') setSub = null; window.scrollTo(0, 0); render(true); haptic(); };
 A.closeSheet = () => closeSheet();
 
 // ================= Onglet Séance =================
@@ -619,7 +655,7 @@ function vWorkout() {
   });
   h += `<div class="group${S.programs.length ? ' gap' : ''}">${S.programs.length ? '' : `<div class="empty">${t('noProgramHint')}</div>`}${row({ title: `<span class="row-ic">${ic.plus}</span><span class="acc">${t('createProgram')}</span>`, a: 'progCreate', chev: true })}</div>`;
   h += `<div class="pad top"><button class="btn-primary" data-a="startEmpty">${ic.play}<span>${t('startEmpty')}</span></button></div>`;
-  h += formCard() + homeCards() + yearCard() + mchCard(); // v1.37, v1.38 : Ton année ; sous les séances depuis la 1.43
+  h += homeCardsCapped() + mchCard(); // v1.37, v1.38 : Ton année ; sous les séances depuis la 1.43 ; v1.51 : 2 rappels visibles, le reste replié
   // v1.18 : l'ancien onglet Exercices et l'anatomie sont rangés ici, avec les outils, en 4 cases
   h += sec(t('library')) + `<div class="tiles">${tile(ic.exercises, t('exLib'), t('nExShort', allEx().length), 'openLib')}${tile(ic.body, t('anatomy'), t('nMusShort', Object.keys(MUSCLES).length), 'openAnat')}${tile(ic.plates, t('plateCalc'), t('plateCalcSub2'), 'openPlates')}${tile(ic.gauge, t('rmCalc'), t('rmCalcSub2'), 'openRm')}${tile(ic.timer, t('ivTitle'), t('ivTileSub'), 'ivOpen')}${tile(ic.chat, t('coachTitle'), t('coachTileSub'), 'coachOpen')}</div>`;
   const recent = [...S.workouts].sort((a, b) => b.start - a.start).slice(0, 3);
@@ -643,6 +679,15 @@ function dayMins(day) {
 const tile = (icon, title, sub, a) => `<button class="tile" data-a="${a}"><span class="tile-ic">${icon}</span><b>${esc(title)}</b><span>${esc(sub)}</span></button>`;
 // Petites cartes discrètes en haut de l'onglet Séance : bilan de la semaine passée, rappel de sauvegarde
 const lastWeekStart = () => E.shiftWeek(E.weekStart(Date.now()), -1);
+// v1.51 : jusqu'à 5 cartes de rappel s'empilaient sous « Démarrer une séance » et repoussaient la bibliothèque : on n'en montre que 2, le reste se déplie
+let homeAll = false;
+function homeCardsCapped() {
+  const cards = (formCard() + homeCards() + yearCard()).split(/(?=<div class="pad"><div class="sug home">|<div class="pad"><button class="fg-card")/).filter(Boolean);
+  let out = cards.slice(0, homeAll ? cards.length : 2).join('');
+  if (cards.length > 2) out += `<div class="pad"><button class="txt acc center home-more" data-a="homeMore">${homeAll ? t('homeLess') : tn('homeMore', cards.length - 2)}</button></div>`;
+  return out;
+}
+A.homeMore = () => { homeAll = !homeAll; render(); };
 function homeCards() {
   let h = '';
   // v1.30 : une seule carte qui liste tous les questionnaires de base pas faits (matériel, programme, macros, compléments)
@@ -2044,8 +2089,8 @@ function vNutrition() {
   h += `<div class="group"><button class="row add" data-a="addFood">${ic.plus}<span>${t('addFood')}</span></button><button class="row add" data-a="recIdeas">${ic.spark}<span>${t('rxIdeas')}</span></button>${!log.length && Object.keys(S.nutri.log).some(k => k !== nDay && (S.nutri.log[k] || []).length) ? `<button class="row add" data-a="copyDay">${ic.copy}<span>${t('cpdRow')}</span></button>` : ''}${log.map((x, k) => row({ title: esc(foodName(x)), sub: `<span class="mono">${x.g ? nf(x.g, 0) + ' g · ' : ''}${macroTxt(x)}</span>`, right: `<span class="mono">${nf(x.kcal, 0)} kcal</span>`, a: 'foodMenu', data: { k } })).join('')}</div>`; // v1.43 : ajouter en haut, aliments saisis en dessous
   h += suppDayBlock(); // v1.35
   h += waterHtml(); // v1.37, sous le journal depuis la 1.43
-  h += sec(t('calculator')) + `<div class="group">${row({ title: t('macroCalc'), sub: tg ? t('targetsLine', nf(tg.kcal, 0), tg.p, tg.c, tg.f, tg.fib) : t('macroCalcSub'), a: 'openCalc', chev: true })}`;
-  { const b = bilanData(); h += row({ title: `<span class="row-ic">${ic.drop}</span>${t('bilanTitle')}`, sub: b.ready ? (b.low.length ? tn('bilanCardT', b.low.length) + ' · ' + esc(bilanNames(b.low)) : t('bilanAllOk')) : t('bilanWaitSub', b.n, MC.BILAN_MIN), a: 'bilanOpen', chev: true }); }
+  h += sec(t('nutriTools')) + `<div class="group">${row({ title: t('macroCalc'), sub: tg ? t('targetsLine', nf(tg.kcal, 0), tg.p, tg.c, tg.f, tg.fib) : t('macroCalcSub'), a: 'openCalc', chev: true })}`;
+  { const b = bilanData(); h += row({ title: `<span class="row-ic">${ic.recap}</span>${t('bilanTitle')}`, sub: b.ready ? (b.low.length ? tn('bilanCardT', b.low.length) + ' · ' + esc(bilanNames(b.low)) : t('bilanAllOk')) : t('bilanWaitSub', b.n, MC.BILAN_MIN), a: 'bilanOpen', chev: true }); }
   { const nb = Object.keys(S.nutri.ban || {}).length, nw = banWarnings().length; h += row({ title: `<span class="row-ic">${ic.x}</span>${t('banTitle')}`, sub: nb ? tn('banCount', nb) + (nw ? ' · ' + tn('banWarnN', nw) : '') : t('banSub'), a: 'banOpen', chev: true }); }
   { const n = (S.nutri.shop || []).filter(x => !x.done).length; h += row({ title: `<span class="row-ic">${ic.cart}</span>${t('shopTitle')}`, sub: n ? tn('shopLeft', n) : t('shopSub'), a: 'shopOpen', chev: true }); } // v1.38
   h += '</div>';
@@ -3685,40 +3730,62 @@ function settingsHtml() {
   const st = S.settings;
   const custom = !ACCENTS.some(a => a[0] === st.accent);
   const seg = (action, cur, opts) => `<div class="seg">${opts.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-a="${action}" data-k="${k}">${l}</button>`).join('')}</div>`;
-  let h = sec(t('appearance')) + `<div class="group"><div class="frow col-f"><span>${t('theme')}</span>${seg('setTheme', st.theme, [['auto', t('themeAuto')], ['light', t('themeLight')], ['dark', t('themeDark')]])}</div>
-    <div class="frow col-f"><span>${t('accent')}</span><div class="swatches">${ACCENTS.map(([c, l]) => `<button class="sw${st.accent === c ? ' on' : ''}" style="--sw:${c}" data-a="setAccent" data-k="${c}" aria-label="${t(l)}">${st.accent === c ? ic.check : ''}</button>`).join('')}<button class="sw sw-custom${custom ? ' on' : ''}" style="--sw:${custom ? st.accent : '#888'}" data-a="pickColor" data-k="accent" aria-label="${t('accCustom')}">${custom ? ic.check : ic.plus}</button></div><span class="muted small">${t(ACCENTS.find(a => a[0] === st.accent)?.[1] || 'accCustom')}</span></div>
+  let h = '<!--P:look-->' + lookSection() + sec(t('appearance')) + `<div class="group"><div class="frow col-f${lookForce() ? ' dis' : ''}"><span>${t('theme')}</span>${seg('setTheme', lookForce() || st.theme, [['auto', t('themeAuto')], ['light', t('themeLight')], ['dark', t('themeDark')]])}${lookForce() ? `<span class="muted small">${t('lookForced')}</span>` : ''}</div>
+    <div class="frow col-f${lookAccOn() ? ' dis' : ''}"><span>${t('accent')}</span><div class="swatches">${ACCENTS.map(([c, l]) => `<button class="sw${st.accent === c ? ' on' : ''}" style="--sw:${c}" data-a="setAccent" data-k="${c}" aria-label="${t(l)}">${st.accent === c ? ic.check : ''}</button>`).join('')}<button class="sw sw-custom${custom ? ' on' : ''}" style="--sw:${custom ? st.accent : '#888'}" data-a="pickColor" data-k="accent" aria-label="${t('accCustom')}">${custom ? ic.check : ic.plus}</button></div><span class="muted small">${lookAccOn() ? t('lookAccFollows') : t(ACCENTS.find(a => a[0] === st.accent)?.[1] || 'accCustom')}</span></div>
     <div class="frow col-f"><span>${t('preview')}</span><div class="preview"><button class="btn-primary sm">${t('validateSet')}</button><span class="check on">${ic.check}</span><span class="tag acc">${t('superset')}</span></div></div>
     <label class="frow"><span>${t('haloSet')}</span><input type="checkbox" switch class="switch" data-c="setHalo"${st.halo !== false ? ' checked' : ''}></label>
     </div><p class="foot">${t('haloFoot')}</p>`;
   const ic2 = st.iconColor || 'match', iCustom = ic2 !== 'match' && !ICONS.some(a => a[0] === ic2);
-  h += sec(t('appIcon')) + `<div class="group"><div class="frow icon-row"><img class="app-ic" src="${iconHref()}" alt=""><div class="seg">${[['match', t('iconMatch')], ['own', t('iconOwn')]].map(([k, l]) => `<button class="${(ic2 === 'match') === (k === 'match') ? 'on' : ''}" data-a="setIconMode" data-k="${k}">${l}</button>`).join('')}</div></div>
+  h += '<!--P:look-->' + sec(t('appIcon')) + `<div class="group"><div class="frow icon-row"><img class="app-ic" src="${iconHref()}" alt=""><div class="seg">${[['match', t('iconMatch')], ['own', t('iconOwn')]].map(([k, l]) => `<button class="${(ic2 === 'match') === (k === 'match') ? 'on' : ''}" data-a="setIconMode" data-k="${k}">${l}</button>`).join('')}</div></div>
     ${ic2 !== 'match' ? `<div class="frow col-f"><div class="swatches">${ICONS.map(([c, l]) => `<button class="sw${ic2 === c ? ' on' : ''}${c === '#FFFFFF' ? ' sw-light' : ''}" style="--sw:${c}" data-a="setIconColor" data-k="${c}" aria-label="${t(l)}">${ic2 === c ? ic.check : ''}</button>`).join('')}<button class="sw sw-custom${iCustom ? ' on' : ''}" style="--sw:${iCustom ? ic2 : '#888'}" data-a="pickColor" data-k="iconColor" aria-label="${t('accCustom')}">${iCustom ? ic.check : ic.plus}</button></div></div>` : ''}</div><div class="group top">${row({ title: `<span class="acc">${t('iconHome')}</span>`, a: 'iconHelp', chev: true })}</div><p class="foot">${t('iconFoot2')}</p>`;
-  h += sec(t('seaSec')) + `<div class="group">${seasonRows()}<label class="frow"><span>${t('seaBannerSet')}</span><input type="checkbox" switch class="switch" data-c="setSeaBanner"${st.seaBanner !== false ? ' checked' : ''}></label></div><p class="foot">${t('seaFoot2')}</p>`; // v1.36, v1.37
-  h += sec(t('trackSec')) + `<div class="group"><label class="frow"><span>${t('formSet')}</span><input type="checkbox" switch class="switch" data-c="setForm"${st.form !== false ? ' checked' : ''}></label><label class="frow"><span>${t('mchSet')}</span><input type="checkbox" switch class="switch" data-c="setMch"${st.mch !== false ? ' checked' : ''}></label><label class="frow"><span>${t('waterSet')}</span><input type="checkbox" switch class="switch" data-c="setWater"${st.water !== false ? ' checked' : ''}></label></div><p class="foot">${t('trackFoot')}</p>`; // v1.37
-  h += sec(t('language')) + `<div class="group"><div class="frow">${seg('setLang', st.lang, [['fr', 'Français'], ['en', 'English'], ['it', 'Italiano']])}</div></div>`;
+  h += '<!--P:look-->' + sec(t('seaSec')) + `<div class="group">${seasonRows()}<label class="frow"><span>${t('seaBannerSet')}</span><input type="checkbox" switch class="switch" data-c="setSeaBanner"${st.seaBanner !== false ? ' checked' : ''}></label></div><p class="foot">${t('seaFoot2')}</p>`; // v1.36, v1.37
+  h += '<!--P:track-->' + sec(t('trackSec')) + `<div class="group"><label class="frow"><span>${t('formSet')}</span><input type="checkbox" switch class="switch" data-c="setForm"${st.form !== false ? ' checked' : ''}></label><label class="frow"><span>${t('mchSet')}</span><input type="checkbox" switch class="switch" data-c="setMch"${st.mch !== false ? ' checked' : ''}></label><label class="frow"><span>${t('waterSet')}</span><input type="checkbox" switch class="switch" data-c="setWater"${st.water !== false ? ' checked' : ''}></label></div><p class="foot">${t('trackFoot')}</p>`; // v1.37
+  h += '<!--P:device-->' + sec(t('language')) + `<div class="group"><div class="frow">${seg('setLang', st.lang, [['fr', 'Français'], ['en', 'English'], ['it', 'Italiano']])}</div></div>`;
   const fixed = st.rest !== 'auto';
-  h += sec(t('timer')) + `<div class="group"><label class="frow"><span>${t('defaultRest')}</span><input type="checkbox" switch class="switch" data-c="setRestOn"${fixed ? ' checked' : ''}></label>
+  h += '<!--P:session-->' + sec(t('timer')) + `<div class="group"><label class="frow"><span>${t('defaultRest')}</span><input type="checkbox" switch class="switch" data-c="setRestOn"${fixed ? ' checked' : ''}></label>
     ${fixed ? `<label class="frow"><span>${t('restDuration')}</span><select class="plain mono" data-c="setRest">${restOptions(st.rest)}</select></label>` : ''}</div><p class="foot">${t('restFoot')}</p>
     <div class="group top"><label class="frow"><span>${t('sound')}</span><input type="checkbox" switch class="switch" data-c="setSound"${st.sound ? ' checked' : ''}></label>
     <label class="frow"><span>${t('timerVib')}</span><input type="checkbox" switch class="switch" data-c="setTimerVib"${st.timerVib !== false ? ' checked' : ''}></label>
     <label class="frow"><span>${t('awake')}</span><input type="checkbox" switch class="switch" data-c="setAwake"${st.awake !== false ? ' checked' : ''}></label>
     ${canNotif() ? `<label class="frow"><span>${t('restNotif')}</span><input type="checkbox" switch class="switch" data-c="setRestNotif"${st.restNotif !== false && Notification.permission !== 'denied' ? ' checked' : ''}></label>` : ''}</div><p class="foot">${t('timerFoot')}</p>${canNotif() ? '' : `<p class="foot">${t('notifNeedHome')}</p>`}`;
-  if (gameReady()) h += sec(t('tabAvatar')) + `<div class="group"><div class="frow col-f"><span>${t('avSexSet')}</span>${seg('setAvSex', avSex(), [['m', t('avSexM')], ['f', t('avSexF')]])}</div></div><p class="foot">${t('avSexFoot')}</p>`;
-  h += sec(t('remSec')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.clock}</span>${t('remTitle')}`, sub: remindSub(), a: 'remindOpen', chev: true })}</div><p class="foot">${t('remFoot')}</p>`; // v1.36
-  h += sec(t('myGear')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.gDb}</span>${t('gearShort')}`, right: esc(gearSummary()), a: 'gearOpen', chev: true })}</div><p class="foot">${t('gearFoot')}</p>`;
-  h += sec(t('qzsSec')) + `<div class="group qzs">${qzsRows()}</div><p class="foot">${t('qzsFoot')}</p>`;
-  h += sec(t('workoutSec')) + `<div class="group"><div class="frow col-f"><span>${t('effortScale')}</span>${seg('setEffort', rirMode() ? 'rir' : 'rpe', [['rir', t('effRir')], ['rpe', t('effRpe')]])}</div><label class="frow"><span>${t('warmupSetting')}</span><input type="checkbox" switch class="switch" data-c="setWarmup"${st.warmup !== false ? ' checked' : ''}></label>
+  if (gameReady()) h += '<!--P:look-->' + sec(t('tabAvatar')) + `<div class="group"><div class="frow col-f"><span>${t('avSexSet')}</span>${seg('setAvSex', avSex(), [['m', t('avSexM')], ['f', t('avSexF')]])}</div></div><p class="foot">${t('avSexFoot')}</p>`;
+  h += '<!--P:session-->' + sec(t('remSec')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.clock}</span>${t('remTitle')}`, sub: remindSub(), a: 'remindOpen', chev: true })}</div><p class="foot">${t('remFoot')}</p>`; // v1.36
+  h += '<!--P:program-->' + sec(t('myGear')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.gDb}</span>${t('gearShort')}`, right: esc(gearSummary()), a: 'gearOpen', chev: true })}</div><p class="foot">${t('gearFoot')}</p>`;
+  h += '<!--P:program-->' + sec(t('qzsSec')) + `<div class="group qzs">${qzsRows()}</div><p class="foot">${t('qzsFoot')}</p>`;
+  h += '<!--P:session-->' + sec(t('workoutSec')) + `<div class="group"><div class="frow col-f"><span>${t('effortScale')}</span>${seg('setEffort', rirMode() ? 'rir' : 'rpe', [['rir', t('effRir')], ['rpe', t('effRpe')]])}</div><label class="frow"><span>${t('warmupSetting')}</span><input type="checkbox" switch class="switch" data-c="setWarmup"${st.warmup !== false ? ' checked' : ''}></label>
     <label class="frow"><span>${t('xphSet')}</span><input type="checkbox" switch class="switch" data-c="setExPhotos"${st.exPhotos !== false ? ' checked' : ''}></label>
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('effortFoot')}</p><p class="foot">${t('warmupFoot')}</p>`;
-  h += sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
+  h += '<!--P:track-->' + sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
   // v1.40 : caméra dans l'appli (vidéo en direct, iOS redemande l'accès à chaque lancement) ou appareil photo de l'iPhone (aucune demande)
-  h += sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
-  h += aiSettingsHtml(); // v1.38
-  h += sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.50' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
+  h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
+  h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.51' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
-const vSettings = () => `<header class="lt"><h1>${esc(t('settings'))}</h1></header><div class="set-page">${settingsHtml()}</div>`;
+// v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
+let setSub = null;
+const SET_PAGES = [
+  ['look', 'setPgLook', () => ic.spark, () => t('look_' + curLook())],
+  ['session', 'setPgSession', () => ic.timer, () => (S.settings.rest === 'auto' ? t('setSubRestAuto') : mmss(S.settings.restFixed || 90)) + ' · ' + (rirMode() ? 'RIR' : 'RPE')],
+  ['program', 'setPgProgram', () => ic.gear, () => gearSummary()],
+  ['track', 'setPgTrack', () => ic.stats, () => t('setSubTrack')],
+  ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
+  ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
+  ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
+  ['about', 'about', () => ic.info, () => '1.51'],
+];
+function vSettings() {
+  const html = settingsHtml(), pages = {};
+  html.split(/<!--P:(\w+)-->/).forEach((chunk, i, a) => { if (i % 2 === 0 && i > 0) pages[a[i - 1]] = (pages[a[i - 1]] || '') + chunk; });
+  if (setSub && !pages[setSub]) setSub = null;
+  if (!setSub) {
+    return `<header class="lt"><h1>${esc(t('settings'))}</h1></header><div class="set-page"><div class="group set-hub">${SET_PAGES.map(([k, l, i, sub]) => row({ title: `<span class="row-ic">${i()}</span>${t(l)}`, sub: esc(sub()), a: 'setOpen', data: { k }, chev: true })).join('')}</div></div>`;
+  }
+  const pg = SET_PAGES.find(x => x[0] === setSub);
+  return `<header class="lt set-lt"><button class="txt acc" data-a="setOpen" data-k="">${ic.left}<span>${t('settings')}</span></button></header><h1 class="set-h1">${esc(t(pg[1]))}</h1><div class="set-page">${pages[setSub]}</div>`;
+}
+A.setOpen = d => { setSub = d.k || null; window.scrollTo(0, 0); render(true); haptic(); };
 A.settings = () => { closeAll(); A.goTab({ tab: 'settings' }); };
 const camIos = () => S.settings.camMode === 'ios';
 A.setCamMode = d => { S.settings.camMode = d.k === 'ios' ? 'ios' : 'live'; save(); haptic(); refreshSheet(); render(); };
@@ -3744,6 +3811,20 @@ A.iconLink = async d => {
   const url = appUrl() + '?icon=' + d.k;
   try { await navigator.clipboard.writeText(url); toast(t('linkCopied')); } catch (e) { shareText(url); }
 };
+// ---------- v1.51 : esthétiques ----------
+function lookCard(k) {
+  const L = LOOKS[k], dark = L.force ? L.force === 'dark' : document.documentElement.classList.contains('dark');
+  const P = k === 'classic' ? (dark ? { '--bg': '#000', '--card': '#1c1c1e', '--label': '#fff' } : { '--bg': '#f2f2f7', '--card': '#fff', '--label': '#000' }) : (L[dark ? 'dark' : 'light'] || L.dark || L.light);
+  const ac = k === 'classic' ? S.settings.accent : L.acc[dark ? 1 : 0], on = Array.isArray(L.onacc) ? L.onacc[dark ? 1 : 0] : (L.onacc || '#fff');
+  const r = k === 'classic' ? 10 : Math.min(L.lr, 12), rb = k === 'classic' ? 99 : Math.min(L.lb, 12);
+  return `<button class="lk${curLook() === k ? ' on' : ''}" data-a="setLook" data-k="${k}" style="background:${P['--bg']};color:${P['--label']};font-family:${k === 'classic' ? 'inherit' : L.font}">
+    <span class="lk-card" style="background:${P['--card']};border-radius:${r}px"><i style="background:${ac};border-radius:${rb}px"></i><i class="s"></i><i class="s s2"></i></span>
+    <b>${L.emo} ${t('look_' + k)}</b><small style="opacity:.62">${t('lookSub_' + k)}</small>${curLook() === k ? `<em style="background:${ac};color:${on}">${ic.check}</em>` : ''}</button>`;
+}
+const lookSection = () => sec(t('lookSec')) + `<div class="lk-grid">${LOOK_ORDER.map(lookCard).join('')}</div>` +
+  (curLook() === 'classic' ? '' : `<div class="group top"><label class="frow"><span>${t('lookAccSet')}</span><input type="checkbox" switch class="switch" data-c="setLookAcc"${S.settings.lookAcc !== false ? ' checked' : ''}></label></div><p class="foot">${t('lookAccFoot')}</p>`) + `<p class="foot">${t('lookFoot')}</p>`;
+A.setLook = d => { S.settings.look = d.k; save(); applyTheme(); applyHalo(); haptic(); render(); };
+C.setLookAcc = (d, el) => { S.settings.lookAcc = el.checked; save(); applyTheme(); applyHalo(); haptic(); render(); };
 A.setTheme = d => { S.settings.theme = d.k; save(); applyTheme(); refreshSheet(); };
 A.setAccent = d => { S.settings.accent = d.k; save(); applyTheme(); haptic(); refreshSheet(); };
 A.setLang = d => { S.settings.lang = d.k; save(); renderAll(); };
@@ -4329,10 +4410,10 @@ const SEA_PAL = { noel: ['#E0263A', '#1FA35B'], newyear: ['#FFD60A', '#7D5CFF'],
 function applyHalo() {
   const root = document.documentElement;
   let el = document.getElementById('halo');
-  if (S.settings.halo === false) { delete root.dataset.halo; el?.remove(); return; }
+  if (S.settings.halo === false || (curLook() === 'mono' && !curSeason())) { delete root.dataset.halo; el?.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'halo'; el.setAttribute('aria-hidden', 'true'); document.body.prepend(el); }
   root.dataset.halo = '1'; root.dataset.htab = tab;
-  const k = curSeason(), [a, b] = k ? SEA_PAL[k] : HALO_TAB[tab] || HALO_TAB.workout;
+  const k = curSeason(), LH = LOOKS[curLook()].halo, [a, b] = k ? SEA_PAL[k] : LH && lookAccOn() ? LH : HALO_TAB[tab] || HALO_TAB.workout;
   root.style.setProperty('--h1', a); root.style.setProperty('--h2', b);
 }
 C.setSeaBanner = (d, el) => { S.settings.seaBanner = el.checked; save(); haptic(); };

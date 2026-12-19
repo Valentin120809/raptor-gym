@@ -39,7 +39,8 @@ try:
         ok('~' in main() and 'min' in main(), 'Accueil : durée prévue des séances')
         # Réglages
         pg.locator('[data-tab="settings"]').click(); pg.wait_for_timeout(500)
-        ok('APPARENCE' in main().upper() and 'Raptor Gym' in main(), 'onglet Réglages affiché (version 1.36)')
+        ok('APPARENCE' in main().upper() and '1.5' in main(), 'onglet Réglages affiché (menu des rubriques, 1.51)')
+        pg.locator('#main [data-a="setOpen"][data-k="look"]').click(); pg.wait_for_timeout(300)
         pg.locator('[data-a="setTheme"][data-k="dark"]').click(); pg.wait_for_timeout(300)
         ok(pg.evaluate("document.documentElement.classList.contains('dark')"), 'thème sombre depuis l’onglet')
         ok(pg.locator('[data-a="setTheme"][data-k="dark"].on').count() == 1, 'la page Réglages se redessine')
@@ -52,7 +53,9 @@ try:
         ok(pg.evaluate("document.documentElement.dataset.season") is None and pg.locator('#season').count() == 0, 'thème de saison désactivé')
         pg.locator('[data-a="setSeason"][data-k="auto"]').click(); pg.wait_for_timeout(300)
         pg.locator('[data-a="setTheme"][data-k="light"]').click(); pg.wait_for_timeout(300)
-        # Rappels
+        # Rappels (rubrique Séance et minuteur depuis la 1.51)
+        pg.locator('#main [data-a="setOpen"][data-k=""]').click(); pg.wait_for_timeout(300)
+        pg.locator('#main [data-a="setOpen"][data-k="session"]').click(); pg.wait_for_timeout(300)
         pg.locator('[data-a="remindOpen"]').click(); pg.wait_for_timeout(500)
         pg.locator('.rm-day[data-i="5"]').click(); pg.wait_for_timeout(200)
         with pg.expect_download() as dl:
@@ -153,6 +156,7 @@ try:
         ok(pg.locator('[data-a="exMenu"]').count() >= 3, 'la séance continue')
         for lang in ['en', 'it']:
             pg.locator('[data-tab="settings"]').click(); pg.wait_for_timeout(300)
+            pg.locator('#main [data-a="setOpen"][data-k="device"]').click(); pg.wait_for_timeout(300)
             pg.locator(f'[data-a="setLang"][data-k="{lang}"]').click(); pg.wait_for_timeout(400)
             for tb in ['progress', 'nutrition', 'settings']:
                 pg.locator(f'[data-tab="{tb}"]').click(); pg.wait_for_timeout(300)
