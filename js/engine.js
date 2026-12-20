@@ -377,7 +377,7 @@ export function decodeShare(text) {
 // Programme → contenu à partager (exercices perso utilisés inclus)
 export function programPayload(p, customs = []) {
   const used = new Set(p.days.flatMap(d => d.items.flatMap(it => [it.exId, ...(it.alt || [])])));
-  return { k: 'p', n: p.name, d: p.days.map(d => ({ n: d.name, i: d.items.map(it => { const x = [it.exId || null, it.sets, it.min, it.max, it.inc, it.rest ?? null, it.ss ? 1 : 0]; if (it.slot) x.push(it.slot); if (it.alt?.length) { x[7] = it.slot || null; x[8] = it.alt; x[9] = it.alt.map(a => { const c = it.altSet?.[a]; return c ? [c.sets, c.min, c.max, c.inc, c.rest ?? null] : null; }); const n = altWeeks(it.altMode); if (n) x[10] = n; } return x; }) })),
+  return { k: 'p', n: p.name, ...(progFreq(p) > 1 ? { f: progFreq(p) } : {}), d: p.days.map(d => ({ n: d.name, i: d.items.map(it => { const x = [it.exId || null, it.sets, it.min, it.max, it.inc, it.rest ?? null, it.ss ? 1 : 0]; if (it.slot) x.push(it.slot); if (it.alt?.length) { x[7] = it.slot || null; x[8] = it.alt; x[9] = it.alt.map(a => { const c = it.altSet?.[a]; return c ? [c.sets, c.min, c.max, c.inc, c.rest ?? null] : null; }); const n = altWeeks(it.altMode); if (n) x[10] = n; } return x; }) })),
     c: customs.filter(c => used.has(c.id)) };
 }
 // Séance terminée → programme d'un jour (séries de travail, plage de reps réalisée)
@@ -417,15 +417,20 @@ export function payloadToProgram(pl, known, newId, slotOk = () => false) {
     items.forEach((it, i) => { if (i === items.length - 1) it.ss = false; });
     return { id: newId(), name: String(d.n || '').slice(0, 60) || String(k + 1), items };
   }).filter(d => d.items.length);
-  return days.length ? { id: newId(), name: String(pl.n || '').slice(0, 60) || 'Programme', days } : null;
+  // v1.56 : pl.f = fois par semaine (anciens codes : absent = 1)
+  const f = progFreq({ freq: pl.f });
+  return days.length ? { id: newId(), name: String(pl.n || '').slice(0, 60) || 'Programme', ...(f > 1 ? { freq: f } : {}), days } : null;
 }
 
 // v1.18 : séries prévues par semaine et par muscle d'après un programme (chaque jour fait une fois par semaine).
 // Exercice choisi : muscles principaux = toutes les séries, secondaires = la moitié (comme muscleSets) ;
 // créneau encore vide : le muscle du créneau. slotMuscle(slot) renvoie ce muscle.
+// v1.56 : le programme peut être fait 1 à 4 fois par semaine (`program.freq`, absent = 1 : Arnold x2 = 2, Haut / Bas x3 = 3) ;
+// toutes les séries prévues par semaine sont multipliées par cette fréquence.
+export const progFreq = p => Math.min(4, Math.max(1, Math.round(+p?.freq) || 1));
 export function programTargets(program, exById, slotMuscle) {
-  const out = {};
-  const put = (m, n) => { if (m) out[m] = (out[m] || 0) + n; };
+  const out = {}, f = progFreq(program);
+  const put = (m, n) => { if (m) out[m] = (out[m] || 0) + n * f; };
   for (const d of program?.days || []) for (const it of d.items || []) {
     const n = +it.sets || 0; if (!n) continue;
     if (it.exId) { const e = exById(it.exId); e.primaryMuscles.forEach(m => put(m, n)); e.secondaryMuscles.forEach(m => put(m, n / 2)); }

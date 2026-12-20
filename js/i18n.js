@@ -1947,4 +1947,11 @@ export const T = {
   altLeft: ['change dans {0} jours', 'switches in {0} days', 'cambia tra {0} giorni'],
   altLeft1: ['change demain', 'switches tomorrow', 'cambia domani'],
   altAdd3: ['Ajouter un 3e exercice', 'Add a 3rd exercise', 'Aggiungi un 3º esercizio'],
+  // v1.56 : programme fait plusieurs fois par semaine
+  progFreq: ['Fois par semaine', 'Times per week', 'Volte a settimana'],
+  progFreqCount1: ['{0} séances par semaine', '{0} sessions per week', '{0} sedute a settimana'],
+  progFreqCount: ['{0} séances par semaine ({1} séances × {2})', '{0} sessions per week ({1} sessions × {2})', '{0} sedute a settimana ({1} sedute × {2})'],
+  progFreqFoot: ['Combien de fois tu fais tout le programme dans la semaine : 2× pour 3 séances A / B / C refaites deux fois, 3× pour un Haut / Bas fait trois fois. Les séries de chaque séance sont comptées autant de fois pour la semaine (bonhomme, anneau, séries par muscle).', 'How many times you run the whole program in a week: 2× for 3 sessions A / B / C done twice, 3× for an Upper / Lower done three times. Each session’s sets count that many times for the week (figure, ring, sets per muscle).', 'Quante volte fai tutto il programma in una settimana: 2× per 3 sedute A / B / C rifatte due volte, 3× per un Alto / Basso fatto tre volte. Le serie di ogni seduta contano altrettante volte per la settimana (omino, anello, serie per muscolo).'],
+  progFreqOver: ['Plus de 7 séances par semaine : certaines tomberaient le même jour.', 'More than 7 sessions a week: some would fall on the same day.', 'Più di 7 sedute a settimana: alcune cadrebbero nello stesso giorno.'],
+  progFreqTag: ['{0}× / sem.', '{0}× / wk', '{0}× / sett.'],
 };

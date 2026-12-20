@@ -2,7 +2,10 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.55 est en ligne (cache v62, prochaine version v63), voir docs/MAJ-1.55.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.56 est en ligne (cache v63, prochaine version v64), voir docs/MAJ-1.56.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+
+## Pistes après la 1.56
+- Fréquence du programme (1× à 4×) : jamais testée sur le vrai iPhone. Possible suite : fréquence par séance (haut 2×, bas 1×), la donner au coach IA, la proposer dans le QCM de création.
 
 ## Pistes après la 1.55
 - Alternance par semaines : jamais testée sur le vrai iPhone. Choix faits sans lui : 4 / 5 / 6 semaines proposées + autre durée (1 à 12) ; bloc compté depuis la 1re séance faite avec l'exercice en cours ; un changement à la main démarre un nouveau bloc. Codes Arnold x1 régénérés avec des blocs de 5 semaines (il peut changer).

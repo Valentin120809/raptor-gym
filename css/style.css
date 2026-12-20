@@ -661,6 +661,7 @@ html.dark .cp-lens { background: rgba(255, 255, 255, .16); box-shadow: inset 0 1
 .prog-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 22px 6px 32px; font-weight: 600; font-size: 1.0625rem; }
 .prog-head.first { margin-top: 0; }
 .prog-head > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prog-head .prog-fq { font-weight: 400; font-size: 0.8125rem; color: var(--sub, var(--muted, #8e8e93)); margin-left: 4px; }
 .prog-head .txt { font-size: 0.941rem; font-weight: 400; flex: none; }
 .prog-head .txt svg { width: 16px; height: 16px; }
 .group.gap { margin-top: 14px; }

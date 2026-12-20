@@ -699,16 +699,17 @@ function vWorkout() {
   h += sec(t('fromProgram'));
   // Programmes (v1.15 : l'ancien onglet Programmes est rangé ici)
   // v1.54 : programmes actifs (p.off = désactivé) ; les désactivés sont rangés dans une liste repliée sous les autres
+  const freqTag = p => E.progFreq(p) > 1 ? ` <small class="prog-fq">${t('progFreqTag', E.progFreq(p))}</small>` : '';
   const progSw = p => `<label class="prog-sw" aria-label="${t('progActive')}"><input type="checkbox" switch class="switch" data-c="progOn" data-id="${p.id}"${p.off ? '' : ' checked'}></label>`;
   const on = S.programs.filter(p => !p.off), off = S.programs.filter(p => p.off);
   on.forEach((p, k) => {
-    h += `<div class="prog-head${k ? '' : ' first'}"><span>${esc(p.name)}</span><span class="prog-btns"><button class="txt" data-a="editProgram" data-id="${p.id}">${ic.edit}${t('edit')}</button>${progSw(p)}</span></div>`;
+    h += `<div class="prog-head${k ? '' : ' first'}"><span>${esc(p.name)}${freqTag(p)}</span><span class="prog-btns"><button class="txt" data-a="editProgram" data-id="${p.id}">${ic.edit}${t('edit')}</button>${progSw(p)}</span></div>`;
     h += `<div class="group">${p.days.length ? p.days.map(d => { const n = d.items.filter(x => !x.exId).length; return row({ title: esc(d.name), sub: tn('nEx', d.items.length) + (d.items.length ? ' · ' + t('aboutMin', dayMins(d)) : '') + (n ? ` · <span class="acc">${tn('nToPick', n)}</span>` : '') + dayReady(d), a: 'startDay', data: { p: p.id, d: d.id }, chev: true }); }).join('') : `<div class="empty">${t('noDays')}</div>`}</div>`;
   });
   if (off.length) {
     if (!on.length) h += `<div class="group"><div class="empty">${t('progNoneActive')}</div></div>`;
     h += `<div class="pad"><button class="txt acc center home-more prog-off-btn" data-a="progOffToggle">${progOffOpen ? t('progOffHide') : tn('progOffShow', off.length)}</button></div>`;
-    if (progOffOpen) h += `<div class="group prog-off">${off.map(p => `<div class="row"><div class="row-main"><div class="row-title">${esc(p.name)}</div><div class="row-sub">${tn('nProgSess', p.days.length)} · ${t('progInactive')}</div></div><button class="txt" data-a="editProgram" data-id="${p.id}">${ic.edit}</button>${progSw(p)}</div>`).join('')}</div>`;
+    if (progOffOpen) h += `<div class="group prog-off">${off.map(p => `<div class="row"><div class="row-main"><div class="row-title">${esc(p.name)}</div><div class="row-sub">${tn('nProgSess', p.days.length)}${E.progFreq(p) > 1 ? ' · ' + t('progFreqTag', E.progFreq(p)) : ''} · ${t('progInactive')}</div></div><button class="txt" data-a="editProgram" data-id="${p.id}">${ic.edit}</button>${progSw(p)}</div>`).join('')}</div>`;
   }
   h += `<div class="group${S.programs.length ? ' gap' : ''}">${S.programs.length ? '' : `<div class="empty">${t('noProgramHint')}</div>`}${row({ title: `<span class="row-ic">${ic.plus}</span><span class="acc">${t('createProgram')}</span>`, a: 'progCreate', chev: true })}</div>`;
   h += `<div class="pad top"><button class="btn-primary" data-a="startEmpty">${ic.play}<span>${t('startEmpty')}</span></button></div>`;
@@ -735,6 +736,7 @@ function dayMins(day) {
 }
 let progOffOpen = false;
 A.progOffToggle = () => { progOffOpen = !progOffOpen; haptic(); render(); };
+A.progFreq = d => { const p = P(d.id); if (!p) return; const f = E.progFreq({ freq: d.k }); if (f > 1) p.freq = f; else delete p.freq; save(); haptic(); refreshSheet(); };
 C.progOn = (d, el) => { const p = P(d.id); if (!p) return; if (el.checked) delete p.off; else p.off = true; save(); haptic(); toast(t(el.checked ? 'progOnToast' : 'progOffToast', p.name)); if (el.closest('.sheet')) refreshSheet(); else render(); };
 const activePrograms = () => S.programs.filter(p => !p.off);
 const tile = (icon, title, sub, a) => `<button class="tile" data-a="${a}"><span class="tile-ic">${icon}</span><b>${esc(title)}</b><span>${esc(sub)}</span></button>`;
@@ -1455,6 +1457,9 @@ function editor(id) {
     let h = sheetHead(t('editProgram'), '', doneBtn()) + '<div class="sheet-body">';
     if (p.days.some(d => d.items.some(x => !x.exId))) h += `<p class="foot top acc">${t('slotsHint')}</p>`;
     h += `<div class="group top"><input class="cell-input" value="${esc(p.name)}" data-c="progName" data-id="${id}" placeholder="${t('programName')}"><label class="frow"><span>${t('progActive')}</span><input type="checkbox" switch class="switch" data-c="progOn" data-id="${id}"${p.off ? '' : ' checked'}></label></div><p class="foot">${t('progActiveFoot')}</p>`;
+    // v1.56 : fois par semaine (1× à 4×) ; toutes les séries prévues de la semaine sont multipliées
+    { const f = E.progFreq(p), n = p.days.length * f;
+      h += `<div class="group"><div class="frow col-f"><span>${t('progFreq')}</span><div class="seg">${[1, 2, 3, 4].map(k => `<button class="${f === k ? 'on' : ''}" data-a="progFreq" data-id="${id}" data-k="${k}">${k}×</button>`).join('')}</div></div></div><p class="foot">${f > 1 ? t('progFreqCount', n, p.days.length, f) : t('progFreqCount1', n)}${n > 7 ? ' ' + t('progFreqOver') : ''}</p><p class="foot">${t('progFreqFoot')}</p>`; }
     p.days.forEach((day, di) => {
       h += `<div class="sec-row"><label class="day-title"><span class="day-fit" data-v="${esc(day.name)}"><input class="sec-input" size="1" enterkeyhint="done" value="${esc(day.name)}" data-c="dayName" data-in="dayFit" data-id="${id}" data-di="${di}" aria-label="${t('dayName')}"></span>${ic.edit}</label><span class="day-btns"><button class="icon-btn sm" data-a="dayMove" data-dir="-1" data-id="${id}" data-di="${di}"${di ? '' : ' disabled'} aria-label="${t('moveUp')}">${ic.up}</button><button class="icon-btn sm" data-a="dayMove" data-dir="1" data-id="${id}" data-di="${di}"${di < p.days.length - 1 ? '' : ' disabled'} aria-label="${t('moveDown')}">${ic.down}</button><button class="icon-btn sm danger" data-a="delDay" data-id="${id}" data-di="${di}" aria-label="${t('delete')}">${ic.trash}</button></span></div><div class="group">`;
       day.items.forEach((it, ii) => {
@@ -3920,7 +3925,7 @@ function settingsHtml() {
   h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
   h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.55' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.56' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 // v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
@@ -3933,7 +3938,7 @@ const SET_PAGES = [
   ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
   ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
-  ['about', 'about', () => ic.info, () => '1.55'],
+  ['about', 'about', () => ic.info, () => '1.56'],
 ];
 function vSettings() {
   const html = settingsHtml(), pages = {};
