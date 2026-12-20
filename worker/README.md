@@ -8,3 +8,4 @@ Envoie les rappels de l'appli (séance, repas, eau) par Web Push. Gratuit : Work
 - Clés VAPID : créées par le Worker au premier appel et gardées dans la table `kv` de D1 (rien dans ce dépôt public).
 - Données reçues : adresse d'abonnement push et ses clés de chiffrement, fuseau horaire, rappels (type, heure, jours, texte), repas marqués « fait » (3 jours). Rien d'autre.
 - Test local (Node 22) : `node --experimental-sqlite worker/test/test.mjs`.
+- Premier déploiement : 20 déc. 2026 (Workers Builds, dossier racine `worker`).
