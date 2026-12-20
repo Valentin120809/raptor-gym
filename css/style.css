@@ -1937,3 +1937,21 @@ html[data-look="luxe"] :is(.card.ex-card.ss, .group.ss) { border: 3px solid tran
 html[data-look="luxe"] .ss-tag { border-radius: 2px; letter-spacing: .14em; }
 html[data-look="luxe"] .ss-pos { border-radius: 2px; }
 @media (prefers-reduced-motion: reduce) { html[data-look] :is(.card.ex-card.ss, .group.ss), .ss-pos { animation: none !important; } }
+
+/* v1.57 : coefficient exercice × muscle (séries pondérées / directes) */
+.stats.two { grid-template-columns: 1fr 1fr; }
+.stats.two .stat { text-align: center; }
+.mrow { grid-template-columns: minmax(0, 7.5em) 1fr 4.6em; }
+.mrow-v small { display: block; font-size: 0.706rem; color: var(--label3, var(--label2)); opacity: .85; white-space: nowrap; }
+.cf-row .row-right { display: flex; align-items: center; gap: 10px; }
+.cf-row .row-right b { font-size: 0.941rem; min-width: 3em; text-align: right; white-space: nowrap; }
+.cf { font: inherit; font-size: 0.78rem; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 3.6em; padding: 5px 9px; border-radius: 9px; background: var(--fill); color: var(--label); border: 1px solid transparent; text-align: center; }
+.cf.c1 { background: color-mix(in srgb, var(--accent) 22%, var(--fill)); color: var(--accent); }
+.cf.c05 { background: color-mix(in srgb, var(--accent) 12%, var(--fill)); }
+.cf.c0 { color: var(--label2); }
+.cf.ed { border-color: var(--accent); }
+.role-tag + .cf { margin-left: 6px; padding: 2px 7px; min-width: 0; font-size: 0.706rem; vertical-align: baseline; }
+.cf:active { opacity: .6; }
+.cf-v { display: inline-block; min-width: 2.6em; font-weight: 700; }
+.cf-ck { width: 22px; color: var(--accent); display: flex; align-items: center; justify-content: flex-end; }
+button.row[aria-pressed="true"] .cf-v { color: var(--accent); }

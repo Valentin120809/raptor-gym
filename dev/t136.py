@@ -85,7 +85,7 @@ try:
         pg.locator('[data-tab="progress"]').click(); pg.wait_for_timeout(500)
         pg.locator('.mrow[data-k="delt_post"]').first.click(); pg.wait_for_timeout(600)
         st = top().inner_text()
-        ok('Haut / Bas' in st and 'Oiseau' in st and 'principal' in st, 'Corps → arrière d’épaule : exercices du programme')
+        ok('Haut / Bas' in st and 'Oiseau' in st and '×1' in st, 'Corps → arrière d’épaule : exercices du programme (1.57 : coefficient ×1 au lieu de « principal »)')
         pg.screenshot(path='/tmp/t136_mus.png')
         close()
         ok(pg.locator('.wk-btns [data-a="musEx"]').count() == 1, 'bouton Exercices dans le panneau du muscle')

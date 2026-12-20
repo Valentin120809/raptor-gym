@@ -70,7 +70,7 @@ try:
                 tap('[data-tab="progress"]', 600)
                 if not pg.locator('#main .mrow').count(): tap('#main [data-a="toggleMusList"]', 500)
                 row = pg.locator('#main .mrow[data-k="pecs"] .mrow-v')
-                return row.inner_text().replace(' ', '') if row.count() else ''
+                return row.inner_text().split('\n')[0].replace(' ', '') if row.count() else ''  # 1.57 : 2e ligne = séries directes
             # 1× : 4 séries de développé couché + pec deck (2 séries principales pecs)
             v1 = pecs()
             ok(v1.endswith('/6'), f'{lang} : 1×/semaine → objectif pecs 6 séries ({v1})')

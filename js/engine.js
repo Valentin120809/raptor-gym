@@ -222,20 +222,42 @@ export function parseMeal(text, foods, lang = 'fr') {
   return out;
 }
 
-// Séries de travail par muscle depuis une date (muscle principal = 1, secondaire = 0,5)
-export function muscleSets(workouts, exById, since) {
-  const c = {};
-  for (const w of workouts) {
-    if (w.start < since) continue;
-    for (const e of w.exercises) {
+// v1.57 : coefficient exercice × muscle (1 cible, 0,5 synergiste majeur, 0,25 mineur, 0 stabilisateur ; table dans coefs.js,
+// posée sur chaque exercice dans `ex.coef`). L'utilisateur peut en changer un à la main : source des ajustements = setCoefSource(() => ({ [exId]: { [muscle]: valeur } })).
+// Exercice sans table (perso, importé) : ancien repère, principal = 1 et secondaire = ½.
+const COEF_OK = [0, 0.25, 0.5, 1];
+let coefOvr = () => null;
+export const setCoefSource = fn => { coefOvr = typeof fn === 'function' ? fn : () => null; };
+export const coefMuscles = ex => [...new Set([...(ex?.primaryMuscles || []), ...(ex?.secondaryMuscles || [])])];
+export function baseCoef(ex, m) {
+  const c = ex?.coef?.[m];
+  if (COEF_OK.includes(c)) return c;
+  return ex?.primaryMuscles?.includes(m) ? 1 : ex?.secondaryMuscles?.includes(m) ? 0.5 : 0;
+}
+export function coefOf(ex, m) {
+  const o = coefOvr()?.[ex?.id]?.[m];
+  return COEF_OK.includes(o) ? o : baseCoef(ex, m);
+}
+export const coefEdited = (ex, m) => COEF_OK.includes(coefOvr()?.[ex?.id]?.[m]) && coefOvr()[ex.id][m] !== baseCoef(ex, m);
+
+// Séries de travail par muscle depuis une date : w = séries pondérées (séries × coefficient), d = séries directes (coefficient 1)
+export function muscleVolume(workouts, exById, since) {
+  const w = {}, d = {};
+  for (const wk of workouts) {
+    if (wk.start < since) continue;
+    for (const e of wk.exercises) {
       const ex = exById(e.exId), n = countSets(e);
       if (!n) continue;
-      ex.primaryMuscles.forEach(m => { c[m] = (c[m] || 0) + n; });
-      ex.secondaryMuscles.forEach(m => { c[m] = (c[m] || 0) + n / 2; });
+      for (const m of coefMuscles(ex)) {
+        const c = coefOf(ex, m); if (!c) continue;
+        w[m] = (w[m] || 0) + n * c;
+        if (c === 1) d[m] = (d[m] || 0) + n;
+      }
     }
   }
-  return c;
+  return { w, d };
 }
+export const muscleSets = (workouts, exById, since) => muscleVolume(workouts, exById, since).w;
 
 // Disques à mettre de chaque côté de la barre (méthode gloutonne)
 export const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
@@ -423,29 +445,32 @@ export function payloadToProgram(pl, known, newId, slotOk = () => false) {
 }
 
 // v1.18 : séries prévues par semaine et par muscle d'après un programme (chaque jour fait une fois par semaine).
-// Exercice choisi : muscles principaux = toutes les séries, secondaires = la moitié (comme muscleSets) ;
-// créneau encore vide : le muscle du créneau. slotMuscle(slot) renvoie ce muscle.
+// v1.57 : exercice choisi = séries × coefficient de chaque muscle (1 cible, 0,5 / 0,25 synergiste, 0 stabilisateur) ; w = séries pondérées,
+// d = séries directes (coefficient 1). Créneau encore vide : le muscle du créneau, en direct. slotMuscle(slot) renvoie ce muscle.
 // v1.56 : le programme peut être fait 1 à 4 fois par semaine (`program.freq`, absent = 1 : Arnold x2 = 2, Haut / Bas x3 = 3) ;
 // toutes les séries prévues par semaine sont multipliées par cette fréquence.
 export const progFreq = p => Math.min(4, Math.max(1, Math.round(+p?.freq) || 1));
-export function programTargets(program, exById, slotMuscle) {
-  const out = {}, f = progFreq(program);
-  const put = (m, n) => { if (m) out[m] = (out[m] || 0) + n * f; };
-  for (const d of program?.days || []) for (const it of d.items || []) {
+export function programVolume(program, exById, slotMuscle) {
+  const w = {}, d = {}, f = progFreq(program);
+  for (const day of program?.days || []) for (const it of day.items || []) {
     const n = +it.sets || 0; if (!n) continue;
-    if (it.exId) { const e = exById(it.exId); e.primaryMuscles.forEach(m => put(m, n)); e.secondaryMuscles.forEach(m => put(m, n / 2)); }
-    else put(slotMuscle(it.slot), n);
+    if (it.exId) {
+      const e = exById(it.exId);
+      for (const m of coefMuscles(e)) { const c = coefOf(e, m); if (!c) continue; w[m] = (w[m] || 0) + n * c * f; if (c === 1) d[m] = (d[m] || 0) + n * f; }
+    } else { const m = slotMuscle(it.slot); if (m) { w[m] = (w[m] || 0) + n * f; d[m] = (d[m] || 0) + n * f; } }
   }
-  return out;
+  return { w, d };
 }
+export const programTargets = (program, exById, slotMuscle) => programVolume(program, exById, slotMuscle).w;
 // Avancement de la semaine : par muscle (ratio fait / prévu) et global (séries faites plafonnées à l'objectif)
-export function weekProgress(done, targets, min = 2) {
+// v1.57 : dDone / dTarget = séries directes (coefficient 1) faites / prévues, si on les passe
+export function weekProgress(done, targets, min = 2, dDone = {}, dTarget = {}) {
   const per = {};
   let sumT = 0, sumD = 0;
   for (const [m, tg] of Object.entries(targets)) {
     if (!(tg >= min)) continue;
     const d = done[m] || 0;
-    per[m] = { done: d, target: tg, r: d / tg };
+    per[m] = { done: d, target: tg, r: d / tg, dDone: dDone[m] || 0, dTarget: dTarget[m] || 0 };
     sumT += tg; sumD += Math.min(d, tg);
   }
   return { per, pct: sumT ? Math.round(100 * sumD / sumT) : 0 };

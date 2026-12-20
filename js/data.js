@@ -382,6 +382,7 @@ import { FOCUS, applyFocus } from './focus.js';
 import { FOOD_CATS, OLD, MORE } from './foods-more.js';
 import { CQ } from './foods-ciqual.js';
 import { MUSCLES_MORE, MUSCLE_ORDER } from './muscles-more.js';
+import { buildCoefs } from './coefs.js';
 for (const [k, v] of Object.entries(MUSCLES_MORE)) {
   MUSCLES[k] = { fr: v.name[0], en: v.name[1], it: v.name[2] };
   const f = l => ({ fr: v.fr[l], en: v.en[l], it: v.it[l] });
@@ -407,4 +408,5 @@ EXERCISES.forEach(e => { const r = EN_IT[e.id]; if (r) { e.name.en = r[0]; e.nam
 addMore(EXERCISES);
 refineMuscles(EXERCISES);
 applyFocus(EXERCISES);
+buildCoefs(EXERCISES); // v1.57 : e.coef = coefficient de chaque muscle (1, 0,5, 0,25 ou 0)
 export { FOCUS };

@@ -44,6 +44,7 @@ const defaults = () => ({
   goals: {}, lastBackup: 0, backupSnooze: 0, recapSeen: 0, checklist: [],
 });
 let S = load();
+E.setCoefSource(() => S.settings?.coef); // v1.57 : coefficients exercice × muscle changés à la main
 let inChange = false; // vrai pendant un évènement « change » (voir refreshSheet)
 function load() {
   try {
@@ -1687,7 +1688,7 @@ function exMuscleBlock(e, sel) {
   h += `<p class="foot">${t('exMusHint')}</p>`;
   h += `<div class="anat-zoom ex-fig">${bodySvg(view, { sel, cls: 'zoom exfig', act: 'exMusTap', prim: e.primaryMuscles, secd: e.secondaryMuscles })}</div>`;
   const inf = MUSCLE_INFO[sel];
-  h += `<div class="group top ex-mus"><div class="row"><div class="row-main"><div class="row-title acc bold">${esc(L(MUSCLES[sel]))}<span class="role-tag">${t(e.primaryMuscles.includes(sel) ? 'roleMain' : e.secondaryMuscles.includes(sel) ? 'roleSec' : 'roleNone')}</span></div><div class="row-sub wrap">${esc(L(inf.fn))}</div></div></div>${row({ title: `<span class="acc">${t('fullMuscle')}</span>`, a: 'openAnat', data: { k: sel, from: 'ex' }, chev: true })}</div>`;
+  h += `<div class="group top ex-mus"><div class="row"><div class="row-main"><div class="row-title acc bold">${esc(L(MUSCLES[sel]))}<span class="role-tag">${t(e.primaryMuscles.includes(sel) ? 'roleMain' : e.secondaryMuscles.includes(sel) ? 'roleSec' : 'roleNone')}</span>${E.coefMuscles(e).includes(sel) ? cfPill(e, sel) : ''}</div><div class="row-sub wrap">${esc(L(inf.fn))}</div></div></div>${row({ title: `<span class="acc">${t('fullMuscle')}</span>`, a: 'openAnat', data: { k: sel, from: 'ex' }, chev: true })}</div>`;
   return h;
 }
 // Animation du rythme d'une répétition (tempo) : un curseur parcourt les 4 phases en boucle
@@ -1817,7 +1818,9 @@ const ZOOM_VIEW = { pecs: 'front', abdos: 'front', obliques: 'front', biceps: 'f
 const ZONE = { coiffe: 'delt_post', rhomboides: 'traps', dentele: 'obliques', moyen_fessier: 'fessiers', flechisseurs: null };
 const FULL_VB = { front: [0, 0, 724, 1448], back: [724, 0, 724, 1448] };
 // v1.18 : « cette semaine » (depuis lundi) au lieu des 7 derniers jours
-const weekCounts = () => E.muscleSets(S.workouts, exById, E.weekStart(Date.now()));
+// v1.57 : w = séries pondérées (séries × coefficient du muscle pour l'exercice), d = séries directes (coefficient 1)
+const weekVol = () => E.muscleVolume(S.workouts, exById, E.weekStart(Date.now()));
+const weekCounts = () => weekVol().w;
 const heatLvl = n => !n ? 0 : n < 6 ? 1 : n < 10 ? 2 : n <= 20 ? 3 : 4;
 // Épaule : le dessin d'origine n'a qu'un bloc par épaule. On le découpe à la verticale :
 // de face, partie intérieure = deltoïde avant, partie extérieure = côté ; de dos, intérieure = arrière, extérieure = côté.
@@ -1835,13 +1838,13 @@ function bodySvg(view, { sel = '', heat = null, lvl = null, cls = '', act = 'mus
   const sep = [s0, s1].map(x => `<line class="dsep" x1="${x}" y1="280" x2="${x}" y2="420" clip-path="url(#dShape-${view})"/>`).join('');
   return `<svg viewBox="${vb.join(' ')}" class="body ${cls}" data-view="${view}" role="img" aria-label="${t(view)}">${defs}<path class="outline" d="${BODY.outline[view]}"/>${parts}${sep}</svg>`;
 }
-const fmtSets = n => nf(n, 1);
+const fmtSets = n => nf(n, 2); // v1.57 : quarts de série (4,75)
 function renderAnat() {
   let h = sheetHead(anatSel ? L(MUSCLES[anatSel]) : t('anatomy'), anatSel && !anatFromEx ? `<button class="txt" data-a="anatBack">${ic.left}${t('anatomy')}</button>` : '', doneBtn()) + '<div class="sheet-body">';
   if (anatSel) {
     const wd = weekData(), x = wd.per[anatSel], view = ZOOM_VIEW[anatSel] || 'front';
     h += `<div class="anat-zoom">${bodySvg(view, { sel: anatSel, cls: 'zoom' })}</div>`;
-    h += `<div class="stats one"><div class="stat"><b>${x ? `${fmtSets(x.done)} / ${fmtSets(x.target)}` : fmtSets(wd.done[anatSel] || 0)}</b><span>${t(x ? 'setsVsPlan' : 'setsThisWeek')}</span></div></div>`;
+    h += `<div class="stats two"><div class="stat"><b>${x ? `${fmtSets(x.done)} / ${fmtSets(x.target)}` : fmtSets(wd.done[anatSel] || 0)}</b><span>${t(x ? 'setsVsPlan' : 'setsThisWeek')}</span></div><div class="stat"><b>${x && x.dTarget ? `${fmtSets(x.dDone)} / ${fmtSets(x.dTarget)}` : fmtSets(wd.dDone[anatSel] || 0)}</b><span>${t(x && x.dTarget ? 'cfDirVsPlan' : 'cfDirWeek')}</span></div></div>`;
     const inf = MUSCLE_INFO[anatSel];
     const line = (l, v) => `<div class="row"><div class="row-main"><div class="row-title">${l}</div><div class="row-sub wrap">${esc(v)}</div></div></div>`;
     h += `<div class="group top">${line(t('function'), L(inf.fn))}${line(t('origin'), L(inf.origin))}${line(t('insertion'), L(inf.insertion))}</div>`;
@@ -1958,10 +1961,11 @@ function followedProgram() {
 const GEN_TARGETS = Object.fromEntries(['pecs', 'dos', 'delt_lat', 'delt_post', 'biceps', 'triceps', 'quads', 'ischios', 'fessiers', 'mollets', 'abdos'].map(m => [m, 10]));
 function weekData() {
   const p = followedProgram();
-  let targets = p ? E.programTargets(p, exById, sl => SLOTS[sl]?.m) : null;
-  if (!targets || !Object.values(targets).some(v => v >= 2)) targets = GEN_TARGETS;
-  const done = weekCounts();
-  return { p: targets === GEN_TARGETS ? null : p, done, ...E.weekProgress(done, targets) };
+  const pv = p ? E.programVolume(p, exById, sl => SLOTS[sl]?.m) : null;
+  let targets = pv ? pv.w : null, dT = pv ? pv.d : {};
+  if (!targets || !Object.values(targets).some(v => v >= 2)) { targets = GEN_TARGETS; dT = {}; }
+  const vol = weekVol(), done = vol.w;
+  return { p: targets === GEN_TARGETS ? null : p, done, dDone: vol.d, dTarget: dT, ...E.weekProgress(done, targets, 2, vol.d, dT) };
 }
 const lvlOf = (wd, k) => wd.per[k] ? 'p' + E.progLvl(wd.per[k].r) : (wd.done[k] > 0 ? 'px' : 'p0');
 const lvlMap = wd => Object.fromEntries(Object.keys(MUSCLES).map(k => [k, lvlOf(wd, k)]));
@@ -1984,19 +1988,21 @@ function weekHero(ws, thisWeek) {
     const view = ZOOM_VIEW[progSel] || 'front';
     h += `<div class="wk-fig sel"><div class="anat-zoom pg">${bodySvg(view, { sel: progSel, lvl: lv, cls: 'zoom pg', act: 'progMuscle' })}</div></div>`;
     h += `<div class="wk-sel"><b>${esc(L(MUSCLES[progSel]))}</b><span>${x ? t(x.r >= 1 ? 'mSetsDone' : 'mSetsOf', fmtSets(x.done), fmtSets(x.target), fmtSets(Math.max(0, x.target - x.done))) : t('mNoTarget', fmtSets(wd.done[progSel] || 0))}</span>
+      <span>${x && x.dTarget ? t('mDirect', fmtSets(x.dDone), fmtSets(x.dTarget)) : t('mDirectNo', fmtSets(wd.dDone[progSel] || 0))}</span>
       <div class="wk-btns"><button class="cap" data-a="progMuscle" data-k="">${ic.left}${t('wholeBody')}</button><button class="cap" data-a="musEx" data-k="${progSel}">${t('musExBtn')}</button><button class="cap acc" data-a="openAnat" data-k="${progSel}" data-from="ex">${t('muscleCard')}${ic.chev}</button></div></div>`;
   } else {
     h += `<div class="wk-fig"><div class="anat">${['front', 'back'].map(v => `<figure>${bodySvg(v, { lvl: lv, act: 'progMuscle' })}</figure>`).join('')}</div></div>`;
     h += `<p class="wk-cap">${wd.p ? t('pgTargetOf', esc(wd.p.name)) : t('pgTargetGen')}</p>`;
   }
   h += pgLegend() + '</section>';
+  if (progSel) h += coefBlock(progSel); // v1.57 : coefficient et séries pondérées de chaque exercice
   // Liste des muscles, repliable (fermée de base pour garder la page aérée)
   const open = S.settings.musList === true;
   h += `<div class="pad"><button class="disc" data-a="toggleMusList" aria-expanded="${open}">${t(open ? 'hideMuscles' : 'showMuscles')}${open ? ic.up : ic.down}</button></div>`;
   if (open) {
     const inPlan = Object.keys(wd.per).sort((a, b) => wd.per[a].r - wd.per[b].r);
     const outPlan = Object.keys(MUSCLES).filter(k => !wd.per[k] && wd.done[k] > 0).sort((a, b) => wd.done[b] - wd.done[a]);
-    const mrow = k => { const x = wd.per[k], w = x ? Math.min(1, x.r) : 1; return `<button class="mrow${progSel === k ? ' on' : ''}" data-a="musEx" data-k="${k}"><span class="mrow-n">${esc(L(MUSCLES[k]))}</span><span class="mrow-t"><span class="mrow-f ${lvlOf(wd, k)}" style="width:${100 * w}%"></span></span><span class="mono mrow-v">${x ? `${fmtSets(x.done)}/${fmtSets(x.target)}` : fmtSets(wd.done[k])}</span></button>`; };
+    const mrow = k => { const x = wd.per[k], w = x ? Math.min(1, x.r) : 1; return `<button class="mrow${progSel === k ? ' on' : ''}" data-a="musEx" data-k="${k}"><span class="mrow-n">${esc(L(MUSCLES[k]))}</span><span class="mrow-t"><span class="mrow-f ${lvlOf(wd, k)}" style="width:${100 * w}%"></span></span><span class="mono mrow-v">${x ? `${fmtSets(x.done)}/${fmtSets(x.target)}` : fmtSets(wd.done[k])}<small>${x && x.dTarget ? t('mrDir', fmtSets(x.dDone), fmtSets(x.dTarget)) : t('mrDirNo', fmtSets(wd.dDone[k] || 0))}</small></span></button>`; };
     h += `<div class="group">${inPlan.map(mrow).join('')}</div>`;
     if (outPlan.length) h += sec(t('outOfPlan')) + `<div class="group">${outPlan.map(mrow).join('')}</div>`;
     h += `<p class="foot">${t('pgListFoot2')}</p>`;
@@ -2015,17 +2021,61 @@ function progExFor(k) {
   return { p, out };
 }
 function musExView(k) {
-  const { p, out } = progExFor(k);
-  const er = e => row({ title: esc(L(e.name)), sub: exSubTxt(e), a: 'exDetail', data: { id: e.id }, chev: true });
+  const er = e => row({ title: esc(L(e.name)), sub: exSubTxt(e) + ' · ×' + cfTxt(E.coefOf(e, k)), a: 'exDetail', data: { id: e.id }, chev: true });
   let h = sheetHead(L(MUSCLES[k]), '', doneBtn()) + '<div class="sheet-body">';
-  if (p) {
-    h += sec(t('musInProg', p.name)) + `<div class="group">${out.length ? out.map(o => row({ title: o.e ? esc(L(o.e.name)) : `<span class="acc">${t('exToPick')}</span>`, sub: `${esc(o.day.name)} · ${tn('nSetsS', o.x.sets)} · ${t(o.pr ? 'musMain' : 'musSec')}`, a: o.e ? 'exDetail' : '', data: o.e ? { id: o.e.id } : {}, chev: !!o.e })).join('') : `<div class="empty">${t('musNoneInProg')}</div>`}</div>`;
-  }
+  h += coefBlock(k); // v1.57 : prévu, fait, coefficient et séries pondérées de chaque exercice
   const all = filterEx('', k, ''), s2 = filterEx('', k, '', true);
   h += sec(t('musAllEx', all.length)) + `<div class="group">${all.map(er).join('') || `<div class="empty">${t('noResult')}</div>`}</div>`;
   if (s2.length) h += sec(t('alsoWorks')) + `<div class="group">${s2.map(er).join('')}</div>`;
   return h + '</div>';
 }
+// ---------- v1.57 : coefficient de chaque exercice pour un muscle (1 cible, 0,5 / 0,25 synergiste, 0 stabilisateur) ----------
+const cfTxt = v => nf(v, 2);
+const cfPill = (e, k) => { const c = E.coefOf(e, k); return `<button class="cf c${String(c).replace('.', '')}${E.coefEdited(e, k) ? ' ed' : ''}" data-a="coefOpen" data-id="${esc(e.id)}" data-k="${k}" aria-label="${t('cfEdit')}">×${cfTxt(c)}</button>`; };
+const cfRow = (title, sub, pill, w) => `<div class="row cf-row"><div class="row-main"><div class="row-title">${title}</div><div class="row-sub wrap">${sub}</div></div><div class="row-right cf-r">${pill}<b class="mono">= ${nf(w, 2)}</b></div></div>`;
+function coefBlock(k) {
+  const p = followedProgram(), f = p ? E.progFreq(p) : 1, wd = weekData(), x = wd.per[k];
+  let h = `<div class="stats two"><div class="stat"><b>${x && x.dTarget ? `${fmtSets(x.dDone)} / ${fmtSets(x.dTarget)}` : fmtSets(wd.dDone[k] || 0)}</b><span>${t('cfDirect')}</span></div><div class="stat"><b>${x ? `${fmtSets(x.done)} / ${fmtSets(x.target)}` : fmtSets(wd.done[k] || 0)}</b><span>${t('cfWeighted')}</span></div></div>`;
+  if (p) {
+    const rows = [];
+    p.days.forEach(day => day.items.forEach(it => {
+      const n = (+it.sets || 0) * f; if (!n) return;
+      const sub = esc(day.name) + ' · ' + (f > 1 ? t('cfSetsF', it.sets, f) : tn('nSetsS', it.sets));
+      if (it.exId) {
+        const e = exById(it.exId); if (!e || !E.coefMuscles(e).includes(k)) return;
+        rows.push(cfRow(esc(L(e.name)), sub, cfPill(e, k), n * E.coefOf(e, k)));
+      } else if (SLOTS[it.slot]?.m === k) rows.push(cfRow(`<span class="acc">${t('exToPick')}</span>`, sub, `<span class="cf c1">×1</span>`, n));
+    }));
+    h += sec(t('cfPlan', p.name)) + `<div class="group">${rows.join('') || `<div class="empty">${t('musNoneInProg')}</div>`}</div>`;
+  }
+  const since = E.weekStart(Date.now()), agg = {};
+  S.workouts.forEach(w => { if (w.start >= since) w.exercises.forEach(ex => { const n = E.countSets(ex); if (n) agg[ex.exId] = (agg[ex.exId] || 0) + n; }); });
+  const done = Object.entries(agg).map(([id, n]) => ({ e: exById(id), n })).filter(o => o.e && E.coefMuscles(o.e).includes(k)).sort((a, b) => b.n * E.coefOf(b.e, k) - a.n * E.coefOf(a.e, k));
+  h += sec(t('cfDone')) + `<div class="group">${done.map(o => cfRow(esc(L(o.e.name)), tn('nSetsS', o.n), cfPill(o.e, k), o.n * E.coefOf(o.e, k))).join('') || `<div class="empty">${t('cfNoneDone')}</div>`}</div>`;
+  return h + `<p class="foot">${t('cfFoot')}</p>`;
+}
+function coefView(id, k) {
+  const e = exById(id), cur = E.coefOf(e, k), base = E.baseCoef(e, k);
+  let h = sheetHead(L(MUSCLES[k]), '', doneBtn()) + '<div class="sheet-body">';
+  h += `<div class="group top"><div class="row"><div class="row-main"><div class="row-title">${esc(L(e.name))}</div><div class="row-sub wrap">${t('cfOf', L(MUSCLES[k]))}</div></div></div></div>`;
+  h += `<div class="group">${[[1, 'cfL1'], [0.5, 'cfL2'], [0.25, 'cfL3'], [0, 'cfL4']].map(([v, key]) => `<button class="row" data-a="coefSet" data-id="${esc(id)}" data-k="${k}" data-v="${v}" aria-pressed="${v === cur}"><div class="row-main"><div class="row-title"><span class="mono cf-v">${cfTxt(v)}</span> ${t(key)}${v === base ? ` <span class="role-tag">${t('cfDefault')}</span>` : ''}</div><div class="row-sub wrap">${t(key + 'd')}</div></div><span class="cf-ck">${v === cur ? ic.check : ''}</span></button>`).join('')}</div>`;
+  if (E.coefEdited(e, k)) h += `<div class="group">${row({ title: `<span class="acc">${t('cfReset', cfTxt(base))}</span>`, a: 'coefReset', data: { id, k } })}</div>`;
+  h += `<div class="group">${row({ title: `<span class="acc">${t('seeExCard')}</span>`, a: 'exDetail', data: { id }, chev: true })}</div>`;
+  return h + `<p class="foot">${t('cfFoot2')}</p></div>`;
+}
+const cfRefresh = () => { sheets.forEach((_, i) => refreshSheet(i)); render(); };
+A.coefOpen = d => { haptic(); openSheet(() => coefView(d.id, d.k)); };
+A.coefSet = d => {
+  const e = exById(d.id), v = +d.v, c = S.settings.coef = S.settings.coef || {};
+  if (v === E.baseCoef(e, d.k)) { if (c[d.id]) { delete c[d.id][d.k]; if (!Object.keys(c[d.id]).length) delete c[d.id]; } }
+  else (c[d.id] = c[d.id] || {})[d.k] = v;
+  if (!Object.keys(c).length) delete S.settings.coef;
+  save(); haptic(); cfRefresh();
+};
+A.coefReset = d => {
+  const c = S.settings.coef; if (c?.[d.id]) { delete c[d.id][d.k]; if (!Object.keys(c[d.id]).length) delete c[d.id]; if (!Object.keys(c).length) delete S.settings.coef; }
+  save(); haptic(); cfRefresh();
+};
 A.musEx = d => {
   const k = d.k; if (!k) return;
   if (tab === 'progress' && progSel !== k) { if (!progSel) progVB = null; progSel = k; render(); }
@@ -3925,7 +3975,7 @@ function settingsHtml() {
   h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
   h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.56' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.57' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 // v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
@@ -3938,7 +3988,7 @@ const SET_PAGES = [
   ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
   ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
-  ['about', 'about', () => ic.info, () => '1.56'],
+  ['about', 'about', () => ic.info, () => '1.57'],
 ];
 function vSettings() {
   const html = settingsHtml(), pages = {};
@@ -4863,7 +4913,7 @@ function recovery(now = Date.now()) {
     w.exercises.forEach(e => {
       const ex = exById(e.exId), n = E.countSets(e); if (!n) return;
       const add = (m, k) => { const R = BIG_M.includes(m) ? 72 : 48, rem = 1 - h / R; if (rem <= 0) return; ld[m] = (ld[m] || 0) + n * k * rem; until[m] = Math.max(until[m] || 0, R - h); };
-      ex.primaryMuscles.forEach(m => add(m, 1)); ex.secondaryMuscles.forEach(m => add(m, 0.5));
+      E.coefMuscles(ex).forEach(m => { const c = E.coefOf(ex, m); if (c) add(m, c); }); // v1.57 : mêmes coefficients que le volume
     });
   });
   return Object.keys(ld).map(m => ({ m, pct: Math.max(0, Math.round(100 * (1 - Math.min(1, ld[m] / 10)))), h: Math.ceil(until[m]) })).filter(x => x.pct < 100).sort((a, b) => a.pct - b.pct);
