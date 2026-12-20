@@ -1512,7 +1512,7 @@ A.openImport = () => openSheet(() => sheetHead(t('importShort'), cancelBtn(), `<
 A.doImport = () => {
   const pl = E.decodeShare($('impTxt')?.value);
   if (!pl) { toast(t('importNoCode')); return; }
-  if (pl.d) { importChallenge(pl); return; } // v1.36 : code de défi
+  if (pl.d === 1) { importChallenge(pl); return; } // v1.36 : code de défi
   const add = (Array.isArray(pl.c) ? pl.c : []).filter(c => c && typeof c.id === 'string' && c.id.startsWith('c_') && c.name && typeof c.name === 'object' && Array.isArray(c.primaryMuscles) && c.primaryMuscles.every(m => MUSCLES[m]));
   const known = id => EXERCISES.some(e => e.id === id) || S.custom.some(e => e.id === id) || add.some(e => e.id === id);
   const p = E.payloadToProgram(pl, known, uid, sl => !!SLOTS[sl]);
