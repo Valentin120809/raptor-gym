@@ -64,6 +64,12 @@ const LANGS = { fr: 0, en: 1, it: 2 };
 function t(k, ...a) {
   const e = T[k];
   let s = e ? (e[LANGS[S.settings.lang]] || e[0]) : k;
+  if (e && S.settings.unit === 'lb') {
+    // « {0} kg » : le nombre (en kg) est converti et l'unité devient lb
+    a = a.map((v, i) => { const m = s.match(new RegExp('\\{' + i + '\\}(?: |\u00a0)kg')); if (!m) return v; const n = typeof v === 'number' ? v : unNf(v); return isNaN(n) ? v : nf(n / LBK, 1); });
+    s = s.replace(/(\{\d\})( |\u00a0)kg/g, '$1$2lb');
+    if (LB_WORD.has(k)) s = s.replace(/\bkg\b/g, 'lb');
+  }
   a.forEach((v, i) => { s = s.split('{' + i + '}').join(v); });
   return s;
 }
@@ -72,6 +78,18 @@ const tn = (k, n, ...a) => t(n === 1 && T[k + '1'] ? k + '1' : k, n, ...a);
 const L = o => o ? (o[S.settings.lang] || o.fr || o.en || '') : '';
 const loc = () => ({ fr: 'fr-FR', en: 'en-GB', it: 'it-IT' })[S.settings.lang];
 const nf = (n, d = 1) => (+n || 0).toLocaleString(loc(), { maximumFractionDigits: d });
+// v1.53 : unité de poids. Tout reste enregistré en kg ; l'affichage et la saisie passent en livres si settings.unit === 'lb'.
+const LBK = 0.45359237;
+const isLb = () => S.settings.unit === 'lb';
+const uW = () => isLb() ? 'lb' : 'kg';
+const wv = kg => isLb() ? (+kg || 0) / LBK : +kg || 0;
+const nw = (kg, d = 1) => nf(wv(kg), d);
+const kw = (kg, d = 1) => nw(kg, d) + '\u00a0' + uW();
+const wIn = v => { const n = pn(v); return n === '' || !isLb() ? n : Math.round(n * LBK * 1000) / 1000; };
+// Nombre déjà formaté (fr « 1 234,5 », en « 1,234.5 », it « 1.234,5 ») → nombre
+const unNf = v => { let x = String(v).replace(/[\s\u00a0\u202f]/g, ''); x = S.settings.lang === 'en' ? x.replace(/,/g, '') : x.replace(/\./g, '').replace(',', '.'); return parseFloat(x); };
+// Textes où « kg » est un libellé sans nombre devant
+const LB_WORD = new Set(['weekVolume', 'pillKg', 'chVol', 'chRepsWMsg', 'goalMsg', 'increment']);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const dur = ms => { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h ? `${h} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
@@ -85,7 +103,7 @@ const $ = id => document.getElementById(id);
 const allEx = () => [...EXERCISES, ...S.custom];
 const exById = id => allEx().find(e => e.id === id) || { id, name: { fr: id }, primaryMuscles: [], secondaryMuscles: [], equipment: 'machine', category: 'isolation', bodyRegion: 'upper', tempo: [2, 0, 1, 0], instructions: {}, commonMistakes: {} };
 const exName = id => L(exById(id).name);
-const defInc = id => exById(id).bodyRegion === 'lower' ? 5 : 2.5;
+const defInc = id => isLb() ? (exById(id).bodyRegion === 'lower' ? 10 : 5) * LBK : exById(id).bodyRegion === 'lower' ? 5 : 2.5;
 
 // ================= Icônes (traits simples) =================
 const sv = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
@@ -180,19 +198,19 @@ const mq = matchMedia('(prefers-color-scheme: dark)');
 const mkP = (bg, card, label, o) => ({ '--bg': bg, '--card': card, '--label': label, '--label2': o.l2, '--label3': o.l3, '--sep': o.sep, '--fill': o.fill, '--glass': o.glass, '--glass-border': o.gb, '--shadow': o.sh, '--red': o.red, '--green': o.green, '--purple': o.pur });
 const LOOKS = {
   classic: { emo: '🍎', force: null, acc: null, halo: null },
-  beast: { emo: '🔥', force: 'dark', acc: ['#E5202E', '#E5202E'], onacc: '#fff', halo: ['#E5202E', '#6E0D14'], font: '-apple-system, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif', lr: 8, lb: 8,
+  beast: { emo: '🔥', force: 'dark', acc: ['#E5202E', '#E5202E'], onacc: '#fff', halo: ['#E5202E', '#6E0D14'], halos: { workout: ['#E5202E', '#6E0D14'], progress: ['#FF2D55', '#3A0A12'], nutrition: ['#E5202E', '#8A8A8E'], avatar: ['#9B111E', '#E5202E'], settings: ['#5A5A5E', '#E5202E'] }, font: '-apple-system, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif', lr: 8, lb: 8,
     dark: mkP('#0A0A0B', '#161618', '#F5F5F5', { l2: 'rgba(245,245,245,.62)', l3: 'rgba(245,245,245,.32)', sep: 'rgba(255,255,255,.1)', fill: 'rgba(255,255,255,.09)', glass: 'rgba(20,20,22,.74)', gb: 'rgba(229,32,46,.28)', sh: '0 8px 32px rgba(0,0,0,.7)', red: '#FF453A', green: '#3DDC84', pur: '#B866FF' }) },
-  clean: { emo: '🌸', force: null, acc: ['#E27D96', '#F0A0B5'], onacc: '#fff', halo: ['#F6B8C8', '#D9C2F0'], font: 'ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif', lr: 26, lb: 999,
+  clean: { emo: '🌸', force: null, acc: ['#E27D96', '#F0A0B5'], onacc: '#fff', halo: ['#F6B8C8', '#D9C2F0'], halos: { workout: ['#F6B8C8', '#D9C2F0'], progress: ['#F9C9D6', '#BFE6D8'], nutrition: ['#F7C6D0', '#FFF0B8'], avatar: ['#E2C4F4', '#F6B8C8'], settings: ['#EBDDD7', '#F6B8C8'] }, font: '"Avenir Next", ui-rounded, -apple-system, system-ui, sans-serif', lr: 24, lb: 999,
     light: mkP('#FBF5F0', '#FFFFFF', '#3B2F2F', { l2: 'rgba(80,55,55,.62)', l3: 'rgba(80,55,55,.3)', sep: 'rgba(150,100,100,.16)', fill: 'rgba(226,160,170,.16)', glass: 'rgba(255,250,246,.78)', gb: 'rgba(255,255,255,.85)', sh: '0 10px 30px rgba(226,125,150,.2)', red: '#E0566B', green: '#5DB985', pur: '#B48AD8' }),
     dark: mkP('#1B1417', '#291F24', '#F7ECEE', { l2: 'rgba(247,236,238,.62)', l3: 'rgba(247,236,238,.32)', sep: 'rgba(255,200,215,.14)', fill: 'rgba(255,170,195,.13)', glass: 'rgba(41,31,36,.7)', gb: 'rgba(255,255,255,.1)', sh: '0 10px 30px rgba(0,0,0,.5)', red: '#FF6B84', green: '#6FD39B', pur: '#C9A0EE' }) },
-  neon: { emo: '⚡', force: 'dark', acc: ['#00E5FF', '#00E5FF'], onacc: '#001318', halo: ['#00E5FF', '#C77DFF'], font: '-apple-system, "SF Pro Display", system-ui, sans-serif', lr: 16, lb: 14,
+  neon: { emo: '⚡', force: 'dark', acc: ['#00E5FF', '#00E5FF'], onacc: '#001318', halo: ['#00E5FF', '#C77DFF'], halos: { workout: ['#00E5FF', '#C77DFF'], progress: ['#00F5A0', '#00E5FF'], nutrition: ['#FF4DD8', '#FFE34D'], avatar: ['#C77DFF', '#FF4DD8'], settings: ['#4D7CFF', '#00E5FF'] }, font: '-apple-system, "SF Pro Display", system-ui, sans-serif', lr: 16, lb: 14,
     dark: mkP('#050508', '#0E0E15', '#F2F6FF', { l2: 'rgba(222,228,255,.64)', l3: 'rgba(222,228,255,.32)', sep: 'rgba(130,150,255,.18)', fill: 'rgba(150,130,255,.14)', glass: 'rgba(12,12,20,.72)', gb: 'rgba(0,229,255,.3)', sh: '0 0 26px rgba(0,229,255,.14)', red: '#FF4D6D', green: '#00F5A0', pur: '#C77DFF' }) },
-  jurassic: { emo: '🦖', force: 'dark', acc: ['#B6F23A', '#B6F23A'], onacc: '#0B1A0E', halo: ['#B6F23A', '#1F7A3A'], font: '"Avenir Next Condensed", "Avenir Next", -apple-system, system-ui, sans-serif', lr: 12, lb: 10,
+  jurassic: { emo: '🦖', force: 'dark', acc: ['#B6F23A', '#B6F23A'], onacc: '#0B1A0E', halo: ['#B6F23A', '#1F7A3A'], halos: { workout: ['#B6F23A', '#1F7A3A'], progress: ['#3DDC84', '#0F5132'], nutrition: ['#E8D44D', '#2E7D32'], avatar: ['#5FBF3A', '#B6F23A'], settings: ['#2E5E3A', '#B6F23A'] }, font: '"Avenir Next Condensed", "Avenir Next", -apple-system, system-ui, sans-serif', lr: 12, lb: 10,
     dark: mkP('#07120B', '#112219', '#EAF5E4', { l2: 'rgba(214,236,206,.62)', l3: 'rgba(214,236,206,.32)', sep: 'rgba(170,215,140,.18)', fill: 'rgba(150,200,120,.14)', glass: 'rgba(14,30,20,.72)', gb: 'rgba(182,242,58,.2)', sh: '0 8px 30px rgba(0,0,0,.6)', red: '#FF5A4F', green: '#7DD56F', pur: '#B58CF0' }) },
   mono: { emo: '⚫', force: null, acc: ['#0B0B0B', '#F4F4F2'], onacc: ['#fff', '#0B0B0B'], halo: null, font: 'ui-serif, "New York", Georgia, serif', lr: 6, lb: 6,
     light: mkP('#F4F4F2', '#FFFFFF', '#0B0B0B', { l2: 'rgba(0,0,0,.58)', l3: 'rgba(0,0,0,.3)', sep: 'rgba(0,0,0,.14)', fill: 'rgba(0,0,0,.06)', glass: 'rgba(255,255,255,.82)', gb: 'rgba(0,0,0,.12)', sh: '0 2px 10px rgba(0,0,0,.07)', red: '#D0021B', green: '#1B7F3B', pur: '#5A2CA0' }),
     dark: mkP('#0B0B0B', '#171717', '#F4F4F2', { l2: 'rgba(244,244,242,.6)', l3: 'rgba(244,244,242,.3)', sep: 'rgba(255,255,255,.16)', fill: 'rgba(255,255,255,.09)', glass: 'rgba(23,23,23,.8)', gb: 'rgba(255,255,255,.16)', sh: '0 2px 10px rgba(0,0,0,.5)', red: '#FF5A4F', green: '#4CD97B', pur: '#B58CF0' }) },
-  retro: { emo: '👾', force: 'dark', acc: ['#FFD60A', '#FFD60A'], onacc: '#1B1035', halo: ['#FF4DB8', '#5CE1FF'], font: 'ui-monospace, "SF Mono", Menlo, monospace', lr: 0, lb: 0,
+  retro: { emo: '👾', force: 'dark', acc: ['#FFD60A', '#FFD60A'], onacc: '#1B1035', halo: ['#FF4DB8', '#5CE1FF'], halos: { workout: ['#FF4DB8', '#5CE1FF'], progress: ['#5CFF9D', '#5CE1FF'], nutrition: ['#FFD60A', '#FF4DB8'], avatar: ['#B57BFF', '#FF4DB8'], settings: ['#5CE1FF', '#B57BFF'] }, font: 'ui-monospace, "SF Mono", Menlo, monospace', lr: 0, lb: 0,
     dark: mkP('#1B1035', '#2B1B55', '#F4EEFF', { l2: 'rgba(244,238,255,.68)', l3: 'rgba(244,238,255,.34)', sep: 'rgba(244,238,255,.24)', fill: 'rgba(244,238,255,.12)', glass: 'rgba(43,27,85,.94)', gb: 'rgba(0,0,0,.7)', sh: '4px 4px 0 rgba(0,0,0,.6)', red: '#FF4D6A', green: '#5CFF9D', pur: '#B57BFF' }) },
 };
 const LOOK_ORDER = ['classic', 'beast', 'clean', 'neon', 'jurassic', 'mono', 'retro'];
@@ -208,6 +226,8 @@ function applyTheme() {
   // Palette de l'esthétique (retirée si on revient à Classique : les couleurs d'origine du CSS reprennent)
   lookVars.forEach(k => root.style.removeProperty(k)); lookVars = [];
   const put = (k, v) => { root.style.setProperty(k, v); lookVars.push(k); };
+  // v1.53 : calque de décor plein écran (motif propre à chaque esthétique, voir #lookfx dans style.css)
+  if (!document.getElementById('lookfx') && document.body) { const fx = document.createElement('div'); fx.id = 'lookfx'; fx.setAttribute('aria-hidden', 'true'); document.body.prepend(fx); }
   if (lk === 'classic') delete root.dataset.look;
   else {
     root.dataset.look = lk;
@@ -563,7 +583,7 @@ function barChart(vals, labels) {
   return `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">${vals.map((v, i) => {
     const h = (H - pb - pt) * v / max, x = 5 + i * bw + bw * 0.18, y = H - pb - h;
     return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${Math.max(h, 1.5).toFixed(1)}" rx="4" style="fill:var(--accent);opacity:${i === n - 1 ? 1 : 0.45}"/><text x="${(5 + i * bw + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${labels[i]}</text>`;
-  }).join('')}<text x="${W - 4}" y="10" text-anchor="end">${nf(max, 0)} kg</text></svg>`;
+  }).join('')}<text x="${W - 4}" y="10" text-anchor="end">${kw(max, 0)}</text></svg>`;
 }
 
 // v1.28 : onglet Avatar = buste simple (même style que les autres onglets)
@@ -679,7 +699,7 @@ function vWorkout() {
   const recent = [...S.workouts].sort((a, b) => b.start - a.start).slice(0, 3);
   if (recent.length) {
     h += sec(t('recentWorkouts'));
-    h += `<div class="group">${recent.map(w => row({ title: esc(w.name), sub: dStr(w.start, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + dur(w.end - w.start), right: nf(E.volume(w), 0) + ' kg', a: 'openWorkout', data: { id: w.id }, chev: true })).join('')}</div>`;
+    h += `<div class="group">${recent.map(w => row({ title: esc(w.name), sub: dStr(w.start, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + dur(w.end - w.start), right: kw(E.volume(w), 0), a: 'openWorkout', data: { id: w.id }, chev: true })).join('')}</div>`;
   }
   return h;
 }
@@ -869,8 +889,8 @@ function exCard(ex, i, w) {
   if (ln) h += `<div class="last-note">${ic.note}<span><b>${t('lastTime', dStr(ln.date))}</b> ${esc(ln.text)}</span></div>`;
   if (sug) h += sugBadge(sug, i);
   const wu = warmupFor(ex);
-  if (wu) h += `<div class="sug wu"><span class="sug-ic">${ic.flame}</span><span class="sug-txt">${t('warmupFor', nf(wu.work))} <span class="mono">${wu.map(x => nf(x.w) + '\u00a0kg\u00a0×\u00a0' + x.r).join(' · ')}</span></span><button class="sug-btn" data-a="addWarmup" data-i="${i}">${t('add')}</button><button class="sug-x" data-a="dismissWarmup" data-i="${i}" aria-label="${t('ignore')}">${ic.x}</button></div>`;
-  h += `<div class="sets"><div class="set-row head"><span>${t('set')}</span><span>${t('previous')}</span><span>kg</span><span>${t(exById(ex.exId).timed ? 'secs' : 'reps')}</span><span>${effLabel()}</span><span></span></div>`;
+  if (wu) h += `<div class="sug wu"><span class="sug-ic">${ic.flame}</span><span class="sug-txt">${t('warmupFor', nf(wu.work))} <span class="mono">${wu.map(x => kw(x.w) + '\u00a0×\u00a0' + x.r).join(' · ')}</span></span><button class="sug-btn" data-a="addWarmup" data-i="${i}">${t('add')}</button><button class="sug-x" data-a="dismissWarmup" data-i="${i}" aria-label="${t('ignore')}">${ic.x}</button></div>`;
+  h += `<div class="sets"><div class="set-row head"><span>${t('set')}</span><span>${t('previous')}</span><span>${uW()}</span><span>${t(exById(ex.exId).timed ? 'secs' : 'reps')}</span><span>${effLabel()}</span><span></span></div>`;
   let n = 0;
   ex.sets.forEach((s, j) => {
     const label = s.type === 'n' ? String(++n) : t('type_' + s.type + '_s');
@@ -878,7 +898,7 @@ function exCard(ex, i, w) {
     h += `<div class="set-row${s.done ? ' done' : ''}${setMissing(ex, s) ? ' miss' : ''}">
       <button class="set-type t-${s.type}" data-a="setType" data-i="${i}" data-j="${j}" aria-label="${t('setType')}">${label}</button>
       <button class="prev mono" data-a="usePrev" data-i="${i}" data-j="${j}">${p ? nf(p.w) + '×' + p.r : '–'}</button>
-      <input class="mono" inputmode="decimal" enterkeyhint="next" placeholder="${p ? esc(nf(p.w)) : ''}" value="${esc(s.w === '' ? '' : nf(s.w, 2))}" data-c="setW" data-i="${i}" data-j="${j}" aria-label="kg">
+      <input class="mono" inputmode="decimal" enterkeyhint="next" placeholder="${p ? esc(nw(p.w)) : ''}" value="${esc(s.w === '' ? '' : nw(s.w, 2))}" data-c="setW" data-i="${i}" data-j="${j}" aria-label="${uW()}">
       <input class="mono" inputmode="numeric" enterkeyhint="done" placeholder="${p ? esc(p.r) : ''}" value="${esc(s.r)}" data-c="setR" data-i="${i}" data-j="${j}" aria-label="${t('reps')}">
       <select class="mono" data-c="setRpe" data-i="${i}" data-j="${j}" aria-label="${effLabel()}">${rpeOptions(s.rpe)}</select>
       <button class="check${s.done ? ' on' : ''}" data-a="toggleSet" data-i="${i}" data-j="${j}" aria-label="${t('validateSet')}">${ic.check}</button></div>`;
@@ -916,7 +936,8 @@ function syncRow(i, j) {
 }
 C.wName = (d, el) => { S.active.name = el.value.trim() || t('freeWorkout'); save(); };
 C.wNotes = (d, el) => { S.active.notes = el.value; save(); };
-C.setW = (d, el) => { AX(d).sets[+d.j].w = pn(el.value); save(); };
+A.setUnit = d => { S.settings.unit = d.k === 'lb' ? 'lb' : 'kg'; save(); haptic(); render(); };
+C.setW = (d, el) => { AX(d).sets[+d.j].w = wIn(el.value); save(); };
 C.setR = (d, el) => { const v = pn(el.value); AX(d).sets[+d.j].r = v === '' ? '' : Math.round(v); save(); };
 C.setRpe = (d, el) => { AX(d).sets[+d.j].rpe = el.value === '' ? '' : +el.value; save(); };
 C.exNote = (d, el) => { AX(d).notes = el.value; save(); };
@@ -1073,9 +1094,9 @@ A.finishWorkout = async () => {
   S.workouts.push(rec); S.active = null; S.timer = null; liveStop(); save(); render(); haptic();
   const nSets = rec.exercises.reduce((a, e) => a + e.sets.length, 0);
   openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="done-hero">${doneHeroHtml(rec, pep)}<h2>${t('wellDone')}</h2><p>${esc(rec.name)}</p></div>
-    <div class="stats">${stat(dur(rec.end - rec.start), t('duration'))}${stat(nf(E.volume(rec), 0) + ' kg', t('volume'))}${stat(nSets, t('sets'))}</div>
-    ${goals.length ? sec(t('goalReached')) + `<div class="group">${goals.map(x => row({ title: `<span class="pr">${ic.target}</span>${esc(exName(x.exId))}`, right: nf(x.g) + ' kg' })).join('')}</div>` : ''}
-    ${prs.length ? sec(t('newRecords')) + `<div class="group">${prs.map(p => row({ title: `<span class="pr">${ic.trophy}</span>${esc(exName(p.exId))}`, right: nf(p.e1rm) + ' kg' })).join('')}</div><p class="foot">${t('e1rmNote')}</p>` : ''}${wsBox(rec)}${doneFeatsHtml(rec)}</div>`);
+    <div class="stats">${stat(dur(rec.end - rec.start), t('duration'))}${stat(kw(E.volume(rec), 0), t('volume'))}${stat(nSets, t('sets'))}</div>
+    ${goals.length ? sec(t('goalReached')) + `<div class="group">${goals.map(x => row({ title: `<span class="pr">${ic.target}</span>${esc(exName(x.exId))}`, right: kw(x.g) })).join('')}</div>` : ''}
+    ${prs.length ? sec(t('newRecords')) + `<div class="group">${prs.map(p => row({ title: `<span class="pr">${ic.trophy}</span>${esc(exName(p.exId))}`, right: kw(p.e1rm) })).join('')}</div><p class="foot">${t('e1rmNote')}</p>` : ''}${wsBox(rec)}${doneFeatsHtml(rec)}</div>`);
 };
 const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${esc(l)}</span></div>`;
 
@@ -1411,7 +1432,7 @@ function editor(id) {
           <div class="pi-fields">
             <label><span>${t('sets')}</span><input class="mono" inputmode="numeric" value="${it.sets}" data-c="piField" data-f="sets" ${dd}></label>
             <label><span>${t(exById(it.exId).timed ? 'secs' : 'reps')}</span><span class="range"><input class="mono" inputmode="numeric" value="${it.min}" data-c="piField" data-f="min" ${dd}>–<input class="mono" inputmode="numeric" value="${it.max}" data-c="piField" data-f="max" ${dd}></span></label>
-            <label><span>${t('increment')}</span><input class="mono" inputmode="decimal" value="${nf(it.inc, 2)}" data-c="piField" data-f="inc" ${dd}></label>
+            <label><span>${t('increment')}</span><input class="mono" inputmode="decimal" value="${nw(it.inc, 2)}" data-c="piField" data-f="inc" ${dd}></label>
             <label><span>${t('rest')}</span><select class="mono" data-c="piField" data-f="rest" ${dd}>${restSelect(it)}</select></label>
           </div></div>`;
       });
@@ -1445,7 +1466,7 @@ C.dayName = (d, el) => { P(d.id).days[+d.di].name = el.value = el.value.trim() |
 I.dayFit = (d, el) => { el.parentNode.dataset.v = el.value; };
 C.piField = (d, el) => {
   const it = P(d.id).days[+d.di].items[+d.ii];
-  let v = pn(el.value);
+  let v = d.f === 'inc' ? wIn(el.value) : pn(el.value);
   if (d.f === 'inc') { it.inc = v === '' ? defInc(it.exId) : Math.max(0, v); }
   else if (d.f === 'rest') it.rest = el.value === '' ? null : +el.value;
   else { v = Math.max(1, Math.round(+v || 1)); it[d.f] = v; if (it.min > it.max) { if (d.f === 'min') it.max = it.min; else it.min = it.max; } }
@@ -1454,7 +1475,7 @@ C.piField = (d, el) => {
   // la case que l'on vient de toucher et iOS fermerait le clavier.
   const box = el.closest('.pi-fields'); if (!box) return refreshSheet();
   const put = (f, val) => { const x = box.querySelector(`[data-f="${f}"]`); if (x && x.tagName === 'INPUT') x.value = val; };
-  put('sets', it.sets); put('min', it.min); put('max', it.max); put('inc', nf(it.inc, 2));
+  put('sets', it.sets); put('min', it.min); put('max', it.max); put('inc', nw(it.inc, 2));
   // Le repos auto dépend de la fourchette (6 reps ou moins = plus long) : libellé mis à jour en direct
   const o = box.querySelector('select[data-f="rest"] option[value=""]'); if (o) o.textContent = restAutoLabel(it);
 };
@@ -1633,7 +1654,7 @@ A.exDetail = d => {
     h += exPhotoHtml(e); // v1.38
     if (mvh) h += sec(t('movement')) + `<div class="group mv-card">${e.timed ? '' : `<span class="mv-ph" id="mvPh"></span>`}${mvh}${e.timed ? '' : tempoAnim(tp)}</div>`;
     if (sess.length && !noRecords(id)) {
-      h += sec(t('records')) + `<div class="stats">${stat(rec.e1rm ? nf(rec.e1rm) + ' kg' : '–', t('e1rm'))}${stat(nf(rec.maxW) + ' kg', t('maxLoad'))}${stat(rec.bestSet ? nf(rec.bestSet.w) + '×' + rec.bestSet.r : '–', t('bestSet'))}</div>`;
+      h += sec(t('records')) + `<div class="stats">${stat(rec.e1rm ? kw(rec.e1rm) : '–', t('e1rm'))}${stat(kw(rec.maxW), t('maxLoad'))}${stat(rec.bestSet ? nw(rec.bestSet.w) + '×' + rec.bestSet.r : '–', t('bestSet'))}</div>`;
       h += goalRow(id, rec.e1rm);
       h += strengthHtml(e, rec); // v1.38
       if (lightOn(id)) h += `<p class="foot acc">${t('stallActive')}</p>`;
@@ -1688,9 +1709,9 @@ function goalRow(id, e1rm) {
 }
 A.setGoal = async d => {
   const g = S.goals[d.id];
-  const v = await askText(t('goalTitle'), { value: g ? nf(g, 2) : '', numeric: true, placeholder: 'kg', msg: t('goalMsg') });
+  const v = await askText(t('goalTitle'), { value: g ? nw(g, 2) : '', numeric: true, placeholder: uW(), msg: t('goalMsg') });
   if (v == null) return;
-  const n = pn(v);
+  const n = wIn(v);
   if (n === '' || !(n > 0)) delete S.goals[d.id]; else S.goals[d.id] = n;
   save(); refreshSheet(); render(); haptic();
 };
@@ -1835,16 +1856,16 @@ A.pcBar = d => { pc.bar = +d.k; refreshSheet(); };
 A.openPlates = () => openPlates();
 let rm = { w: '', r: '' };
 A.openRm = () => openSheet(() => sheetHead(t('rmCalc'), '', doneBtn()) + `<div class="sheet-body"><div class="group top">
-  <label class="frow"><span>${t('weight')}</span><span><input class="num mono" inputmode="decimal" value="${rm.w === '' ? '' : nf(rm.w, 2)}" data-in="rmIn" data-f="w" placeholder="80"> kg</span></label>
+  <label class="frow"><span>${t('weight')}</span><span><input class="num mono" inputmode="decimal" value="${rm.w === '' ? '' : nw(rm.w, 2)}" data-in="rmIn" data-f="w" placeholder="${isLb() ? 175 : 80}"> ${uW()}</span></label>
   <label class="frow"><span>${t('reps')}</span><span><input class="num mono" inputmode="numeric" value="${rm.r}" data-in="rmIn" data-f="r" placeholder="8"></span></label></div>
   <div id="rmRes">${rmRes()}</div><p class="foot">${t('rmFoot')}</p></div>`);
 function rmRes() {
   const e = E.epley(rm.w, rm.r);
   if (!e) return `<div class="empty center">${+rm.r > 12 ? t('rmTooMany') : t('rmEnter')}</div>`;
-  return `<div class="stats one"><div class="stat"><b>${nf(e)} kg</b><span>${t('e1rm')}</span></div></div>` + sec(t('loadForReps')) +
-    `<div class="group">${[1, 2, 3, 4, 5, 6, 8, 10, 12].map(r => row({ title: r === 1 ? t('oneRep') : t('nReps', r), right: `<span class="mono">${nf(E.roundTo(E.loadForReps(e, r), 0.5))} kg · ${Math.round(100 / (1 + r / 30))} %</span>` })).join('')}</div>`;
+  return `<div class="stats one"><div class="stat"><b>${kw(e)}</b><span>${t('e1rm')}</span></div></div>` + sec(t('loadForReps')) +
+    `<div class="group">${[1, 2, 3, 4, 5, 6, 8, 10, 12].map(r => row({ title: r === 1 ? t('oneRep') : t('nReps', r), right: `<span class="mono">${kw(E.roundTo(E.loadForReps(e, r), 0.5))} · ${Math.round(100 / (1 + r / 30))} %</span>` })).join('')}</div>`;
 }
-I.rmIn = (d, el) => { const v = pn(el.value); rm[d.f] = d.f === 'r' && v !== '' ? Math.round(v) : v; $('rmRes').innerHTML = rmRes(); };
+I.rmIn = (d, el) => { const v = d.f === 'w' ? wIn(el.value) : pn(el.value); rm[d.f] = d.f === 'r' && v !== '' ? Math.round(v) : v; $('rmRes').innerHTML = rmRes(); };
 
 // ================= Onglet Progrès =================
 let calBase = null;
@@ -1882,7 +1903,7 @@ function weekHero(ws, thisWeek) {
   let h = `<section class="wk-hero"><div class="wkh-top"><div class="wk-pills">
     <span class="gpill"><b>${thisWeek.length}</b>${tn('pillSessions', thisWeek.length)}</span>
     <span class="gpill">${ic.flame}<b>${E.dayStreak(ws, Date.now())}</b>${t('pillStreak')}</span>
-    <span class="gpill"><b>${nf(vol, 0)}</b>${t('pillKg')}</span>
+    <span class="gpill"><b>${nw(vol, 0)}</b>${t('pillKg')}</span>
     <button class="gpill acc" data-a="openRecap">${ic.recap}${t('pillRecap')}</button></div>${rg}</div>`;
   if (progSel) {
     const view = ZOOM_VIEW[progSel] || 'front';
@@ -1969,7 +1990,7 @@ function vProgress() {
     h += sec(t('weeklyVolume')) + `<div class="group chart">${ws.length ? barChart(vals, labels) : `<div class="chart-empty">${t('noData')}</div>`}</div>`;
     h += sec(t('history'));
     const hist = [...ws].sort((a, b) => b.start - a.start);
-    h += hist.length ? `<div class="group">${hist.map(w => row({ title: esc(w.name), sub: dStr(w.start, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + dur(w.end - w.start), right: `<span class="mono">${nf(E.volume(w), 0)} kg</span>`, a: 'openWorkout', data: { id: w.id }, chev: true })).join('')}</div>` : `<div class="group"><div class="empty">${t('noWorkout')}</div></div>`;
+    h += hist.length ? `<div class="group">${hist.map(w => row({ title: esc(w.name), sub: dStr(w.start, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + dur(w.end - w.start), right: `<span class="mono">${kw(E.volume(w), 0)}</span>`, a: 'openWorkout', data: { id: w.id }, chev: true })).join('')}</div>` : `<div class="group"><div class="empty">${t('noWorkout')}</div></div>`;
     return h;
   }
   if (progSeg === 'records') {
@@ -1977,7 +1998,7 @@ function vProgress() {
     const ids = [...new Set(ws.flatMap(w => w.exercises.map(e => e.exId)))];
     const recs = ids.filter(id => !noRecords(id)).map(id => ({ id, r: E.records(E.sessionsFor(ws, id)) })).filter(x => x.r.maxW > 0 || x.r.e1rm > 0).sort((a, b) => b.r.e1rm - a.r.e1rm);
     h += sec(t('records'));
-    h += recs.length ? `<div class="group">${recs.map(x => row({ title: esc(exName(x.id)), sub: t('maxLoad') + ' ' + nf(x.r.maxW) + ' kg' + (S.goals[x.id] ? ' · ' + t('goalShort', nf(S.goals[x.id]), Math.min(100, Math.round(100 * x.r.e1rm / S.goals[x.id]))) : ''), right: x.r.e1rm ? `<span class="mono">${nf(x.r.e1rm)} kg</span>` : '', a: 'exDetail', data: { id: x.id }, chev: true })).join('')}</div><p class="foot">${t('e1rmNote')}</p>` : `<div class="group"><div class="empty">${t('noRecords')}</div></div>`;
+    h += recs.length ? `<div class="group">${recs.map(x => row({ title: esc(exName(x.id)), sub: t('maxLoad') + ' ' + kw(x.r.maxW) + (S.goals[x.id] ? ' · ' + t('goalShort', nf(S.goals[x.id]), Math.min(100, Math.round(100 * x.r.e1rm / S.goals[x.id]))) : ''), right: x.r.e1rm ? `<span class="mono">${kw(x.r.e1rm)}</span>` : '', a: 'exDetail', data: { id: x.id }, chev: true })).join('')}</div><p class="foot">${t('e1rmNote')}</p>` : `<div class="group"><div class="empty">${t('noRecords')}</div></div>`;
     return h;
   }
   // Corps : poids, mensurations et photos
@@ -1986,7 +2007,7 @@ function vProgress() {
   const pts = body.filter(b => b.w).map(b => ({ x: b.ts, y: b.w }));
   h += `<div class="group chart">${pts.length ? lineChart(pts) : `<div class="chart-empty">${t('noBody')}</div>`}</div>`;
   h += weightTrendHtml(body); // v1.38
-  if (body.length) h += `<div class="group top">${body.slice(-5).reverse().map(b => row({ title: dStr(b.ts, { day: 'numeric', month: 'long', year: 'numeric' }), sub: bodyTxt(b), right: b.w ? `<span class="mono">${nf(b.w)} kg</span>` : '', a: 'bodyMenu', data: { id: b.id } })).join('')}</div>`;
+  if (body.length) h += `<div class="group top">${body.slice(-5).reverse().map(b => row({ title: dStr(b.ts, { day: 'numeric', month: 'long', year: 'numeric' }), sub: bodyTxt(b), right: b.w ? `<span class="mono">${kw(b.w)}</span>` : '', a: 'bodyMenu', data: { id: b.id } })).join('')}</div>`;
   const lastPh = PHOTOS.at(-1);
   h += sec(t('photos')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.photo}</span>${t('photos')}`, sub: PHOTOS.length ? tn('nPhotos', PHOTOS.length) + ' · ' + dStr(lastPh.ts, { day: 'numeric', month: 'long' }) : t('photosSub'), a: 'openPhotos', chev: true })}</div>`;
   return h;
@@ -2009,11 +2030,11 @@ A.openWorkout = d => {
     const w = S.workouts.find(x => x.id === id); if (!w) return '';
     let h = sheetHead(w.name, `<button class="txt" data-a="editWorkout" data-id="${id}">${t('edit')}</button>`, doneBtn()) + '<div class="sheet-body">';
     h += `<p class="foot top">${dStr(w.start, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>`;
-    h += `<div class="stats">${stat(dur(w.end - w.start), t('duration'))}${stat(nf(E.volume(w), 0) + ' kg', t('volume'))}${stat(w.exercises.reduce((a, e) => a + e.sets.length, 0), t('sets'))}</div>`;
+    h += `<div class="stats">${stat(dur(w.end - w.start), t('duration'))}${stat(kw(E.volume(w), 0), t('volume'))}${stat(w.exercises.reduce((a, e) => a + e.sets.length, 0), t('sets'))}</div>`;
     w.exercises.forEach((e, i) => {
       let n = 0;
       const linked = e.ss || (i > 0 && w.exercises[i - 1].ss);
-      h += `<h2 class="sec">${linked ? `<span class="acc">${t('superset')} · </span>` : ''}${esc(exName(e.exId))}</h2><div class="group${linked ? ' ss' : ''}">${e.sets.map(s => row({ title: `<span class="set-badge t-${s.type}">${s.type === 'n' ? ++n : t('type_' + s.type + '_s')}</span><span class="mono">${+s.w || !needW(e.exId) ? nf(s.w) : '–'} kg × ${+s.r > 0 ? s.r : '–'}</span>`, sub: s.note ? esc(s.note) : '', right: s.rpe !== '' && s.rpe != null ? `<span class="mono">${effTxt(s.rpe)}</span>` : '' })).join('')}${e.notes ? `<div class="row"><div class="row-sub wrap">${esc(e.notes)}</div></div>` : ''}</div>`;
+      h += `<h2 class="sec">${linked ? `<span class="acc">${t('superset')} · </span>` : ''}${esc(exName(e.exId))}</h2><div class="group${linked ? ' ss' : ''}">${e.sets.map(s => row({ title: `<span class="set-badge t-${s.type}">${s.type === 'n' ? ++n : t('type_' + s.type + '_s')}</span><span class="mono">${+s.w || !needW(e.exId) ? nw(s.w) : '–'}\u00a0${uW()} × ${+s.r > 0 ? s.r : '–'}</span>`, sub: s.note ? esc(s.note) : '', right: s.rpe !== '' && s.rpe != null ? `<span class="mono">${effTxt(s.rpe)}</span>` : '' })).join('')}${e.notes ? `<div class="row"><div class="row-sub wrap">${esc(e.notes)}</div></div>` : ''}</div>`;
     });
     if (w.notes) h += sec(t('workoutNotes')) + `<div class="group"><div class="row"><div class="row-main wrap">${esc(w.notes)}</div></div></div>`;
     h += wsBox(w);
@@ -2040,11 +2061,11 @@ function renderEdit() {
     <label class="frow"><span>${t('duration')}</span><span><input class="num mono" inputmode="numeric" value="${Math.round((ed.end - ed.start) / 60000)}" data-c="edDur"> min</span></label></div>`;
   ed.exercises.forEach((e, i) => {
     h += `<div class="sec-row"><h2 class="sec flat">${esc(exName(e.exId))}</h2><span><button class="icon-btn sm" data-a="edMove" data-i="${i}" data-dir="-1"${i ? '' : ' disabled'} aria-label="${t('moveUp')}">${ic.up}</button><button class="icon-btn sm danger" data-a="edDelEx" data-i="${i}" aria-label="${t('removeEx')}">${ic.trash}</button></span></div><div class="group">`;
-    h += `<div class="ed-row head"><span>${t('type')}</span><span>kg</span><span>${t('reps')}</span><span>${effLabel()}</span><span></span></div>`;
+    h += `<div class="ed-row head"><span>${t('type')}</span><span>${uW()}</span><span>${t('reps')}</span><span>${effLabel()}</span><span></span></div>`;
     e.sets.forEach((st, j) => {
       const dd = `data-i="${i}" data-j="${j}"`;
       h += `<div class="ed-row"><select data-c="edSet" data-f="type" ${dd}>${typeOpts(st.type)}</select>
-        <input class="mono" inputmode="decimal" value="${st.w === '' ? '' : nf(st.w, 2)}" data-c="edSet" data-f="w" ${dd}>
+        <input class="mono" inputmode="decimal" value="${st.w === '' ? '' : nw(st.w, 2)}" data-c="edSet" data-f="w" ${dd}>
         <input class="mono" inputmode="numeric" value="${+st.r > 0 ? st.r : ''}" placeholder="–" data-c="edSet" data-f="r" ${dd}>
         <select class="mono" data-c="edSet" data-f="rpe" ${dd}>${rpeOptions(st.rpe)}</select>
         <button class="icon-btn sm danger" data-a="edDelSet" ${dd} aria-label="${t('delete')}">${ic.x}</button></div>`;
@@ -2110,10 +2131,10 @@ A.delWorkout = async d => {
   if (v) { S.workouts = S.workouts.filter(w => w.id !== d.id); save(); closeSheet(); render(); }
 };
 A.addBody = () => openSheet(() => sheetHead(t('newMeasure'), cancelBtn(), `<button class="txt bold" data-a="saveBody">${t('add')}</button>`) + `<div class="sheet-body"><div class="group top">
-  ${[['bw', 'weight', 'kg'], ['bwaist', 'waist', 'cm'], ['bchest', 'chestM', 'cm'], ['barm', 'arm', 'cm'], ['bthigh', 'thigh', 'cm'], ['bneck', 'neck', 'cm'], ['bhips', 'hips', 'cm']].map(([idd, l, u]) => `<label class="frow"><span>${t(l)}</span><span><input class="num mono" id="${idd}" inputmode="decimal" placeholder="–"> ${u}</span></label>`).join('')}
+  ${[['bw', 'weight', uW()], ['bwaist', 'waist', 'cm'], ['bchest', 'chestM', 'cm'], ['barm', 'arm', 'cm'], ['bthigh', 'thigh', 'cm'], ['bneck', 'neck', 'cm'], ['bhips', 'hips', 'cm']].map(([idd, l, u]) => `<label class="frow"><span>${t(l)}</span><span><input class="num mono" id="${idd}" inputmode="decimal" placeholder="–"> ${u}</span></label>`).join('')}
   </div><p class="foot">${t('measureFoot')}</p></div>`);
 A.saveBody = () => {
-  const b = { id: uid(), ts: Date.now(), w: pn($('bw').value), waist: pn($('bwaist').value), chest: pn($('bchest').value), arm: pn($('barm').value), thigh: pn($('bthigh').value), neck: pn($('bneck').value), hips: pn($('bhips').value) };
+  const b = { id: uid(), ts: Date.now(), w: wIn($('bw').value), waist: pn($('bwaist').value), chest: pn($('bchest').value), arm: pn($('barm').value), thigh: pn($('bthigh').value), neck: pn($('bneck').value), hips: pn($('bhips').value) };
   if (['w', 'waist', 'chest', 'arm', 'thigh', 'neck', 'hips'].every(k => b[k] === '')) { toast(t('enterValue')); return; }
   S.body.push(b); save(); closeSheet(); render(); haptic();
 };
@@ -2965,9 +2986,9 @@ A.openCalc = d => {
       <label class="frow"><span>${t('birthDate')}</span><input class="num mono date-in" inputmode="numeric" autocomplete="bday" maxlength="10" placeholder="${t('birthPh')}" value="${esc(isoToDmy(cp.birth))}" data-in="birthIn" data-c="calcBirth"></label>
       ${age != null ? `<div class="frow"><span class="muted">${t('ageAuto')}</span><span class="mono muted">${age} ${t('years')}</span></div>` : ''}
       <label class="frow"><span>${t('height')}</span><span><input class="num mono" inputmode="numeric" value="${cp.height}" data-c="calc" data-f="height"> cm</span></label>
-      <label class="frow"><span>${t('weight')}</span><span><input class="num mono" inputmode="decimal" value="${nf(cp.weight)}" data-c="calc" data-f="weight"> kg</span></label>
+      <label class="frow"><span>${t('weight')}</span><span><input class="num mono" inputmode="decimal" value="${nw(cp.weight)}" data-c="calc" data-f="weight"> ${uW()}</span></label>
       <label class="frow"><span>${t('goal')}</span><select class="plain" data-c="calcGoal">${goalOptions(cp, age)}</select></label>
-      ${cp.goal === 'lose' || cp.goal === 'gain' ? `<label class="frow"><span>${t(cp.goal === 'lose' ? 'kgToLose' : 'kgToGain')}</span><span><input class="num mono" inputmode="decimal" value="${cp.goalKg ? nf(cp.goalKg) : ''}" placeholder="–" data-c="calcKg"> kg</span></label>` : ''}</div>`;
+      ${cp.goal === 'lose' || cp.goal === 'gain' ? `<label class="frow"><span>${t(cp.goal === 'lose' ? 'kgToLose' : 'kgToGain')}</span><span><input class="num mono" inputmode="decimal" value="${cp.goalKg ? nw(cp.goalKg) : ''}" placeholder="–" data-c="calcKg"> ${uW()}</span></label>` : ''}</div>`;
     h += sec(t('activity')) + `<div class="group">${ACT.map(a => { const k = String(a).replace('.', '_'); return `<button class="row act-row" data-a="calcAct" data-k="${a}" aria-pressed="${cp.activity === a}"><div class="row-main"><div class="row-title">${t('actN_' + k)}</div><div class="row-sub wrap">${t('actD_' + k)}</div></div><span class="act-check${cp.activity === a ? ' on' : ''}">${cp.activity === a ? ic.check : ''}</span></button>`; }).join('')}</div><p class="foot">${t('actFoot')}</p>`;
     h += sec(t('macroSplit')) + `<div class="group">
       <label class="frow"><span>${t('protein')}</span><select class="plain" data-c="calcProt">${opt(['auto', 1.4, 1.6, 1.8, 2, 2.2, 2.4], cp.prot, x => x === 'auto' ? t('autoProt', nf(E.autoProt(cp.goalPct))) : nf(x) + ' g/kg')}</select></label>
@@ -2980,7 +3001,7 @@ A.openCalc = d => {
 };
 A.calcSex = d => { cp.sex = d.k; refreshSheet(); };
 A.calcAct = d => { cp.activity = +d.k; haptic(); refreshSheet(); };
-C.calc = (d, el) => { const v = pn(el.value); if (v !== '' && v > 0 || d.f === 'goalPct') cp[d.f] = +el.value.replace(',', '.'); refreshSheet(); };
+C.calc = (d, el) => { const v = d.f === 'weight' ? wIn(el.value) : pn(el.value); if (v !== '' && v > 0 || d.f === 'goalPct') cp[d.f] = d.f === 'weight' ? v : +el.value.replace(',', '.'); refreshSheet(); };
 // Date de naissance tapée au clavier : « 15062008 » devient « 15/06/2008 »
 const isoToDmy = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
 function dmyToIso(v) {
@@ -3017,7 +3038,7 @@ function goalOptions(c, age) {
   return h;
 }
 C.calcGoal = (d, el) => { const [g, r] = el.value.split(':'); if (g === 'pct') { cp.goal = undefined; cp.goalPct = +r; } else { cp.goal = g; cp.rate = +r || null; cp.goalPct = 0; } refreshSheet(); };
-C.calcKg = (d, el) => { const v = pn(el.value); cp.goalKg = v === '' || !(v > 0) ? null : Math.min(80, v); refreshSheet(); };
+C.calcKg = (d, el) => { const v = wIn(el.value); cp.goalKg = v === '' || !(v > 0) ? null : Math.min(80, v); refreshSheet(); };
 // Durée estimée, limites de sécurité (déficit plafonné, croissance, poids trop bas)
 function planNotes(c, r, age) {
   const out = [], pl = r.plan, w = +c.weight;
@@ -3059,13 +3080,13 @@ function mzView() {
     h += head('mzBirthQ', t('mzBirthSub')) + `<div class="group top"><label class="frow"><span>${t('birthDate')}</span><input class="num mono date-in" inputmode="numeric" autocomplete="bday" maxlength="10" placeholder="${t('birthPh')}" value="${esc(isoToDmy(a.birth))}" data-in="birthIn" data-c="mzBirth"></label>${age != null ? `<div class="frow"><span class="muted">${t('ageAuto')}</span><span class="mono muted">${age} ${t('years')}</span></div>` : ''}</div>` + mzNextBtn(age != null);
   } else if (k === 'size') {
     const ok = a.height >= 120 && a.height <= 230 && a.weight >= 30 && a.weight <= 250;
-    h += head('mzSizeQ', t('mzSizeSub')) + `<div class="group top"><label class="frow"><span>${t('height')}</span><span><input class="num mono" inputmode="numeric" value="${a.height || ''}" placeholder="178" data-c="mzSize" data-f="height"> cm</span></label><label class="frow"><span>${t('weight')}</span><span><input class="num mono" inputmode="decimal" value="${a.weight ? nf(a.weight) : ''}" placeholder="72" data-c="mzSize" data-f="weight"> kg</span></label></div>` + mzNextBtn(ok);
+    h += head('mzSizeQ', t('mzSizeSub')) + `<div class="group top"><label class="frow"><span>${t('height')}</span><span><input class="num mono" inputmode="numeric" value="${a.height || ''}" placeholder="178" data-c="mzSize" data-f="height"> cm</span></label><label class="frow"><span>${t('weight')}</span><span><input class="num mono" inputmode="decimal" value="${a.weight ? nw(a.weight) : ''}" placeholder="${isLb() ? 160 : 72}" data-c="mzSize" data-f="weight"> ${uW()}</span></label></div>` + mzNextBtn(ok);
   } else if (k === 'act') h += head('mzActQ', t('mzActSub')) + opts(ACT.map(x => { const s0 = String(x).replace('.', '_'); return [x, 'actN_' + s0, 'actD_' + s0]; }), a.activity, 'mzAct');
   else if (k === 'goal') h += head('mzGoalQ', t('mzGoalSub')) + opts([['lose', 'mzLose', 'mzLoseSub', 'down2'], ['keep', 'mzKeep', 'mzKeepSub', 'equal'], ['gain', 'mzGain', 'mzGainSub', 'up2']], a.goal, 'mzGoal');
   else if (k === 'kg') {
     const lose = a.goal === 'lose', tgt = a.goalKg ? +a.weight + (lose ? -a.goalKg : a.goalKg) : null;
     h += head(lose ? 'mzKgLoseQ' : 'mzKgGainQ', t(lose ? 'mzKgLoseSub' : 'mzKgGainSub'));
-    h += `<div class="stepper"><button class="step-b" data-a="mzKg" data-k="-1" aria-label="−">−</button><div class="step-v"><b class="mono">${a.goalKg ? nf(a.goalKg) : '–'}</b><span>kg</span></div><button class="step-b" data-a="mzKg" data-k="1" aria-label="+">+</button></div>`;
+    h += `<div class="stepper"><button class="step-b" data-a="mzKg" data-k="-1" aria-label="−">−</button><div class="step-v"><b class="mono">${a.goalKg ? nw(a.goalKg, 0) : '–'}</b><span>${uW()}</span></div><button class="step-b" data-a="mzKg" data-k="1" aria-label="+">+</button></div>`;
     if (tgt) h += `<p class="foot center">${t('mzTarget', nf(tgt))}</p>`;
     h += mzNextBtn(true) + `<div class="pad"><button class="btn-tinted" data-a="mzKgSkip">${t('mzKgSkip')}</button></div>`;
   } else if (k === 'rate') {
@@ -3095,8 +3116,8 @@ A.mzRate = d => mzPick('rate', +d.v);
 A.mzNext = () => mzGo();
 A.mzBack = () => { mz.step = Math.max(0, mz.step - 1); mz.anim = true; refreshSheet(); };
 C.mzBirth = (d, el) => { if (!el.value.trim()) { mz.a.birth = ''; refreshSheet(); return; } const iso = dmyToIso(el.value); if (!iso) { toast(t('birthInvalid')); return; } mz.a.birth = iso; refreshSheet(); };
-C.mzSize = (d, el) => { const v = pn(el.value); mz.a[d.f] = v === '' ? '' : v; refreshSheet(); };
-A.mzKg = d => { const max = mz.a.goal === 'lose' ? 40 : 20; mz.a.goalKg = Math.max(1, Math.min(max, (+mz.a.goalKg || 0) + +d.k)); haptic(); refreshSheet(); };
+C.mzSize = (d, el) => { const v = d.f === 'weight' ? wIn(el.value) : pn(el.value); mz.a[d.f] = v === '' ? '' : v; refreshSheet(); };
+A.mzKg = d => { const max = mz.a.goal === 'lose' ? 40 : 20; mz.a.goalKg = Math.max(isLb() ? LBK : 1, Math.min(max, (+mz.a.goalKg || 0) + +d.k * (isLb() ? LBK : 1))); haptic(); refreshSheet(); };
 A.mzKgSkip = () => { mz.a.goalKg = null; mzGo(); };
 const mzProfile = () => { const { prot, fat, ...a } = mz.a; return { ...a, prot: 'auto', fat: 'auto', goalPct: 0, goal: a.goal || 'keep', rate: a.goal === 'keep' ? null : a.rate }; };
 A.mzSave = () => {
@@ -3348,7 +3369,7 @@ function featHit(id, f) {
 const featList = () => featPicks().filter(id => S.game.feats[id]).map(id => ({ id, ...S.game.feats[id], done: featHit(id, S.game.feats[id]) }));
 const featLabel = f => f.w ? t('featW', f.r, nf(f.w)) : f.r === 1 ? t('featBw1') : t('featBw', f.r);
 function featRow(f) {
-  const b = featBest(f.id), best = b ? (b.w && !isRepsOnly(f.id) ? `${b.r} × ${nf(b.w)} kg` : tn('nReps', b.r)) : '';
+  const b = featBest(f.id), best = b ? (b.w && !isRepsOnly(f.id) ? `${b.r} × ${kw(b.w)}` : tn('nReps', b.r)) : '';
   return `<div class="row quest feat${f.done ? ' ready' : ''}"><div class="row-main"><div class="row-title">${esc(exName(f.id))}</div><div class="feat-goal">${featLabel(f)}</div><div class="row-sub">${b ? t('featBest', best) : t('featNever')}</div><div class="q-rw"><span class="rw">${ic.claw}60</span><span class="rw">50 XP</span><span class="rw ch box-w">${AV.itemHtml('chest_w', 'rw-ic')}</span></div></div>${f.done ? `<button class="q-claim" data-a="avFeat" data-id="${f.id}">${t('avClaim')}</button>` : ''}</div>`;
 }
 
@@ -3608,7 +3629,7 @@ function openCmpPick() {
     const w = S.workouts.find(x => x.id === cmp.b);
     const list = [...S.workouts].filter(x => x.id !== w.id).sort((a, b) => (sameType(w, b) - sameType(w, a)) || (shares(w, b) - shares(w, a)) || (b.start - a.start));
     let h = sheetHead(t('compareWith'), cancelBtn()) + '<div class="sheet-body">';
-    h += list.length ? `<div class="group top">${list.map(x => row({ title: esc(x.name), sub: dStr(x.start, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + (sameType(w, x) ? ' · ' + t('sameType') : ''), right: `<span class="mono">${nf(E.volume(x), 0)} kg</span>`, a: 'cmpPick', data: { id: x.id }, chev: true })).join('')}</div>` : `<div class="empty center">${t('noOtherWorkout')}</div>`;
+    h += list.length ? `<div class="group top">${list.map(x => row({ title: esc(x.name), sub: dStr(x.start, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) + (sameType(w, x) ? ' · ' + t('sameType') : ''), right: `<span class="mono">${kw(E.volume(x), 0)}</span>`, a: 'cmpPick', data: { id: x.id }, chev: true })).join('')}</div>` : `<div class="empty center">${t('noOtherWorkout')}</div>`;
     return h + '</div>';
   });
 }
@@ -3631,7 +3652,7 @@ function renderCmp() {
   const c = E.compareWorkouts(wa, wb), dd = w => dStr(w.start, { weekday: 'short', day: 'numeric', month: 'short' });
   const set = x => x ? `<span class="mono">${nf(x.w)}×${x.r}</span>` : '<span class="muted">–</span>';
   h += `<div class="cmp-grid cmp-top"><span></span><span><b>${esc(dd(c.a))}</b><small>${esc(c.a.name)}</small></span><span><b>${esc(dd(c.b))}</b><small>${esc(c.b.name)}</small></span></div>`;
-  h += `<div class="group">${[[t('duration'), c.durA, c.durB, v => dur(v), x => dur(x)], [t('volume'), c.volA, c.volB, v => nf(v, 0) + ' kg', null, true], [t('sets'), c.setsA, c.setsB, v => nf(v, 0), null]]
+  h += `<div class="group">${[[t('duration'), c.durA, c.durB, v => dur(v), x => dur(x)], [t('volume'), c.volA, c.volB, v => kw(v, 0), null, true], [t('sets'), c.setsA, c.setsB, v => nf(v, 0), null]]
     .map(([l, a, b, f, fd, pct]) => `<div class="cmp-grid row-like"><span>${l}</span><span class="mono">${f(a)}</span><span class="mono">${f(b)} ${l === t('duration') ? '' : delta(a, b, fd || f, pct)}</span></div>`).join('')}</div>`;
   c.exercises.forEach(x => {
     h += sec(exName(x.exId)) + '<div class="group">';
@@ -3639,7 +3660,7 @@ function renderCmp() {
     for (let k = 0; k < n; k++) h += `<div class="cmp-grid row-like"><span class="muted">${k + 1}</span><span>${set(x.a[k])}</span><span>${set(x.b[k])}</span></div>`;
     if (x.a.length && x.b.length) {
       const e1 = !noRecords(x.exId) && x.e1A && x.e1B;
-      h += `<div class="cmp-grid row-like cmp-sum"><span>${t(e1 ? 'e1rmShort' : 'volume')}</span><span class="mono">${e1 ? nf(x.e1A) : nf(x.volA, 0)} kg</span><span class="mono">${e1 ? nf(x.e1B) : nf(x.volB, 0)} kg ${e1 ? delta(x.e1A, x.e1B, v => nf(v) + ' kg') : delta(x.volA, x.volB, v => nf(v, 0) + ' kg', true)}</span></div>`;
+      h += `<div class="cmp-grid row-like cmp-sum"><span>${t(e1 ? 'e1rmShort' : 'volume')}</span><span class="mono">${e1 ? kw(x.e1A) : kw(x.volA, 0)}</span><span class="mono">${e1 ? kw(x.e1B) : kw(x.volB, 0)} ${e1 ? delta(x.e1A, x.e1B, v => kw(v)) : delta(x.volA, x.volB, v => kw(v, 0), true)}</span></div>`;
     } else h += `<div class="row"><div class="row-sub">${t(x.a.length ? 'onlyOld' : 'onlyNew')}</div></div>`;
     h += '</div>';
   });
@@ -3663,14 +3684,14 @@ function renderRecap() {
   let h = sheetHead(t('weekRecap'), '', doneBtn()) + '<div class="sheet-body">';
   h += `<div class="day-nav wk"><button class="icon-btn sm acc" data-a="recMove" data-k="-1" aria-label="${t('prevWeek')}">${ic.left}</button><span>${esc(lab)}</span><button class="icon-btn sm acc" data-a="recMove" data-k="1"${recWk >= cur ? ' disabled' : ''} aria-label="${t('nextWeek')}">${ic.chev}</button></div>`;
   if (!r.count) return h + `<div class="group"><div class="empty">${t('noWorkoutWeek')}</div></div></div>`;
-  h += `<div class="stats">${stat(r.count, t('workoutsLbl'))}${stat(dur(r.duration), t('totalTime'))}${stat(nf(r.volume, 0) + ' kg', t('volume'))}</div>`;
+  h += `<div class="stats">${stat(r.count, t('workoutsLbl'))}${stat(dur(r.duration), t('totalTime'))}${stat(kw(r.volume, 0), t('volume'))}</div>`;
   if (r.prevCount) {
     const dv = r.prevVolume ? Math.round(100 * (r.volume - r.prevVolume) / r.prevVolume) : 0;
     h += `<p class="foot">${tn('vsPrevWeek', r.prevCount, (dv > 0 ? '+' : dv < 0 ? '−' : '') + Math.abs(dv) + ' %')}</p>`;
   }
-  h += sec(t('workoutsLbl')) + `<div class="group">${r.workouts.map(w => row({ title: esc(w.name), sub: dStr(w.start, { weekday: 'long', day: 'numeric' }) + ' · ' + dur(w.end - w.start), right: `<span class="mono">${nf(E.volume(w), 0)} kg</span>`, a: 'openWorkout', data: { id: w.id }, chev: true })).join('')}</div>`;
+  h += sec(t('workoutsLbl')) + `<div class="group">${r.workouts.map(w => row({ title: esc(w.name), sub: dStr(w.start, { weekday: 'long', day: 'numeric' }) + ' · ' + dur(w.end - w.start), right: `<span class="mono">${kw(E.volume(w), 0)}</span>`, a: 'openWorkout', data: { id: w.id }, chev: true })).join('')}</div>`;
   h += sec(t('recordsBeaten'));
-  h += r.prs.length ? `<div class="group">${r.prs.map(p => row({ title: `<span class="pr">${ic.trophy}</span>${esc(exName(p.exId))}`, right: `<span class="mono">${nf(p.e1rm)} kg</span> ${delta(p.prev, p.e1rm, v => nf(v) + ' kg')}` })).join('')}</div><p class="foot">${t('e1rmNote')}</p>` : `<div class="group"><div class="empty">${t('noRecordWeek')}</div></div>`;
+  h += r.prs.length ? `<div class="group">${r.prs.map(p => row({ title: `<span class="pr">${ic.trophy}</span>${esc(exName(p.exId))}`, right: `<span class="mono">${kw(p.e1rm)}</span> ${delta(p.prev, p.e1rm, v => kw(v))}` })).join('')}</div><p class="foot">${t('e1rmNote')}</p>` : `<div class="group"><div class="empty">${t('noRecordWeek')}</div></div>`;
   const mk = Object.keys(MUSCLES).filter(k => r.muscles[k] > 0).sort((a, b) => r.muscles[b] - r.muscles[a]);
   if (mk.length) {
     const mx = Math.max(20, ...mk.map(k => r.muscles[k]));
@@ -3680,7 +3701,7 @@ function renderRecap() {
   const bw = [...S.body].filter(b => b.w).sort((a, b) => a.ts - b.ts), inB = bw.filter(b => b.ts >= recWk && b.ts <= we);
   if (inB.length) {
     const last = inB.at(-1), prev = bw.filter(b => b.ts < inB[0].ts).at(-1) || (inB.length > 1 ? inB[0] : null);
-    h += sec(t('body')) + `<div class="group">${row({ title: t('weight'), right: `<span class="mono">${nf(last.w)} kg</span>${prev ? ' ' + `<span class="dlt flat">${(last.w - prev.w > 0 ? '+' : last.w - prev.w < 0 ? '−' : '')}${nf(Math.abs(last.w - prev.w))} kg</span>` : ''}` })}</div>`;
+    h += sec(t('body')) + `<div class="group">${row({ title: t('weight'), right: `<span class="mono">${kw(last.w)}</span>${prev ? ' ' + `<span class="dlt flat">${(last.w - prev.w > 0 ? '+' : last.w - prev.w < 0 ? '−' : '')}${kw(Math.abs(last.w - prev.w))}</span>` : ''}` })}</div>`;
   }
   // Nutrition : moyenne des jours notés
   const days = [];
@@ -3744,7 +3765,7 @@ function renderPhoto(id) {
   h += `<div class="ph-big"><img src="${phUrl(p)}" alt=""></div>`;
   h += `<div class="group top"><label class="frow"><span>${t('date')}</span><input class="plain-date" type="date" value="${dayKey(p.ts)}" max="${dayKey(Date.now())}" data-c="phDate" data-id="${id}"></label>
     <label class="frow"><span>${t('pose')}</span><select class="plain" data-c="phSetPose" data-id="${id}">${POSES.map(k => `<option value="${k}"${p.pose === k ? ' selected' : ''}>${t('pose_' + k)}</option>`).join('')}</select></label>
-    ${w ? row({ title: t('weightThatDay'), right: `<span class="mono">${nf(w)} kg</span>` }) : ''}</div>`;
+    ${w ? row({ title: t('weightThatDay'), right: `<span class="mono">${kw(w)}</span>` }) : ''}</div>`;
   if (PHOTOS.length >= 2) h += `<div class="group top">${row({ title: `<span class="row-ic acc">${ic.compare}</span><span class="acc">${t('compareWithFirst')}</span>`, a: 'phCmpFirst', data: { id }, chev: true })}</div>`;
   h += `<div class="group top">${row({ title: `<span class="danger">${t('deletePhoto')}</span>`, a: 'phDel', data: { id } })}</div>`;
   return h + '</div>';
@@ -3774,9 +3795,9 @@ function openPhCmp(ids) {
     let h = sheetHead(t('compare'), '', doneBtn()) + '<div class="sheet-body">';
     if (!a || !b) return h + '</div>';
     const wa = bwNear(a.ts), wb = bwNear(b.ts), days = Math.round((b.ts - a.ts) / 864e5);
-    const col = (p, w) => `<figure><div class="ph-frame"><img src="${phUrl(p)}" alt=""></div><figcaption><b>${dStr(p.ts, { day: 'numeric', month: 'short', year: 'numeric' })}</b>${w ? `<span class="mono">${nf(w)} kg</span>` : ''}</figcaption></figure>`;
+    const col = (p, w) => `<figure><div class="ph-frame"><img src="${phUrl(p)}" alt=""></div><figcaption><b>${dStr(p.ts, { day: 'numeric', month: 'short', year: 'numeric' })}</b>${w ? `<span class="mono">${kw(w)}</span>` : ''}</figcaption></figure>`;
     h += `<div class="ph-cmp">${col(a, wa)}${col(b, wb)}</div>`;
-    h += `<div class="group top">${row({ title: t('gap'), right: tn('nDays2', days) })}${wa && wb ? row({ title: t('weight'), right: `<span class="dlt flat">${wb - wa > 0 ? '+' : wb - wa < 0 ? '−' : ''}${nf(Math.abs(wb - wa))} kg</span>` }) : ''}</div>`;
+    h += `<div class="group top">${row({ title: t('gap'), right: tn('nDays2', days) })}${wa && wb ? row({ title: t('weight'), right: `<span class="dlt flat">${wb - wa > 0 ? '+' : wb - wa < 0 ? '−' : ''}${kw(Math.abs(wb - wa))}</span>` }) : ''}</div>`;
     if (a.pose !== b.pose) h += `<p class="foot">${t('diffPose')}</p>`;
     return h + '</div>';
   });
@@ -3814,12 +3835,12 @@ function settingsHtml() {
   h += '<!--P:session-->' + sec(t('workoutSec')) + `<div class="group"><div class="frow col-f"><span>${t('effortScale')}</span>${seg('setEffort', rirMode() ? 'rir' : 'rpe', [['rir', t('effRir')], ['rpe', t('effRpe')]])}</div><label class="frow"><span>${t('warmupSetting')}</span><input type="checkbox" switch class="switch" data-c="setWarmup"${st.warmup !== false ? ' checked' : ''}></label>
     <label class="frow"><span>${t('xphSet')}</span><input type="checkbox" switch class="switch" data-c="setExPhotos"${st.exPhotos !== false ? ' checked' : ''}></label>
     <label class="frow"><span>${t('vibration')}</span><input type="checkbox" switch class="switch" data-c="setVib"${st.vibrate !== false ? ' checked' : ''}></label></div><p class="foot">${t('effortFoot')}</p><p class="foot">${t('warmupFoot')}</p>`;
-  h += '<!--P:track-->' + sec(t('units')) + `<div class="group">${row({ title: t('weightUnit'), right: 'kg' })}</div>`;
+  h += '<!--P:track-->' + sec(t('units')) + `<div class="group">${`<div class="frow col-f"><span>${t('weightUnit')}</span><div class="seg">${['kg', 'lb'].map(u => `<button class="${uW() === u ? 'on' : ''}" data-a="setUnit" data-k="${u}">${u}</button>`).join('')}</div></div>`}</div><p class="foot">${t('unitFoot')}</p>`;
   // v1.40 : caméra dans l'appli (vidéo en direct, iOS redemande l'accès à chaque lancement) ou appareil photo de l'iPhone (aucune demande)
   h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
   h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.52' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.53' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 // v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
@@ -3832,7 +3853,7 @@ const SET_PAGES = [
   ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
   ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
-  ['about', 'about', () => ic.info, () => '1.52'],
+  ['about', 'about', () => ic.info, () => '1.53'],
 ];
 function vSettings() {
   const html = settingsHtml(), pages = {};
@@ -4427,7 +4448,7 @@ function chValue(c) {
   const ws = S.workouts.filter(w => w.start >= c.ws && w.start < chWeekEnd(c));
   return c.ty === 'vol' ? Math.round(ws.reduce((a, w) => a + E.volume(w), 0)) : ws.length;
 }
-const chFmt = (c, v) => c.ty === 'e1rm' || c.ty === 'vol' ? nf(v, c.ty === 'vol' ? 0 : 1) + ' kg' : c.ty === 'reps' ? tn('nReps', v) : tn('pillSessions', v).replace(/^/, v + ' ');
+const chFmt = (c, v) => c.ty === 'e1rm' || c.ty === 'vol' ? kw(v, c.ty === 'vol' ? 0 : 1) : c.ty === 'reps' ? tn('nReps', v) : tn('pillSessions', v).replace(/^/, v + ' ');
 function chTitle(c) {
   if (c.ty === 'e1rm') return t('chTitleE1rm', exName(c.ex));
   if (c.ty === 'reps') return t('chTitleReps', exName(c.ex), nf(c.w));
@@ -4469,7 +4490,7 @@ A.chNew = async () => {
   openPicker(async ex => {
     if (ty === 'e1rm') { make(ex); return; }
     const v = await askText(t('chRepsW', exName(ex)), { numeric: true, placeholder: '60', msg: t('chRepsWMsg') });
-    const w = pn(v); if (!(w > 0)) return; make(ex, w);
+    const w = wIn(v); if (!(w > 0)) return; make(ex, w);
   });
 };
 A.chDetail = d => openSheet(() => {
@@ -4517,10 +4538,15 @@ const SEA_PAL = { noel: ['#E0263A', '#1FA35B'], newyear: ['#FFD60A', '#7D5CFF'],
 function applyHalo() {
   const root = document.documentElement;
   let el = document.getElementById('halo');
-  if (S.settings.halo === false || (curLook() === 'mono' && !curSeason())) { delete root.dataset.halo; el?.remove(); return; }
+  if (S.settings.halo === false || curLook() === 'mono') { delete root.dataset.halo; el?.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'halo'; el.setAttribute('aria-hidden', 'true'); document.body.prepend(el); }
   root.dataset.halo = '1'; root.dataset.htab = tab;
-  const k = curSeason(), LH = LOOKS[curLook()].halo, [a, b] = k ? SEA_PAL[k] : LH && lookAccOn() ? LH : HALO_TAB[tab] || HALO_TAB.workout;
+  // v1.53 : l'esthétique passe devant la saison (avant, en décembre, le halo de Noël masquait tout) et chaque onglet a ses couleurs
+  const k = curSeason(), L = LOOKS[curLook()], T0 = HALO_TAB[tab] || HALO_TAB.workout;
+  let a, b;
+  if (L.halos && lookAccOn()) [a, b] = L.halos[tab] || L.halo;
+  else if (k) [a, b] = tab === 'workout' ? SEA_PAL[k] : [SEA_PAL[k][tab === 'nutrition' || tab === 'settings' ? 1 : 0], T0[0]];
+  else [a, b] = T0;
   root.style.setProperty('--h1', a); root.style.setProperty('--h2', b);
 }
 C.setSeaBanner = (d, el) => { S.settings.seaBanner = el.checked; save(); haptic(); };
@@ -4809,7 +4835,7 @@ A.statsOpen = () => openSheet(() => {
   let h = sheetHead(t('statsTitle'), '', doneBtn()) + `<div class="sheet-body"><div class="pad top"><div class="seg">${STAT_P.map(([k, l]) => `<button class="${stP === k ? 'on' : ''}" data-a="stPer" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
   h += `<div class="stat-tiles">${[[ws.length, t('stmN')], [Math.floor(hrs) + ' h ' + String(Math.round(hrs % 1 * 60)).padStart(2, '0'), t('stTime')], [ws.length ? dur(hrs * 36e5 / ws.length) : '–', t('stAvg')], [nf(stVal(ws, 'sets'), 0), t('stmSets')], [nf(ws.reduce((a, w) => a + wReps(w), 0), 0), t('stReps')], [nf(stVal(ws, 'vol') / 1000, 1) + ' t', t('stmVol')]].map(([v, l]) => `<div class="stt"><b class="mono">${v}</b><span>${esc(l)}</span></div>`).join('')}</div>`;
   h += `<div class="pad"><div class="seg sm">${STAT_M.map(([k, l]) => `<button class="${stM === k ? 'on' : ''}" data-a="stMet" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
-  h += `<div class="group chart">${ws.length ? statChart(per.map(p => stVal(p, stM)), bk.map(b => b.lb), stM === 'vol' ? ' kg' : stM === 'time' ? ' h' : '') : `<div class="chart-empty">${t('noData')}</div>`}</div>`;
+  h += `<div class="group chart">${ws.length ? statChart(per.map(p => stM === 'vol' ? wv(stVal(p, stM)) : stVal(p, stM)), bk.map(b => b.lb), stM === 'vol' ? ' ' + uW() : stM === 'time' ? ' h' : '') : `<div class="chart-empty">${t('noData')}</div>`}</div>`;
   const ms = E.muscleSets(ws, exById, from), top = Object.entries(ms).sort((a, b) => b[1] - a[1]).slice(0, 6);
   if (top.length) h += sec(t('stTopM')) + `<div class="group">${top.map(([m, n]) => row({ title: esc(L(MUSCLES[m]) || m), right: `<span class="mono">${tn('stSetsN', Math.round(n))}</span>` })).join('')}</div>`;
   const exN = {}; ws.forEach(w => w.exercises.forEach(e => { if (E.countSets(e)) exN[e.exId] = (exN[e.exId] || 0) + 1; }));
@@ -5506,7 +5532,7 @@ function yrSlides(D) {
     { bg: 3, big: mName(mBest), t: t('yrMonth', D.byM[mBest]), sub: t('yrDay', dName(dBest)) },
   ];
   if (D.fav) s.push({ bg: 4, big: '★', t: t('yrFav'), sub: t('yrFavSub', exName(D.fav[0]), D.fav[1]) });
-  if (D.best) s.push({ bg: 5, big: '+' + nf(D.best.g, 1) + ' kg', t: t('yrBest', exName(D.best.id)), sub: t('yrBestSub', nf(D.best.first, 1), nf(D.best.top, 1)) });
+  if (D.best) s.push({ bg: 5, big: '+' + kw(D.best.g, 1), t: t('yrBest', exName(D.best.id)), sub: t('yrBestSub', nf(D.best.first, 1), nf(D.best.top, 1)) });
   s.push({ bg: 6, big: String(D.streak), t: tn('yrStreak', D.streak), sub: t('yrSets', nf(D.sets, 0)) });
   if (D.topM.length) s.push({ bg: 7, big: '💪', t: t('yrMuscles'), sub: D.topM.map(m => L(MUSCLES[m]) || m).join(' · ') });
   if (D.nutDays) s.push({ bg: 1, big: String(D.nutDays), t: tn('yrNut', D.nutDays), sub: D.water ? t('yrWater', nf(D.water / 1000, 0)) : t('yrNutSub') });
@@ -5554,7 +5580,7 @@ A.yrShare = () => {
   g.textAlign = 'center'; g.fillStyle = '#fff';
   let y = 1290;
   if (D.fav) { fitText(g, '★ ' + exName(D.fav[0]), 900, 50, 700); g.fillText('★ ' + exName(D.fav[0]), 540, y); y += 90; }
-  if (D.best) { const s = `${exName(D.best.id)} +${nf(D.best.g, 1)} kg`; fitText(g, s, 900, 46, 600); g.fillText(s, 540, y); y += 90; }
+  if (D.best) { const s = `${exName(D.best.id)} +${kw(D.best.g, 1)}`; fitText(g, s, 900, 46, 600); g.fillText(s, 540, y); y += 90; }
   if (D.topM.length) { const s = D.topM.map(m => L(MUSCLES[m]) || m).join(' · '); fitText(g, s, 900, 42, 500); g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText(s, 540, y); }
   g.font = `500 36px ${FONT}`; g.fillStyle = 'rgba(255,255,255,.6)'; g.fillText('🦖 ' + appUrl().replace(/^https?:\/\//, ''), 540, 1800);
   shareCanvas(cv, `raptor-gym-${D.Y}.png`);
@@ -5570,7 +5596,7 @@ A.shareImg = d => {
   g.fillStyle = '#fff'; fitText(g, w.name, 920, 84, 800); g.fillText(w.name, 80, 220);
   g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `500 40px ${FONT}`; g.fillText(dStr(w.start, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), 80, 285);
   const nSets = w.exercises.reduce((a, e) => a + E.countSets(e), 0);
-  [[dur(w.end - w.start), t('duration')], [nf(E.volume(w), 0) + ' kg', t('volume')], [String(nSets), t('sets')]].forEach(([v, l], i) => {
+  [[dur(w.end - w.start), t('duration')], [kw(E.volume(w), 0), t('volume')], [String(nSets), t('sets')]].forEach(([v, l], i) => {
     const x = 80 + i * 315; g.fillStyle = 'rgba(255,255,255,.14)'; rr(g, x, 340, 290, 190, 34); g.fill();
     g.fillStyle = '#fff'; g.textAlign = 'center'; fitText(g, v, 260, 64, 800); g.fillText(v, x + 145, 440);
     g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `600 32px ${FONT}`; g.fillText(l, x + 145, 495);
@@ -5581,7 +5607,7 @@ A.shareImg = d => {
     const ws2 = E.workSets(e), bst = ws2.reduce((b, s) => (+s.w * (1 + (+s.r || 0) / 30)) > (b ? +b.w * (1 + (+b.r || 0) / 30) : -1) ? s : b, null);
     g.fillStyle = '#fff'; fitText(g, exName(e.exId), 640, 40, 650); g.fillText(exName(e.exId), 80, y);
     g.fillStyle = 'rgba(255,255,255,.8)'; g.font = `600 38px ${FONT}`; g.textAlign = 'right';
-    g.fillText(`${E.countSets(e)} × ${bst ? (+bst.w ? nf(bst.w) + ' kg × ' : '') + (bst.r || '–') : '–'}`, 1000, y); g.textAlign = 'left';
+    g.fillText(`${E.countSets(e)} × ${bst ? (+bst.w ? kw(bst.w) + ' × ' : '') + (bst.r || '–') : '–'}`, 1000, y); g.textAlign = 'left';
     y += 78;
   });
   if (exs.length > 8) { g.fillStyle = 'rgba(255,255,255,.65)'; g.font = `500 34px ${FONT}`; g.fillText(t('shiMore', exs.length - 8), 80, y); }
@@ -5683,7 +5709,7 @@ function strengthHtml(e, rec) {
 A.slOpen = () => openSheet(() => {
   let h = sheetHead(t('slSec'), '', doneBtn()) + '<div class="sheet-body">';
   if (!latestBw()) h += `<p class="foot top">${t('slNoBw')}</p>`;
-  h += `<div class="group top">${Object.keys(SL).map(id => { const r = E.records(E.sessionsFor(S.workouts, id)), x = slOf(id, r.e1rm); return `<button class="row sl-row" data-a="exDetail" data-id="${id}"><div class="row-main"><div class="row-title">${esc(exName(id))}</div><div class="row-sub">${x ? `${x.lv < 0 ? t('slBelow') : t(SL_N[x.lv])} · ${nf(r.e1rm)} kg (${nf(x.r, 2)} × ${t('slBw')})` : r.e1rm ? nf(r.e1rm) + ' kg' : t('slNoData')}</div>${x ? slBar(x) : ''}</div><span class="chev">${ic.chev}</span></button>`; }).join('')}</div>`;
+  h += `<div class="group top">${Object.keys(SL).map(id => { const r = E.records(E.sessionsFor(S.workouts, id)), x = slOf(id, r.e1rm); return `<button class="row sl-row" data-a="exDetail" data-id="${id}"><div class="row-main"><div class="row-title">${esc(exName(id))}</div><div class="row-sub">${x ? `${x.lv < 0 ? t('slBelow') : t(SL_N[x.lv])} · ${kw(r.e1rm)} (${nf(x.r, 2)} × ${t('slBw')})` : r.e1rm ? kw(r.e1rm) : t('slNoData')}</div>${x ? slBar(x) : ''}</div><span class="chev">${ic.chev}</span></button>`; }).join('')}</div>`;
   return h + `<p class="foot">${t('slFoot', nf(latestBw()))}</p></div>`;
 });
 
@@ -5706,7 +5732,7 @@ function weightTrendHtml(body) {
     const pc = 100 * wk / avg, sign = wk > 0.05 ? '+' : wk < -0.05 ? '−' : '±';
     const goal = S.nutri.profile?.goal;
     const hint = goal === 'lose' && wk > 0.1 ? t('trendHintLose') : goal === 'gain' && wk < -0.1 ? t('trendHintGain') : Math.abs(pc) > 1.2 ? t('trendHintFast') : '';
-    h += `<div class="group top">${row({ title: t('trendTitle'), sub: t('trendSub', nf(avg, 1)) + (hint ? ' · ' + hint : ''), right: `<span class="mono ${Math.abs(wk) < 0.05 ? '' : 'acc'}">${sign}${nf(Math.abs(wk), 2)} kg/${t('trendWk')}</span>`, cls: 'wrap-sub' })}</div><p class="foot">${t('trendFoot')}</p>`;
+    h += `<div class="group top">${row({ title: t('trendTitle'), sub: t('trendSub', nf(avg, 1)) + (hint ? ' · ' + hint : ''), right: `<span class="mono ${Math.abs(wk) < 0.05 ? '' : 'acc'}">${sign}${kw(Math.abs(wk), 2)}/${t('trendWk')}</span>`, cls: 'wrap-sub' })}</div><p class="foot">${t('trendFoot')}</p>`;
   }
   const lb = [...body].reverse().find(b => bodyFat(b) != null);
   if (lb) h += `<div class="group top">${row({ title: t('bfTitle'), sub: t('bfSub', dStr(lb.ts, { day: 'numeric', month: 'long' })), right: `<span class="mono acc">≈ ${nf(bodyFat(lb), 1)} %</span>`, cls: 'wrap-sub' })}</div><p class="foot">${t('bfFoot')}</p>`;

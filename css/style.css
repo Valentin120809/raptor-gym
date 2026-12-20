@@ -1713,3 +1713,92 @@ html[data-look="retro"] .prof-av { border-radius: 0; }
 .pi-alt-n { margin-top: 6px; font-size: .8rem; opacity: .7; }
 .alt-tag { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 6px; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-size: .8rem; }
 html[data-look="retro"] :is(.pi-alt, .alt-chip, .alt-tag) { border-radius: 0; }
+
+/* ===================== v1.53 : esthétiques poussées plus loin ===================== */
+/* Couleurs du halo animées quand on change d'onglet ou d'esthétique */
+@property --h1 { syntax: '<color>'; inherits: true; initial-value: #FF3B30; }
+@property --h2 { syntax: '<color>'; inherits: true; initial-value: #FFCC00; }
+:root { transition: --h1 .7s ease, --h2 .7s ease; }
+html[data-look] body { background: transparent; }
+html[data-look] #halo { height: 560px; }
+/* Décor plein écran propre à chaque esthétique (derrière tout, ne capte pas le toucher) */
+#lookfx { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+#lookfx::before, #lookfx::after { content: ''; position: absolute; inset: 0; }
+html:not([data-look]) #lookfx { display: none; }
+
+/* --- Beast Mode : salle de force la nuit. Rayures d'acier, lueur rouge qui monte du sol, titres condensés énormes --- */
+html[data-look="beast"] #lookfx::before { background: repeating-linear-gradient(135deg, rgba(255,255,255,.028) 0 2px, transparent 2px 14px); -webkit-mask: linear-gradient(to bottom, #000, transparent 70%); mask: linear-gradient(to bottom, #000, transparent 70%); }
+html[data-look="beast"] #lookfx::after { background: radial-gradient(90% 38% at 50% 112%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 70%); }
+html[data-look="beast"] :is(.lt h1, .set-h1) { font-family: "Avenir Next Condensed", "Helvetica Neue", sans-serif; font-weight: 900; font-size: 2.45rem; letter-spacing: .01em; line-height: 1; }
+html[data-look="beast"] .lt h1::before { content: ''; position: absolute; left: 1px; bottom: 0; width: 46px; height: 5px; background: var(--accent); transform: skewX(-24deg); box-shadow: 10px 0 0 -1px color-mix(in srgb, var(--accent) 55%, transparent), 20px 0 0 -2px color-mix(in srgb, var(--accent) 25%, transparent); }
+html[data-look="beast"] .sec::before { content: '// '; opacity: .6; }
+html[data-look="beast"] :is(.stat b, .big-n) { font-family: "Avenir Next Condensed", sans-serif; font-style: italic; font-weight: 900; }
+html[data-look="beast"] .tabbar button.on { box-shadow: inset 0 -2px 0 var(--accent); }
+html[data-look="beast"] .tabbar button.on svg { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 80%, transparent)); }
+
+/* --- Clean Girl : esprit danse classique. Titres Didot en italique, ruban rose, perles, satin, beaucoup d'air --- */
+html[data-look="clean"] #lookfx::before { background:
+  radial-gradient(40% 26% at 88% 12%, rgba(246,184,200,.38), transparent 70%),
+  radial-gradient(46% 30% at 6% 48%, rgba(217,194,240,.26), transparent 72%),
+  radial-gradient(50% 28% at 92% 86%, rgba(246,184,200,.24), transparent 70%); }
+html.dark[data-look="clean"] #lookfx::before { opacity: .35; }
+html[data-look="clean"] #lookfx::after { background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.38) 45%, transparent 60%); opacity: .5; }
+html.dark[data-look="clean"] #lookfx::after { opacity: .06; }
+html[data-look="clean"] :is(.lt h1, .set-h1) { font-family: Didot, "Bodoni 72", "Playfair Display", ui-serif, Georgia, serif; font-style: italic; font-weight: 400; font-size: 2.3rem; letter-spacing: 0; }
+html[data-look="clean"] .lt h1::before { content: ''; position: absolute; left: 1px; bottom: 0; width: 74px; height: 14px; background: var(--accent); opacity: .85;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 74 14'%3E%3Cpath d='M2 7h24M48 7h24' stroke='%23000' stroke-width='1.2'/%3E%3Cpath d='M37 7c-4-6-10-6-10 0s6 6 10 0c4-6 10-6 10 0s-6 6-10 0z' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Cpath d='M37 7l-4 6M37 7l4 6' stroke='%23000' stroke-width='1.3' stroke-linecap='round'/%3E%3Ccircle cx='37' cy='7' r='1.8'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 74 14'%3E%3Cpath d='M2 7h24M48 7h24' stroke='%23000' stroke-width='1.2'/%3E%3Cpath d='M37 7c-4-6-10-6-10 0s6 6 10 0c4-6 10-6 10 0s-6 6-10 0z' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Cpath d='M37 7l-4 6M37 7l4 6' stroke='%23000' stroke-width='1.3' stroke-linecap='round'/%3E%3Ccircle cx='37' cy='7' r='1.8'/%3E%3C/svg%3E") center / contain no-repeat; }
+html[data-look="clean"] .sec { font-size: .7rem; font-weight: 600; letter-spacing: .22em; color: color-mix(in srgb, var(--accent) 70%, var(--label2)); display: flex; align-items: center; gap: 10px; }
+html[data-look="clean"] .sec::after { content: ''; flex: 1; height: 1px; background: linear-gradient(to right, color-mix(in srgb, var(--accent) 35%, transparent), transparent); }
+html[data-look="clean"] .sec.flat::after, html[data-look="clean"] .sec-row .sec::after { display: none; }
+html[data-look="clean"] :is(.group, .tile, .stat, .card) { box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 12%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent); }
+html[data-look="clean"] .stat b { font-family: Didot, "Bodoni 72", ui-serif, serif; font-weight: 400; font-size: 1.5em; }
+html[data-look="clean"] .btn-primary { letter-spacing: .06em; font-weight: 600; }
+html[data-look="clean"] .tabbar { box-shadow: 0 12px 34px rgba(226,125,150,.22), inset 0 0 0 1px rgba(255,255,255,.7); }
+html[data-look="clean"] .tabbar button.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+html[data-look="clean"] .tabbar button.on::after { content: ''; position: absolute; bottom: 4px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--accent)); }
+html[data-look="clean"] .tabbar button { position: relative; }
+
+/* --- Néon : synthwave. Sol en grille qui fuit vers l'horizon, lignes de balayage, tout brille --- */
+html[data-look="neon"] #lookfx::before { top: auto; height: 50vh; transform-origin: bottom; transform: perspective(260px) rotateX(58deg); opacity: .85;
+  background: linear-gradient(color-mix(in srgb, var(--accent) 55%, transparent) 1px, transparent 1px) 0 0 / 100% 34px, linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent) 1px, transparent 1px) 0 0 / 40px 100%;
+  -webkit-mask: linear-gradient(to top, #000 10%, transparent 90%); mask: linear-gradient(to top, #000 10%, transparent 90%); animation: neongrid 3s linear infinite; }
+@keyframes neongrid { to { background-position: 0 34px, 0 0; } }
+html[data-look="neon"] #lookfx::after { background: repeating-linear-gradient(to bottom, rgba(255,255,255,.025) 0 1px, transparent 1px 3px); }
+html[data-look="neon"] :is(.lt h1, .set-h1) { color: #fff; text-shadow: 0 0 6px var(--accent), 0 0 22px var(--accent), 0 0 44px color-mix(in srgb, var(--accent) 50%, transparent); }
+html[data-look="neon"] .sec { color: var(--accent); text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent); letter-spacing: .12em; }
+html[data-look="neon"] .stat b { color: var(--accent); text-shadow: 0 0 12px color-mix(in srgb, var(--accent) 60%, transparent); }
+html[data-look="neon"] .tabbar button.on svg { filter: drop-shadow(0 0 6px var(--accent)); }
+@media (prefers-reduced-motion: reduce) { html[data-look="neon"] #lookfx::before { animation: none; } }
+
+/* --- Jurassic : carte de l'île. Courbes de niveau, griffures sous les titres, contours mousse --- */
+html[data-look="jurassic"] #lookfx::before { opacity: .09; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%23B6F23A' stroke-width='1.2'%3E%3Cpath d='M20 110c0-50 40-80 90-80s90 30 90 80-40 80-90 80-90-30-90-80z'/%3E%3Cpath d='M45 110c0-36 30-58 65-58s65 22 65 58-30 58-65 58-65-22-65-58z'/%3E%3Cpath d='M72 110c0-20 17-34 38-34s38 14 38 34-17 34-38 34-38-14-38-34z'/%3E%3Cpath d='M96 110c0-8 6-14 14-14s14 6 14 14-6 14-14 14-14-6-14-14z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 220px; }
+html[data-look="jurassic"] #lookfx::after { background: radial-gradient(70% 40% at 100% 0%, rgba(31,122,58,.35), transparent 70%), radial-gradient(60% 35% at 0% 100%, rgba(31,122,58,.3), transparent 70%); }
+html[data-look="jurassic"] :is(.lt h1, .set-h1) { font-size: 2.2rem; font-weight: 900; }
+html[data-look="jurassic"] .lt h1::before { content: ''; position: absolute; left: 1px; bottom: 0; width: 54px; height: 16px; background: var(--accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 16'%3E%3Cpath d='M4 15Q10 7 18 1M20 15Q26 7 34 1M36 15Q42 7 50 1' stroke='%23000' stroke-width='3.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 16'%3E%3Cpath d='M4 15Q10 7 18 1M20 15Q26 7 34 1M36 15Q42 7 50 1' stroke='%23000' stroke-width='3.2' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") center / contain no-repeat; }
+html[data-look="jurassic"] :is(.group, .tile, .stat) { box-shadow: 0 0 0 1px rgba(182,242,58,.18), inset 0 1px 0 rgba(182,242,58,.08); }
+html[data-look="jurassic"] .stat b { color: var(--accent); }
+html[data-look="jurassic"] .tabbar button.on { background: rgba(182,242,58,.14); }
+
+/* --- Mono : magazine imprimé. Grain de papier, filets fins, petites capitales --- */
+html[data-look="mono"] #lookfx::before { opacity: .5; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+html.dark[data-look="mono"] #lookfx::before { filter: invert(1); opacity: .35; }
+html[data-look="mono"] :is(.lt h1, .set-h1) { font-size: 2.35rem; font-weight: 600; letter-spacing: -.03em; }
+html[data-look="mono"] .lt { border-bottom: 2px solid var(--label); margin: 0 16px; padding-left: 0; padding-right: 0; padding-bottom: 8px; }
+html[data-look="mono"] .sec { font-variant: small-caps; text-transform: lowercase; font-size: .95rem; letter-spacing: .08em; color: var(--label); border-bottom: 1px solid var(--sep); padding-bottom: 4px; margin-left: 16px; margin-right: 16px; padding-left: 16px; }
+html[data-look="mono"] .stat b { font-family: ui-serif, "New York", Georgia, serif; font-weight: 600; }
+html[data-look="mono"] .tabbar button.on { box-shadow: inset 0 -2px 0 var(--label); background: none; }
+
+/* --- Rétro 16-bit : écran cathodique. Lignes de balayage, damier au sol, étoiles en pixels --- */
+html[data-look="retro"] #lookfx::before { background: repeating-linear-gradient(to bottom, rgba(0,0,0,.22) 0 2px, transparent 2px 4px); }
+html[data-look="retro"] #lookfx::after { top: auto; height: 120px; opacity: .22; background: conic-gradient(#FF4DB8 25%, transparent 0 50%, #FF4DB8 0 75%, transparent 0) 0 0 / 24px 24px;
+  -webkit-mask: linear-gradient(to top, #000, transparent); mask: linear-gradient(to top, #000, transparent); }
+html[data-look="retro"] :is(.lt h1, .set-h1) { font-size: 1.85rem; text-shadow: 3px 3px 0 #FF4DB8, 6px 6px 0 #5CE1FF; }
+html[data-look="retro"] .lt h1::before { content: ''; position: absolute; left: 1px; bottom: 0; width: 96px; height: 6px; background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 12px); }
+html[data-look="retro"] .sec::before { content: '▶ '; color: var(--accent); }
+html[data-look="retro"] .stat b { color: var(--accent); text-shadow: 2px 2px 0 #000; }
+html[data-look="retro"] .tabbar button.on { background: var(--accent); color: #1B1035; }
+html[data-look="retro"] .tabbar button.on svg { stroke: #1B1035; }
+html:is([data-look="beast"], [data-look="clean"], [data-look="jurassic"], [data-look="retro"]) .lt h1 { position: relative; padding-bottom: 18px; }

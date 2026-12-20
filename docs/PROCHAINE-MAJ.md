@@ -2,7 +2,12 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.52 est en ligne (cache v58, prochaine version v59), voir docs/MAJ-1.52.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.53 est en ligne (cache v59, prochaine version v60), voir docs/MAJ-1.53.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+
+## Pistes après la 1.53
+- Clean Girl : Valentin voulait « le même délire que l'appli de danse de Manon » ; jamais vue par Claude, interprétée « danse classique ». Lui demander une capture si ça ne colle pas.
+- lb : calculateur de disques en livres (disques 45/35/25/10/5/2,5 lb) si un ami l'utilise ; choix kg/lb dans la page de bienvenue.
+- À vérifier sur iPhone : polices Didot / Avenir Next Condensed, grille Néon qui défile, transition des couleurs du halo.
 
 ## Pistes après la 1.52
 - Profils : à tester sur le vrai iPhone (rechargement de l'appli au changement, icône, photos par profil). Idée : un raccourci vers le changement de profil depuis l'accueil si Valentin s'en sert souvent.
@@ -11,7 +16,7 @@
 ## Proposé, en attente de sa réponse
 - % de la semaine (13 déc.) : le calculer en séries validées / séries prévues du programme (aujourd'hui il baisse quand on choisit des exercices). Pas encore validé.
 
-## Fait en 1.40 à 1.52 (ne plus refaire)
+## Fait en 1.40 à 1.53 (ne plus refaire)
 - 1.40 : réglage Caméra, muscles prioritaires du QCM, idées de repas IA.
 - 1.41 : marques de compléments par prix, vérification de cohérence, photos d'exercices.
 - 1.42 : fréquence des compléments, Tasty Crousty (estimé), seated row pronation, tirage archer, vidéos TikTok. Sigrossi abandonné (n'existe pas, dit Valentin).
@@ -24,6 +29,7 @@
 - 1.49 : « Ma check-list » de défis (Corps → Records).
 - 1.50 : bonhomme animé refait sur les 248 exercices.
 - 1.51 : 7 esthétiques (accent d'esthétique activable), Réglages en 8 rubriques, accueil : 2 rappels visibles et le reste replié, Nutrition : « Outils » au lieu de « Calculateur ».
+- 1.53 : halo par esthétique et par onglet (plus écrasé par Noël), décors plein écran par esthétique, Clean Girl danse classique, unité lb.
 - 1.52 : plusieurs profils (3 max, en haut des Réglages, clé IA partagée) ; exercices en alternance dans un programme (A/B/C par séance faite, changement à la main en séance).
 
 ## Rappels de séance par une vraie notification de l'appli (demande de Valentin, 12 déc. 2026)

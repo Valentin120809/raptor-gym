@@ -5,7 +5,7 @@ Appli de musculation (PWA en HTML / CSS / JavaScript, sans framework ni serveur)
 **Le dépôt est public** : ne jamais y mettre de clé d'API, de mot de passe ni d'information personnelle.
 
 ## Statut
-- Version **1.52 en ligne** (20 déc. 2026), cache `raptor-gym-v58` dans sw.js. Prochaine version : **cache v59**. Numéro affiché dans Réglages → À propos : '1.52'. 1.52 = plusieurs profils + exercices en alternance (`docs/MAJ-1.52.md`, test `dev/t152.py`).
+- Version **1.53 en ligne** (20 déc. 2026), cache `raptor-gym-v59` dans sw.js. Prochaine version : **cache v60**. Numéro affiché dans Réglages → À propos : '1.53'. 1.53 = halo qui suit l'esthétique et l'onglet, décors d'esthétique (`#lookfx`), Clean Girl « danse classique », unité lb (`docs/MAJ-1.53.md`, test `dev/t153.py`). Avant : 1.52 = profils + alternance (`docs/MAJ-1.52.md`).
 - Quoi faire ensuite : `docs/PROCHAINE-MAJ.md`.
 - Jamais testé sur un vrai iPhone : tout ce qui touche à la caméra, au son pendant le repos, aux notifications, au partage iOS, aux animations de saison, et tout appel à une vraie IA (les tests simulent la réponse).
 - Historique des versions : `docs/README.md`.
@@ -40,14 +40,15 @@ Plan B (Chrome + page d'envoi de GitHub), conversations en parallèle : `docs/MI
 - Nouveau fichier JS ou image : à lister dans sw.js (le dossier `dev/` et `docs/` n'y sont pas).
 - **Esthétiques (1.51)** : table `LOOKS` dans app.js (palette claire/sombre, accent, police, arrondis, halo) posée par `applyTheme()` en variables CSS inline ; formes et bordures sous `html[data-look="…"]` à la fin de style.css. Texte sur fond d'accent = `var(--onacc, #fff)` (jamais `#fff` en dur). Nouvelle esthétique : entrée dans `LOOKS` + `LOOK_ORDER`, clés `look_x` / `lookSub_x`, bloc CSS, test `dev/t151.py`. Réglages = menu + sous-pages : marqueurs `<!--P:rubrique-->` dans `settingsHtml()`, rubriques dans `SET_PAGES` ; un test qui cherche un réglage doit d'abord ouvrir la rubrique (`[data-a="setOpen"][data-k="…"]`).
 - Pas de `data-tab` sur `<html>` (le halo utilise `data-htab`). Règle CSS globale sur les `svg` (22 px, trait) : mettre `stroke: none` / `height: auto` sur les SVG de scène, de jauge et de grille.
+- **Unité lb (1.53)** : tout est stocké en kg. Afficher un poids avec `kw(kg)` / `nw(kg)`, lire une saisie avec `wIn(valeur)`, unité `uW()`. `t()` convertit seul les `{n} kg` des textes : lui passer des nombres en kg.
 - État de l'appli : localStorage `raptorgym.v1` (1er profil ; les autres profils : `raptorgym.v1.<id>`, registre `raptorgym.profiles`) ; photos dans IndexedDB (une base par profil). Ne jamais lire `raptorgym.v1` en dur : utiliser `KEY`. La clé IA et les discussions du coach ne sont jamais exportées.
 
 ## Tests
-Depuis la racine : `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 dev/<test>.py` (smoke, welcome, nutri, t135 à t152, chaque test a son port). `node --experimental-default-type=module dev/movecheck.mjs` pour les animations. Toutes les suites : 10-12 min, à lancer en arrière-plan. Tout état de test injecté dans localStorage doit avoir `welcomeSeen: true` et `setupHide: true`. Détails et pièges : `docs/ARCHITECTURE.md`.
+Depuis la racine : `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 dev/<test>.py` (smoke, welcome, nutri, t135 à t153, chaque test a son port). `node --experimental-default-type=module dev/movecheck.mjs` pour les animations. Toutes les suites : 10-12 min, à lancer en arrière-plan. Tout état de test injecté dans localStorage doit avoir `welcomeSeen: true` et `setupHide: true`. Détails et pièges : `docs/ARCHITECTURE.md`.
 
 ## Où trouver le reste
 - `docs/ARCHITECTURE.md` : contexte, limites de la web app, fichiers et fonctions de chaque module, repères fonctionnels, vérification complète.
 - `docs/MISE-EN-LIGNE.md` : plan B et cas particuliers de déploiement.
 - `docs/PROCHAINE-MAJ.md`, `docs/SERVICES-GRATUITS.md`, `docs/REFERENCE-DESIGN-TEKIO.md`.
-- `docs/MAJ-1.26.md` (avatar 360°), `docs/MAJ-1.33.md` (données de micronutriments), `docs/MAJ-1.40.md` (priorités du questionnaire), `docs/MAJ-1.50.md` (bonhomme animé), `docs/MAJ-1.51.md` (esthétiques, Réglages en rubriques), `docs/MAJ-1.52.md` (profils, alternance).
+- `docs/MAJ-1.26.md` (avatar 360°), `docs/MAJ-1.33.md` (données de micronutriments), `docs/MAJ-1.40.md` (priorités du questionnaire), `docs/MAJ-1.50.md` (bonhomme animé), `docs/MAJ-1.51.md` (esthétiques, Réglages en rubriques), `docs/MAJ-1.52.md` (profils, alternance), `docs/MAJ-1.53.md` (halo, décors, lb).
 - `LISEZMOI.md` : guide utilisateur ; `dev/README.md` : outils de test.
