@@ -2,7 +2,11 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.58 est en ligne (cache v65, prochaine version v66), voir docs/MAJ-1.58.md ; avant : 1.57 (docs/MAJ-1.57.md et docs/COEFFICIENTS.md). Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.59 est en ligne (cache v66, prochaine version v67), voir docs/MAJ-1.59.md et worker/README.md ; avant : 1.58 (docs/MAJ-1.58.md), 1.57 (docs/MAJ-1.57.md et docs/COEFFICIENTS.md). Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+
+## Pistes après la 1.59
+- Notifications : jamais testées sur le vrai iPhone (permission, réception écran verrouillé, toucher → ouverture, heure d'été). Si Valentin ne reçoit rien : regarder Cloudflare → raptor-gym-push → Logs, et le bouton « Envoyer une notification test ».
+- Possibles suites : rappel « eau » qui s'arrête une fois l'objectif atteint, un abonnement par profil, rappel de pesée / photos, heures différentes selon le jour de la semaine.
 
 ## Pistes après la 1.58
 - « Changer l'exo » : jamais testé sur le vrai iPhone. Possible suite : le même bouton pour une séance en cours (aujourd'hui seulement l'éditeur de programme, et « Faire plutôt » pour l'alternance).
@@ -53,26 +57,8 @@
 - 1.55 : alternance : séries / fourchette / repos propres à chaque exercice alterné, rythme « toutes les N semaines » ; dips focus pecs et focus triceps.
 - 1.54 : 3 252 aliments Ciqual 2025, 7 décors d'avatar, esthétiques Cosmos / Zen / Glacier / Or, supersets (halo, liaison, A1/A2), programmes actifs / désactivés.
 - 1.53 : halo par esthétique et par onglet (plus écrasé par Noël), décors plein écran par esthétique, Clean Girl danse classique, unité lb.
+- 1.59 : vraies notifications (séance, repas, eau) par Web Push + Cloudflare Worker gratuit.
 - 1.52 : plusieurs profils (3 max, en haut des Réglages, clé IA partagée) ; exercices en alternance dans un programme (A/B/C par séance faite, changement à la main en séance).
-
-## Rappels de séance par une vraie notification de l'appli (demande de Valentin, 12 déc. 2026)
-Aujourd'hui (1.36) : fichier .ics ajouté au Calendrier, donc l'alerte vient du Calendrier et pas de l'appli.
-- Une web app ne peut pas programmer seule une notification quand elle est fermée : il faut Web Push + un petit serveur qui envoie à l'heure.
-- iPhone : iOS 16.4 ou plus, appli ajoutée à l'écran d'accueil, permission demandée après un toucher.
-- Piste gratuite : Cloudflare Worker + Cron Trigger (5 par compte en gratuit, 100 000 requêtes/jour, 10 ms de CPU par exécution : tester que la signature VAPID et le chiffrement tiennent) + base D1 pour les abonnements. Heures du cron en UTC : gérer Europe/Paris et le changement d'heure.
-- **Bloqué : Valentin doit créer le compte Cloudflare lui-même** (revérifier les conditions d'âge à l'inscription).
-- Envoyé au serveur : abonnement push, jours, heure, fuseau, rien d'autre. Le dire dans l'appli et LISEZMOI.md. Désactiver le rappel = supprimer les données du serveur.
-- Clé privée VAPID : secret du Worker, jamais dans le dépôt public.
-- Garder le .ics en solution de secours ; dire à l'utilisateur de supprimer les anciens évènements du Calendrier (sinon double alerte).
-- Modèle conseillé : Opus 5.5, effort élevé.
-
-## Rappels de repas et d'eau sur l'écran verrouillé, façon Yazio (idée de Valentin, 20 déc. 2026)
-Notifications aux heures de repas habituelles qui proposent d'ajouter un repas, une collation ou de l'eau au journal du jour.
-- Même infrastructure que les rappels de séance ci-dessus (Web Push + Cloudflare Worker + D1) : à faire dans la même MAJ, un seul Worker, un seul compte Cloudflare (même blocage).
-- Types : petit-déj, déjeuner, collation, dîner, eau ; heures et interrupteur par type dans Réglages ; un cron toutes les 15 min ; fuseau Europe/Paris côté Worker.
-- Toucher la notification ouvre l'ajout du bon repas (?add=lunch, géré au notificationclick du service worker). Pas de boutons d'action sur iOS (à vérifier).
-- iOS affiche chaque push reçu : l'appli prévient le Worker quand un repas est déjà saisi (simple indicateur, à annoncer dans l'appli et LISEZMOI.md).
-- Eau : plafond par jour et plage réveil / coucher. Profils : un abonnement par profil. Plan B : .ics répétés (alerte du Calendrier).
 
 ## Étoffer la partie Avatar (idée de Valentin, 20 déc. 2026, en attente de son choix)
 Quêtes du jour / de la semaine qui tournent ; chaînes de quêtes avec titre ; titres et badges sous le nom ; quêtes liées à l'eau, aux micronutriments, à la check-list, aux muscles prioritaires ; boss du mois ; plus de dinos et de tenues par esthétique ; avatar qui s'entraîne pendant une séance ; un avatar par profil, défis entre amis par code.

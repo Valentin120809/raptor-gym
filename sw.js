@@ -1,3 +1,4 @@
+// v1.59 : vraies notifications (Web Push : évènement push, clic qui ouvre l'appli au bon endroit)
 // v1.54 : 3 250 aliments Ciqual 2025, 7 décors, 4 esthétiques, supersets visibles, programmes actifs
 // v1.52 : plusieurs profils (3 max), exercices en alternance dans un programme
 // v1.50 : bonhomme animé refait (bras, jambes et matériel bien placés)
@@ -6,7 +7,7 @@
 // v1.38.1 (réponse vide de l'IA) ; v1.38 (IA, photos d'exercices, minuteur, Ton année…)
 // Garde l'appli en cache pour qu'elle marche sans réseau.
 // Stratégie : réponse immédiate depuis le cache, mise à jour en arrière-plan.
-const CACHE = 'raptor-gym-v65';
+const CACHE = 'raptor-gym-v66';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/engine.js', 'js/data.js', 'js/i18n.js', 'js/anatomy.js', 'js/content-tr.js', 'js/exercises-more.js', 'js/coefs.js', 'js/muscles-more.js', 'js/photos.js', 'js/foods-more.js', 'js/focus.js', 'js/fastfood.js', 'js/splits.js', 'js/gear.js', 'js/supps.js', 'js/micros.js', 'js/micro-data.js', 'js/foods-ciqual.js', 'js/recipes.js', 'js/exphotos.js', 'js/brands.js', 'js/avatar.js', 'js/wear.js', 'js/rig360.js', 'js/move.js', 'js/scan.js', 'js/zxing.js', 'js/zxing_reader.wasm',
@@ -38,11 +39,22 @@ self.addEventListener('fetch', e => {
 });
 
 // v1.16 (bêta) : toucher la notification de fin de repos rouvre l'appli
+// v1.59 : toucher un rappel du serveur ouvre l'appli au bon endroit (data.url, ex. ./?add=lunch)
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Raptor Gym', {
+    body: d.body || '', tag: 'rg-' + (d.kind || 'push'), renotify: true,
+    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: d.url || './' },
+  }));
+});
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const url = e.notification.data && e.notification.data.url;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
     const c = l.find(x => 'focus' in x);
-    return c ? c.focus() : self.clients.openWindow('./');
+    if (c) { if (url) c.postMessage({ type: 'push-open', url }); return c.focus(); }
+    return self.clients.openWindow(url ? new URL(url, self.registration.scope).href : './');
   }));
 });
 // 1.49

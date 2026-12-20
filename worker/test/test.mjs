@@ -162,6 +162,16 @@ ok(pushes.length - before === 8, 'budget : 8 envois au premier tick');
 await runCron(env, new Date('2027-07-08T08:15:00Z'));
 ok(pushes.length - before === 12, 'budget : les 4 restants au tick suivant');
 
+// 10b. Notification de test : envoyée, puis limitée à une toutes les 20 s
+await call('/subscribe', { subscription: { endpoint: ENDPOINT + 'T', keys: { p256dh: b64u(uaPub), auth: b64u(authSecret) } }, tz: 'Europe/Paris', reminders: [] });
+const nT = pushes.length;
+r = await call('/test', { endpoint: ENDPOINT + 'T', title: 'Raptor Gym', body: 'Les notifications marchent.' });
+ok(r.status === 200 && pushes.length === nT + 1 && JSON.parse(pushes[nT].text).body === 'Les notifications marchent.', 'test : notification de test reçue et déchiffrée');
+r = await call('/test', { endpoint: ENDPOINT + 'T', title: 'x', body: 'y' });
+ok(r.status === 429 && pushes.length === nT + 1, 'test : 2e test trop proche refusé (429)');
+r = await call('/test', { endpoint: 'https://web.push.apple.com/inconnu', title: 'x', body: 'y' });
+ok(r.status === 404, 'test : abonnement inconnu refusé (404)');
+
 // 11. CORS et GET /
 r = await worker.fetch(new Request('https://w.example/', { method: 'GET' }), env);
 ok(r.headers.get('Access-Control-Allow-Origin') === 'https://valentin120809.github.io' && (await r.json()).vapid === b64u(vapidPubRaw), 'GET / : clé publique + CORS limité à GitHub Pages');

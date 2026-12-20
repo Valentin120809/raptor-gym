@@ -58,6 +58,7 @@ let aiSnap = JSON.stringify(PR.ai || null);
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast(t('saveError')); }
   if ('ai' in PR) { const j = JSON.stringify(S.ai || null); if (j !== aiSnap) { aiSnap = j; PR.ai = S.ai || null; profSave(); } }
+  try { pushWatchLog(); } catch (e) { /* notifications : jamais bloquant */ }
 }
 
 // ================= Outils =================
@@ -3973,6 +3974,7 @@ function settingsHtml() {
     <label class="frow"><span>${t('awake')}</span><input type="checkbox" switch class="switch" data-c="setAwake"${st.awake !== false ? ' checked' : ''}></label>
     ${canNotif() ? `<label class="frow"><span>${t('restNotif')}</span><input type="checkbox" switch class="switch" data-c="setRestNotif"${st.restNotif !== false && Notification.permission !== 'denied' ? ' checked' : ''}></label>` : ''}</div><p class="foot">${t('timerFoot')}</p>${canNotif() ? '' : `<p class="foot">${t('notifNeedHome')}</p>`}`;
   if (gameReady()) h += '<!--P:look-->' + sec(t('tabAvatar')) + `<div class="group"><div class="frow col-f"><span>${t('avSexSet')}</span>${seg('setAvSex', avSex(), [['m', t('avSexM')], ['f', t('avSexF')]])}</div></div><p class="foot">${t('avSexFoot')}</p>`;
+  h += '<!--P:session-->' + sec(t('pushSec')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.bell}</span>${t('pushTitle')}`, sub: pushSub(), a: 'pushOpen', chev: true })}</div>`; // v1.59
   h += '<!--P:session-->' + sec(t('remSec')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.clock}</span>${t('remTitle')}`, sub: remindSub(), a: 'remindOpen', chev: true })}</div><p class="foot">${t('remFoot')}</p>`; // v1.36
   h += '<!--P:program-->' + sec(t('myGear')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.gDb}</span>${t('gearShort')}`, right: esc(gearSummary()), a: 'gearOpen', chev: true })}</div><p class="foot">${t('gearFoot')}</p>`;
   h += '<!--P:program-->' + sec(t('qzsSec')) + `<div class="group qzs">${qzsRows()}</div><p class="foot">${t('qzsFoot')}</p>`;
@@ -3984,7 +3986,7 @@ function settingsHtml() {
   h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
   h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.58' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.59' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 // v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
@@ -3997,7 +3999,7 @@ const SET_PAGES = [
   ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
   ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
-  ['about', 'about', () => ic.info, () => '1.58'],
+  ['about', 'about', () => ic.info, () => '1.59'],
 ];
 function vSettings() {
   const html = settingsHtml(), pages = {};
@@ -4581,6 +4583,163 @@ A.rmMake = async () => {
   closeSheet(); toast(t('remDone'));
 };
 const remindSub = () => { const r = S.settings.remind; if (!r?.made) return t('remSub'); const dn = i => new Date(2024, 0, 1 + i).toLocaleDateString(loc(), { weekday: 'short' }).replace('.', ''); return r.days.map(dn).join(', ') + ' · ' + r.time; };
+
+// ---------- v1.59 : vraies notifications (Web Push + Worker Cloudflare gratuit, dossier worker/) ----------
+// L'appli s'abonne au Web Push d'Apple, envoie au Worker l'abonnement + les rappels voulus ; le Worker les pousse à l'heure (cron 15 min).
+const PUSH_URL = 'https://raptor-gym-push.925th8zhmz.workers.dev';
+const PUSH_OWN = 'raptorgym.pushOwner', PUSH_EP = 'raptorgym.pushEp', PUSH_SIG = 'raptorgym.pushSig', PUSH_SIGT = 'raptorgym.pushSigT';
+const PUSH_MEALS = ['breakfast', 'lunch', 'snack', 'dinner'];
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* plein */ } };
+const canPush = () => canNotif() && 'PushManager' in window;
+const hm2m = x => { const [h, m] = String(x).split(':').map(Number); return h * 60 + m; };
+const m2hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const PUSH_DEF = () => ({ on: false, session: { on: true, time: '18:00', days: null }, breakfast: { on: true, time: '08:00' }, lunch: { on: true, time: '12:30' }, snack: { on: false, time: '16:30' }, dinner: { on: true, time: '19:30' }, water: { on: false, from: '08:00', to: '21:00', n: 5 } });
+function pushS() {
+  const d = PUSH_DEF(), s = S.settings.push || {}, o = { ...d, ...s };
+  ['session', 'breakfast', 'lunch', 'snack', 'dinner', 'water'].forEach(k => { o[k] = { ...d[k], ...(s[k] || {}) }; });
+  if (!o.session.days) o.session.days = [...(S.settings.remind?.days || [0, 2, 4])];
+  return o;
+}
+const pushSave = p => { S.settings.push = p; save(); };
+const pushActive = () => !!pushS().on && lsGet(PUSH_OWN) === PR.cur && canPush() && Notification.permission === 'granted';
+function waterTimes(w) {
+  const a = hm2m(w.from), b = Math.max(a, hm2m(w.to)), n = Math.max(1, Math.min(8, +w.n || 1));
+  const r5 = m => Math.min(23 * 60 + 55, Math.round(m / 5) * 5);
+  const out = n === 1 ? [r5((a + b) / 2)] : Array.from({ length: n }, (_, i) => r5(a + (b - a) * i / (n - 1)));
+  return [...new Set(out)].map(m2hm);
+}
+function pushReminders() {
+  const p = pushS(), r = [], all = '1,2,3,4,5,6,7';
+  if (p.session.on && p.session.days.length) r.push({ kind: 'session', time: p.session.time, days: p.session.days.map(i => i + 1).join(','), title: t('pushT_session'), body: t('pushB_session'), url: './' });
+  PUSH_MEALS.forEach(k => { if (p[k].on) r.push({ kind: k, time: p[k].time, days: all, title: t('pushT_' + k), body: t('pushB_' + k), url: './?add=' + k }); });
+  if (p.water.on) waterTimes(p.water).forEach(tm => r.push({ kind: 'water', time: tm, days: all, title: t('pushT_water'), body: t('pushB_water'), url: './?add=water' }));
+  return r;
+}
+const pushSub = () => pushActive() ? t('pushSubOn', pushReminders().length === 1 ? t('pushCount1') : t('pushCountN', pushReminders().length)) : t('pushSubOff');
+const b64uBytes = x => { x = x.replace(/-/g, '+').replace(/_/g, '/'); while (x.length % 4) x += '='; const b = atob(x); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function pushPost(path, body) {
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 12000);
+  try {
+    const r = await fetch(PUSH_URL + path, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body), signal: ac.signal });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error('push ' + r.status), { status: r.status, data: j });
+    return j;
+  } finally { clearTimeout(to); }
+}
+// Abonnement au Web Push. La permission doit être demandée tout de suite après le toucher (avant tout réseau).
+async function pushSubscribe() {
+  const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  if (perm !== 'granted') throw 'denied';
+  const reg = await navigator.serviceWorker.ready;
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 12000);
+  let key;
+  try { key = (await (await fetch(PUSH_URL + '/', { signal: ac.signal })).json()).vapid; } finally { clearTimeout(to); }
+  if (!key) throw new Error('no key');
+  const kb = b64uBytes(key);
+  let sub = await reg.pushManager.getSubscription();
+  if (sub) {
+    const cur = sub.options && sub.options.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+    if (!cur || cur.length !== kb.length || cur.some((v, i) => v !== kb[i])) { await sub.unsubscribe(); sub = null; }
+  }
+  return sub || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: kb });
+}
+// Envoie au serveur la liste des rappels (remplace la précédente). Sans changement : au plus une fois par semaine.
+async function pushSync(force) {
+  if (!pushActive()) return;
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await pushSubscribe().catch(() => null);
+  if (!sub) return;
+  lsSet(PUSH_EP, sub.endpoint);
+  const body = { subscription: sub.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, reminders: pushReminders() };
+  const sig = JSON.stringify(body);
+  if (!force && lsGet(PUSH_SIG) === sig && Date.now() - (+lsGet(PUSH_SIGT) || 0) < 6 * 864e5) return;
+  await pushPost('/subscribe', body);
+  lsSet(PUSH_SIG, sig); lsSet(PUSH_SIGT, String(Date.now()));
+}
+let pushTimer = null;
+const pushSyncSoon = () => { clearTimeout(pushTimer); pushTimer = setTimeout(() => pushSync(true).catch(() => {}), 1500); };
+async function pushOff() {
+  const p = pushS(); p.on = false; pushSave(p);
+  if (lsGet(PUSH_OWN) !== PR.cur) return;
+  try {
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (sub) { await pushPost('/unsubscribe', { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); }
+  } catch (e) { /* rien */ }
+  lsSet(PUSH_OWN, null); lsSet(PUSH_EP, null); lsSet(PUSH_SIG, null);
+}
+// Repas déjà ajouté au journal : le serveur ne relance pas (aucune donnée de repas n'est envoyée, juste « fait »).
+let pushLogN = null;
+function pushMealNow() {
+  const p = pushS(), d = new Date(), now = d.getHours() * 60 + d.getMinutes();
+  let best = null;
+  PUSH_MEALS.forEach(k => { if (!p[k].on) return; const df = now - hm2m(p[k].time); if (df >= -90 && df <= 150 && (!best || Math.abs(df) < best[1])) best = [k, Math.abs(df)]; });
+  return best && best[0];
+}
+function pushWatchLog() {
+  const day = dayKey(Date.now()), n = ((S.nutri && S.nutri.log && S.nutri.log[day]) || []).filter(x => !x.sup).length;
+  if (!pushLogN || pushLogN.day !== day) { pushLogN = { day, n: pushLogN ? 0 : n }; if (pushLogN.n === n) return; }
+  if (n > pushLogN.n && pushActive()) { const k = pushMealNow(), ep = lsGet(PUSH_EP); if (k && ep) pushPost('/done', { endpoint: ep, kind: k, day }).catch(() => {}); }
+  pushLogN.n = n;
+}
+A.pushOpen = () => openSheet(pushView);
+function pushView() {
+  const p = pushS();
+  let h = sheetHead(t('pushTitle'), '', doneBtn()) + `<div class="sheet-body"><p class="foot top">${t('pushIntro')}</p>`;
+  if (!canPush()) return h + `<p class="foot">${t('notifNeedHome')}</p></div>`;
+  const act = pushActive(), denied = Notification.permission === 'denied', own = lsGet(PUSH_OWN);
+  h += `<div class="group"><label class="frow"><span>${t('pushMaster')}</span><input type="checkbox" switch class="switch" data-c="pushMaster"${act ? ' checked' : ''}${denied ? ' disabled' : ''}></label></div>`;
+  if (denied) h += `<p class="foot">${t('pushDenied')}</p>`;
+  else if (!act && own && own !== PR.cur) h += `<p class="foot">${t('pushOwnerOther')}</p>`;
+  if (act) {
+    const dn = i => new Date(2024, 0, 1 + i).toLocaleDateString(loc(), { weekday: 'short' }).replace('.', '');
+    const sw = k => `<input type="checkbox" switch class="switch" data-c="pushOn" data-k="${k}"${p[k].on ? ' checked' : ''}>`;
+    const tm = (k, v, lab) => `<label class="frow"><span>${lab || t('remAt')}</span><input type="time" class="plain mono" value="${v}" data-c="pushTime" data-k="${k}"></label>`;
+    h += sec(t('pushSession')) + `<div class="group"><label class="frow"><span>${t('pushSession')}</span>${sw('session')}</label>${p.session.on ? tm('session', p.session.time) : ''}</div>`;
+    if (p.session.on) h += `<div class="pad"><div class="rm-days">${RM_DAYS.map((_, i) => `<button class="rm-day${p.session.days.includes(i) ? ' on' : ''}" data-a="pushDay" data-i="${i}">${esc(dn(i))}</button>`).join('')}</div></div>`;
+    h += sec(t('pushMeals')) + `<div class="group">${PUSH_MEALS.map(k => `<label class="frow"><span>${t('push' + k[0].toUpperCase() + k.slice(1))}</span>${sw(k)}</label>${p[k].on ? tm(k, p[k].time) : ''}`).join('')}</div>`;
+    h += sec(t('pushWater')) + `<div class="group"><label class="frow"><span>${t('pushWater')}</span>${sw('water')}</label>${p.water.on ? `<label class="frow"><span>${t('pushWaterFrom')}</span><input type="time" class="plain mono" value="${p.water.from}" data-c="pushWater" data-f="from"></label><label class="frow"><span>${t('pushWaterTo')}</span><input type="time" class="plain mono" value="${p.water.to}" data-c="pushWater" data-f="to"></label><label class="frow"><span>${t('pushWaterN')}</span><select class="plain" data-c="pushWater" data-f="n">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}"${+p.water.n === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}</div>`;
+    h += `<div class="pad top"><button class="btn-primary" data-a="pushTest">${ic.bell}<span>${t('pushTest')}</span></button></div>`;
+  }
+  return h + `<p class="foot">${t('pushFoot')}</p><p class="foot">${t('pushFoot2')}</p></div>`;
+}
+C.pushMaster = async (d, el) => {
+  if (el.checked) {
+    try {
+      await pushSubscribe();
+      const p = pushS(); p.on = true; pushSave(p); lsSet(PUSH_OWN, PR.cur);
+      await pushSync(true);
+      toast(t('pushOnDone'));
+    } catch (e) {
+      const p = pushS(); p.on = false; pushSave(p); if (lsGet(PUSH_OWN) === PR.cur) lsSet(PUSH_OWN, null);
+      toast(t(e === 'denied' ? 'pushDeniedToast' : 'pushFail'));
+    }
+  } else await pushOff();
+  refreshSheet(); render();
+};
+C.pushOn = (d, el) => { const p = pushS(); p[d.k].on = el.checked; pushSave(p); pushSyncSoon(); refreshSheet(); render(); };
+C.pushTime = (d, el) => { if (!/^\d\d:\d\d$/.test(el.value)) return; const p = pushS(); p[d.k].time = el.value; pushSave(p); pushSyncSoon(); };
+C.pushWater = (d, el) => {
+  const p = pushS();
+  if (d.f === 'n') p.water.n = +el.value; else if (/^\d\d:\d\d$/.test(el.value)) p.water[d.f] = el.value; else return;
+  pushSave(p); pushSyncSoon();
+};
+A.pushDay = d => { const p = pushS(), i = +d.i, k = p.session.days.indexOf(i); if (k < 0) p.session.days.push(i); else if (p.session.days.length > 1) p.session.days.splice(k, 1); p.session.days.sort(); pushSave(p); pushSyncSoon(); haptic(); refreshSheet(); };
+A.pushTest = async () => {
+  const ep = lsGet(PUSH_EP); if (!ep) return;
+  try { await pushSync(true); await pushPost('/test', { endpoint: ep, title: 'Raptor Gym', body: t('pushTestBody') }); toast(t('pushTestSent')); }
+  catch (e) { toast(t(e && e.status === 429 ? 'pushTestWait' : 'pushTestFail')); }
+};
+// Toucher une notification : le service worker prévient l'appli (déjà ouverte) ou l'ouvre avec ?add=…
+function pushGo(u) {
+  let a = null; try { a = new URL(u, location.href).searchParams.get('add'); } catch (e) { return; }
+  if (!a) return;
+  nDay = dayKey(Date.now());
+  if (a === 'water') questTab('nutrition'); else questTab('nutrition', () => A.addFood());
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'push-open') pushGo(e.data.url); });
+
 
 // ---------- Défis entre amis (par code, sans serveur : chacun garde ses données) ----------
 // Types : record (1RM estimé) sur un exercice, max de reps à un poids, volume ou séances d'une même semaine (lundi → dimanche)
@@ -6003,6 +6162,10 @@ try { const n = sessionStorage.getItem('rgProf'); if (n) { sessionStorage.remove
 if (!S.welcomeSeen && !S.active) setTimeout(A.welcomeOpen, 350);
 // Séance en cours au lancement : elle s'ouvrira au lancement suivant
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+// v1.59 : notifications : compteur de repas du jour, remise à jour discrète des rappels, ouverture depuis une notification (?add=…)
+{ const day = dayKey(Date.now()); pushLogN = { day, n: ((S.nutri.log || {})[day] || []).filter(x => !x.sup).length }; }
+if (pushActive()) setTimeout(() => pushSync(false).catch(() => {}), 2500);
+try { const q = new URLSearchParams(location.search).get('add'); if (q) { history.replaceState(null, '', location.pathname); setTimeout(() => pushGo('?add=' + q), 700); } } catch (e) { /* rien */ }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 // v1.28 : sélecteurs segmentés (RIR / RPE, etc.) : la pastille glisse d'un choix à l'autre comme sur iPhone

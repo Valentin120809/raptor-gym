@@ -191,6 +191,19 @@ async function handleDone(env, body) {
   return json({ ok: true });
 }
 
+// Notification de test (bouton de l'appli) : une toutes les 20 s au plus par abonnement.
+async function handleTest(env, body) {
+  if (typeof body.endpoint !== 'string') return json({ error: 'endpoint' }, 400);
+  const id = await sha256Hex(body.endpoint);
+  const sub = await env.DB.prepare('SELECT endpoint, p256dh, auth FROM subs WHERE id = ?').bind(id).first();
+  if (!sub) return json({ error: 'unknown' }, 404);
+  const last = await env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind('test:' + id).first();
+  if (last && Date.now() - Number(last.v) < 20000) return json({ error: 'wait' }, 429);
+  await env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind('test:' + id, String(Date.now())).run();
+  const res = await sendPush(env, sub, { title: clean(body.title, 80) || 'Raptor Gym', body: clean(body.body, 160), url: './', kind: 'test' }, {});
+  return json({ ok: res.status >= 200 && res.status < 300, status: res.status });
+}
+
 async function sendPush(env, sub, payload, jwtCache) {
   const aud = new URL(sub.endpoint).origin;
   const vapid = await getVapid(env);
@@ -263,6 +276,7 @@ export default {
       if (url.pathname === '/subscribe') return await handleSubscribe(env, body);
       if (url.pathname === '/unsubscribe') return await handleUnsubscribe(env, body);
       if (url.pathname === '/done') return await handleDone(env, body);
+      if (url.pathname === '/test') return await handleTest(env, body);
       return json({ error: 'not found' }, 404);
     } catch (e) {
       return json({ error: 'bad request' }, 400);

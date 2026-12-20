@@ -11,3 +11,4 @@
 - **Gemini gratuit : écarté** (services payants obligatoires pour une appli proposée dans l'EEE ; 18 ans minimum).
 - Clé API : jamais dans le dépôt public ; saisie dans Réglages ou secret du Worker ; exclue de l'export.
 - Autres : USDA FoodData Central, raccourci iOS (pas / sommeil → presse-papiers → appli), vraies notifications (Web Push + Worker), sauvegarde auto et classement entre amis (Worker + base D1).
+- **Cloudflare** (Workers + D1 + Cron, plan Free, aucune carte bancaire) : sert les notifications push depuis la 1.59 (100 000 requêtes/jour, 10 ms de CPU par exécution). Compte créé par Valentin. Voir worker/README.md.
