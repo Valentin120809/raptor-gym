@@ -2,7 +2,10 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.57 est en ligne (cache v64, prochaine version v65), voir docs/MAJ-1.57.md et docs/COEFFICIENTS.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.58 est en ligne (cache v65, prochaine version v66), voir docs/MAJ-1.58.md ; avant : 1.57 (docs/MAJ-1.57.md et docs/COEFFICIENTS.md). Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+
+## Pistes après la 1.58
+- « Changer l'exo » : jamais testé sur le vrai iPhone. Possible suite : le même bouton pour une séance en cours (aujourd'hui seulement l'éditeur de programme, et « Faire plutôt » pour l'alternance).
 
 ## Pistes après la 1.57
 - Coefficients (1.57) : estimations par rôle, pas des mesures ; demander à Valentin s'il veut ajuster des familles entières (ex. dips génériques, chin-ups, soulevé de terre). Le coach IA et le QCM de création de programme n'utilisent pas encore les séries directes / pondérées.

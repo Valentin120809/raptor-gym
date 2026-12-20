@@ -1473,6 +1473,7 @@ function editor(id) {
           <button class="icon-btn sm" data-a="piMove" data-dir="1" ${dd}${ii < day.items.length - 1 ? '' : ' disabled'} aria-label="${t('moveDown')}">${ic.down}</button>
           <button class="icon-btn sm danger" data-a="piDel" ${dd} aria-label="${t('delete')}">${ic.x}</button></div>
           ${sl ? `<button class="pi-choose${it.exId ? '' : ' empty'}" data-a="piPick" ${dd}><span class="pi-ch"><b>${it.exId ? esc(exName(it.exId)) : t('chooseEx')}</b><span>${it.exId ? t('changeEx') : esc(L(sl.hint))}</span></span>${ic.chev}</button>` : ''}
+          ${!sl && it.exId ? `<button class="pi-swap" data-a="piSwap" ${dd}>${ic.swap}<span>${t('swapEx')}</span></button>` : ''}
           ${piFields(it, it.exId, dd)}
           ${altLine(it, dd)}</div>`;
       });
@@ -1607,12 +1608,20 @@ A.piAdd = d => openPicker(ids => {
 // v1.21 : changer l'ordre des séances d'un programme (les séances gardent leur id : l'historique suit)
 A.dayMove = d => { const a = P(d.id).days, i = +d.di, j = i + +d.dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; haptic(); save(); refreshSheet(); };
 A.addDay = d => { const p = P(d.id); p.days.push({ id: uid(), name: t('sessionN', p.days.length + 1), items: [] }); save(); refreshSheet(); };
+// v1.58 : « Changer l'exo » : on choisit un autre exercice, les séries / reps / repos réglés sont gardés
+A.piSwap = d => {
+  const it = P(d.id).days[+d.di].items[+d.ii]; if (!it?.exId) return;
+  openPicker(id => {
+    if (!id || id === it.exId) return;
+    setSlotEx(it, id); save(); haptic(); refreshSheet(); toast(t('swapDone', exName(id)));
+  }, { m: exById(it.exId).primaryMuscles[0] });
+};
 A.piPick = d => { const it = P(d.id).days[+d.di].items[+d.ii]; openSlotPicker(it.slot, it.exId, id => { setSlotEx(it, id); save(); refreshSheet(); }, P(d.id).eq); };
 // Choix de l'exercice d'un créneau : fourchette en secondes si l'exercice est chronométré (gainage…)
 function setSlotEx(it, exId) {
   const e = exById(exId), was = it.exId ? exById(it.exId) : null, sl = SLOTS[it.slot];
   if (e.timed && !(was && was.timed)) { it.min = 30; it.max = 60; }
-  else if (!e.timed && was && was.timed && sl) { it.min = sl.min; it.max = sl.max; }
+  else if (!e.timed && was && was.timed) { const r = sl || defRange(e); it.min = r.min; it.max = r.max; }
   it.exId = exId; it.inc = defInc(exId);
   if (it.alt) { it.alt = it.alt.filter(x => x !== exId); if (it.altSet) delete it.altSet[exId]; if (!it.alt.length) { delete it.alt; delete it.altSet; delete it.altMode; } } // v1.52
 }
@@ -3975,7 +3984,7 @@ function settingsHtml() {
   h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
   h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.57' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.58' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 // v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
@@ -3988,7 +3997,7 @@ const SET_PAGES = [
   ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
   ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
-  ['about', 'about', () => ic.info, () => '1.57'],
+  ['about', 'about', () => ic.info, () => '1.58'],
 ];
 function vSettings() {
   const html = settingsHtml(), pages = {};

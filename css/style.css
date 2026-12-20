@@ -1701,8 +1701,8 @@ html[data-look="retro"] .seg, html[data-look="retro"] .seg button, html[data-loo
 html[data-look="retro"] .prof-av { border-radius: 0; }
 
 /* v1.52 : exercices en alternance */
-.pi-alt-add { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 4px 0; color: var(--accent); font-size: .85rem; }
-.pi-alt-add svg, .pi-alt-h svg, .alt-tag svg { width: 16px; height: 16px; }
+.pi-swap, .pi-alt-add { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 4px 0; color: var(--accent); font-size: .85rem; }
+.pi-swap svg, .pi-alt-add svg, .pi-alt-h svg, .alt-tag svg { width: 16px; height: 16px; }
 .pi-alt { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .pi-alt-h { display: flex; align-items: center; gap: 6px; color: var(--accent); font-size: .85rem; font-weight: 600; }
 .pi-alt-c { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
