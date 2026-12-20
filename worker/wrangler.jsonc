@@ -1,0 +1,11 @@
+{
+  "name": "raptor-gym-push",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "d1_databases": [
+    { "binding": "DB", "database_name": "raptor-gym-db", "database_id": "cb17c7e1-4192-4a89-b4dc-382f714de231" }
+  ],
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "observability": { "enabled": true }
+}

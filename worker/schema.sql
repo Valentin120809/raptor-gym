@@ -1,0 +1,29 @@
+CREATE TABLE IF NOT EXISTS subs (
+  id TEXT PRIMARY KEY,
+  endpoint TEXT NOT NULL,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  tz TEXT NOT NULL,
+  created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS reminders (
+  sub_id TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  hhmm TEXT NOT NULL,
+  days TEXT NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  url TEXT NOT NULL,
+  last_sent TEXT,
+  PRIMARY KEY (sub_id, kind, hhmm)
+);
+CREATE TABLE IF NOT EXISTS done (
+  sub_id TEXT NOT NULL,
+  day TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  PRIMARY KEY (sub_id, day, kind)
+);
+CREATE TABLE IF NOT EXISTS kv (
+  k TEXT PRIMARY KEY,
+  v TEXT NOT NULL
+);
