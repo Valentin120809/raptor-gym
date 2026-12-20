@@ -29,7 +29,7 @@ const BENCH = ['bench_press', 'incline_bench_press', 'close_grip_bench', 'declin
   'db_bench_press', 'incline_db_press', 'db_fly', 'db_pullover', 'db_bench_uni', 'db_bench_neutral', 'db_bench_decline', 'incline_db_uni', 'incline_db_neutral',
   'db_fly_incline', 'db_fly_decline', 'db_row_chest', 'incline_curl', 'spider_curl', 'crunch_decline'];
 const PULL = ['pull_up', 'chin_up', 'pull_up_weighted', 'pull_up_neutral', 'pull_up_wide', 'chin_up_weighted', 'hanging_leg_raise', 'hanging_knee_raise', 'scap_pull_up'];
-const DIP = ['dips', 'dips_weighted'];
+const DIP = ['dips', 'dips_weighted', 'dips_chest', 'dips_triceps'];
 const GYM = ['back_extension', 'back_extension_weighted', 'deadlift_trapbar'];
 const EXTRA = {};
 const add = (ids, need) => ids.forEach(id => { (EXTRA[id] = EXTRA[id] || []).push(need); });

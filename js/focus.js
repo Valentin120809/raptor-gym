@@ -23,7 +23,7 @@ export const FOCUS = {
     ['Bas des pectoraux', 'Lower chest', 'Parte bassa del petto'],
     ['bas', 'lower', 'basso'],
     ['Les bras descendent vers le bas du corps : le bas du pec travaille un peu plus qu’à plat (écart faible).', 'Your arms travel down toward your hips: the lower pec works a little more than on a flat bench (small difference).', 'Le braccia scendono verso il basso: la parte bassa del pettorale lavora un po’ più che in piano (differenza piccola).'],
-    ['decline_bench_press', 'decline_bench_smith', 'db_bench_decline', 'chest_press_decline', 'db_fly_decline', 'cable_fly_high_low', 'push_up_incline', 'dips', 'dips_weighted', 'dips_assisted']),
+    ['decline_bench_press', 'decline_bench_smith', 'db_bench_decline', 'chest_press_decline', 'db_fly_decline', 'cable_fly_high_low', 'push_up_incline', 'dips', 'dips_weighted', 'dips_assisted', 'dips_chest']),
   back_lats: D('dos', 'anat',
     ['Largeur du dos (forme en V)', 'Back width (V shape)', 'Ampiezza della schiena (forma a V)'],
     ['largeur', 'width', 'ampiezza'],

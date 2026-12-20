@@ -1925,8 +1925,8 @@ export const T = {
   profNow: ['Profil : {0}', 'Profile: {0}', 'Profilo: {0}'],
   // v1.52 : exercices en alternance
   altAdd: ['Alterner avec un autre exercice', 'Alternate with another exercise', 'Alterna con un altro esercizio'],
-  altEvery2: ['Une séance sur deux avec :', 'Every other session with:', 'Una seduta su due con:'],
-  altEvery3: ['À tour de rôle avec :', 'In turn with:', 'A turno con:'],
+  altEvery2: ['En alternance', 'Alternating', 'In alternanza'],
+  altEvery3: ['À tour de rôle', 'In turn', 'A turno'],
   altNext: ['Prochaine séance : {0}', 'Next session: {0}', 'Prossima seduta: {0}'],
   altSame: ['Cet exercice est déjà dans l\'alternance', 'This exercise is already in the rotation', 'Questo esercizio è già nell\'alternanza'],
   altTag: ['En alternance avec {0}', 'Alternates with {0}', 'In alternanza con {0}'],
@@ -1936,4 +1936,15 @@ export const T = {
   altSwapMsg: ['Les séries déjà validées de cet exercice seront retirées.', 'Sets already checked for this exercise will be removed.', 'Le serie già convalidate di questo esercizio verranno tolte.'],
   altSwapOk: ['Changer', 'Switch', 'Cambia'],
   altSwapped: ['{0} pour cette séance', '{0} for this session', '{0} per questa seduta'],
+  // v1.55 : rythme de l'alternance, réglages par exercice
+  altModeS: ['À chaque séance', 'Every session', 'A ogni seduta'],
+  altModeW: ['Toutes les {0} semaines', 'Every {0} weeks', 'Ogni {0} settimane'],
+  altModeW1: ['Chaque semaine', 'Every week', 'Ogni settimana'],
+  altModeQ: ['Quand changer d’exercice ? Le compte des semaines part de la 1re séance faite avec l’exercice en cours.', 'When to switch exercise? Weeks are counted from the first session done with the current exercise.', 'Quando cambiare esercizio? Le settimane si contano dalla 1ª seduta fatta con l’esercizio attuale.'],
+  altModeOther: ['Autre nombre de semaines…', 'Other number of weeks…', 'Altro numero di settimane…'],
+  altModeOtherQ: ['Changer toutes les combien de semaines ?', 'Switch every how many weeks?', 'Cambiare ogni quante settimane?'],
+  altModeOtherMsg: ['De 1 à 12 semaines. Tu peux toujours changer à la main pendant une séance : un nouveau bloc commence alors.', 'From 1 to 12 weeks. You can still switch by hand during a session: a new block then starts.', 'Da 1 a 12 settimane. Puoi sempre cambiare a mano durante una seduta: inizia allora un nuovo blocco.'],
+  altLeft: ['change dans {0} jours', 'switches in {0} days', 'cambia tra {0} giorni'],
+  altLeft1: ['change demain', 'switches tomorrow', 'cambia domani'],
+  altAdd3: ['Ajouter un 3e exercice', 'Add a 3rd exercise', 'Aggiungi un 3º esercizio'],
 };

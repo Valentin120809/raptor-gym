@@ -811,11 +811,15 @@ A.startDay = async d => {
 };
 function beginDay(p, day) {
   wkMin = false;
-  S.active = { id: uid(), start: Date.now(), name: day.name, programId: p.id, dayId: day.id, notes: '', exercises: day.items.filter(it => it.exId).map(it => { const g = altGroup(it); if (g.length < 2) return mkEx(it.exId, it); const ex = mkEx(E.altNext(g, S.workouts), it); ex.alt = g; return ex; }) };
+  S.active = { id: uid(), start: Date.now(), name: day.name, programId: p.id, dayId: day.id, notes: '', exercises: day.items.filter(it => it.exId).map(it => { const g = altGroup(it); if (g.length < 2) return mkEx(it.exId, it); const id = E.altNext(g, S.workouts, it.altMode), ex = mkEx(id, { ...altCfg(it, id), ss: it.ss }); ex.alt = g; ex.altCfg = Object.fromEntries(g.map(x => [x, altCfg(it, x)])); return ex; }) };
   save(); render(); window.scrollTo(0, 0);
 }
 // v1.52 : exercice en alternance (it.alt = 1 ou 2 autres exercices, faits à tour de rôle d'une séance à l'autre)
 const altGroup = it => it?.exId ? [it.exId, ...(it.alt || []).filter(x => x && x !== it.exId)] : [];
+// v1.55 : chaque exercice de l'alternance a ses propres séries, fourchette, incrément et repos (it.altSet[id]) ;
+// anciennes données sans altSet : réglages de l'exercice principal
+const altCfg = (it, id) => { const c = id !== it.exId && it.altSet?.[id]; return { sets: c?.sets ?? it.sets, min: c?.min ?? it.min, max: c?.max ?? it.max, inc: c?.inc ?? it.inc, rest: c ? c.rest ?? null : it.rest ?? null }; };
+const altObj = (it, id) => { it.altSet = it.altSet || {}; return it.altSet[id] = it.altSet[id] || altCfg(it, id); };
 // Jour avec des muscles dont l'exercice n'est pas encore choisi : on les choisit avant de commencer
 function startPick(pid, did) {
   openSheet(() => {
@@ -1067,7 +1071,7 @@ A.exMenu = async d => {
   else return;
   save(); render();
 };
-// v1.52 : passer à l'autre exercice de l'alternance pendant la séance (mêmes séries, fourchette et repos que prévu)
+// v1.52 : passer à l'autre exercice de l'alternance pendant la séance (v1.55 : avec ses propres séries, fourchette et repos)
 A.exAlt = async d => {
   const ex = S.active?.exercises[+d.i]; if (!ex?.alt) return;
   const others = ex.alt.filter(x => x !== ex.exId);
@@ -1081,8 +1085,9 @@ async function altSwap(i, id) {
     const ok = await ask(t('altSwapQ', exName(id)), t('altSwapMsg'), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('altSwapOk'), value: 1 }]);
     if (!ok) return;
   }
-  const n = mkEx(id, { sets: ex.sets.filter(s => s.type !== 'w').length || ex.sets.length, min: ex.min, max: ex.max, inc: ex.inc, rest: ex.rest, ss: ex.ss });
-  n.alt = ex.alt; n.notes = ex.notes; n.prog = ex.prog;
+  const c = ex.altCfg?.[id]; // v1.55 : réglages prévus pour cet exercice dans le programme
+  const n = mkEx(id, c ? { ...c, ss: ex.ss } : { sets: ex.sets.filter(s => s.type !== 'w').length || ex.sets.length, min: ex.min, max: ex.max, inc: ex.inc, rest: ex.rest, ss: ex.ss });
+  n.alt = ex.alt; n.altCfg = ex.altCfg; n.notes = ex.notes; n.prog = ex.prog;
   list[i] = n; save(); render(); haptic(); toast(t('altSwapped', exName(id)));
 }
 A.addExToWorkout = () => openPicker(ids => { ids.forEach(id => S.active.exercises.push(mkEx(id, null))); save(); render(); setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50); }, { multi: true });
@@ -1462,13 +1467,8 @@ function editor(id) {
           <button class="icon-btn sm" data-a="piMove" data-dir="1" ${dd}${ii < day.items.length - 1 ? '' : ' disabled'} aria-label="${t('moveDown')}">${ic.down}</button>
           <button class="icon-btn sm danger" data-a="piDel" ${dd} aria-label="${t('delete')}">${ic.x}</button></div>
           ${sl ? `<button class="pi-choose${it.exId ? '' : ' empty'}" data-a="piPick" ${dd}><span class="pi-ch"><b>${it.exId ? esc(exName(it.exId)) : t('chooseEx')}</b><span>${it.exId ? t('changeEx') : esc(L(sl.hint))}</span></span>${ic.chev}</button>` : ''}
-          ${altLine(it, dd)}
-          <div class="pi-fields">
-            <label><span>${t('sets')}</span><input class="mono" inputmode="numeric" value="${it.sets}" data-c="piField" data-f="sets" ${dd}></label>
-            <label><span>${t(exById(it.exId).timed ? 'secs' : 'reps')}</span><span class="range"><input class="mono" inputmode="numeric" value="${it.min}" data-c="piField" data-f="min" ${dd}>–<input class="mono" inputmode="numeric" value="${it.max}" data-c="piField" data-f="max" ${dd}></span></label>
-            <label><span>${t('increment')}</span><input class="mono" inputmode="decimal" value="${nw(it.inc, 2)}" data-c="piField" data-f="inc" ${dd}></label>
-            <label><span>${t('rest')}</span><select class="mono" data-c="piField" data-f="rest" ${dd}>${restSelect(it)}</select></label>
-          </div></div>`;
+          ${piFields(it, it.exId, dd)}
+          ${altLine(it, dd)}</div>`;
       });
       h += `<button class="row add" data-a="piAdd" data-id="${id}" data-di="${di}">${ic.plus}<span>${t('addExercise')}</span></button></div>`;
     });
@@ -1479,29 +1479,65 @@ function editor(id) {
   }, { onClose: render });
 }
 // v1.52 : ligne « en alternance » sous l'exercice (discrète tant qu'elle n'est pas utilisée)
+// v1.55 : réglages propres à chaque exercice alterné + rythme (à chaque séance / toutes les N semaines)
+const piFields = (o, exId, dd, alt = '') => {
+  const da = alt ? ` data-alt="${alt}"` : '', ro = { ...o, exId };
+  return `<div class="pi-fields${alt ? ' sm' : ''}">
+    <label><span>${t('sets')}</span><input class="mono" inputmode="numeric" value="${o.sets}" data-c="piField" data-f="sets" ${dd}${da}></label>
+    <label><span>${t(exById(exId).timed ? 'secs' : 'reps')}</span><span class="range"><input class="mono" inputmode="numeric" value="${o.min}" data-c="piField" data-f="min" ${dd}${da}>–<input class="mono" inputmode="numeric" value="${o.max}" data-c="piField" data-f="max" ${dd}${da}></span></label>
+    <label><span>${t('increment')}</span><input class="mono" inputmode="decimal" value="${nw(o.inc, 2)}" data-c="piField" data-f="inc" ${dd}${da}></label>
+    <label><span>${t('rest')}</span><select class="mono" data-c="piField" data-f="rest" ${dd}${da}>${restSelect(ro)}</select></label>
+  </div>`;
+};
+const altModeTxt = it => { const n = E.altWeeks(it.altMode); return n ? tn('altModeW', n) : t('altModeS'); };
 function altLine(it, dd) {
   if (!it.exId) return '';
   const g = altGroup(it);
   if (g.length < 2) return `<button class="pi-alt-add" data-a="piAlt" ${dd}>${ic.swap}<span>${t('altAdd')}</span></button>`;
-  const chip = (x, k) => `<span class="alt-chip">${esc(exName(x))}<button data-a="piAltDel" data-k="${k}" ${dd} aria-label="${t('delete')}">${ic.x}</button></span>`;
-  return `<div class="pi-alt"><div class="pi-alt-h">${ic.swap}<span>${t(g.length === 2 ? 'altEvery2' : 'altEvery3')}</span></div><div class="pi-alt-c">${g.slice(1).map((x, k) => chip(x, k)).join('')}${g.length < 3 ? `<button class="alt-chip add" data-a="piAlt" ${dd} aria-label="${t('altAdd')}">${ic.plus}</button>` : ''}</div><div class="pi-alt-n">${t('altNext', esc(exName(E.altNext(g, S.workouts))))}</div></div>`;
+  const inf = E.altInfo(g, S.workouts, it.altMode);
+  const rows = g.slice(1).map((x, k) => `<div class="alt-row"><div class="alt-row-h"><b>${esc(exName(x))}</b><button class="alt-del" data-a="piAltDel" data-k="${k}" ${dd} aria-label="${t('delete')}">${ic.x}</button></div>${piFields(altCfg(it, x), x, dd, x)}</div>`).join('');
+  const nx = t('altNext', esc(exName(inf.next))) + (inf.left ? ' · ' + tn('altLeft', inf.left) : '');
+  return `<div class="pi-alt"><div class="pi-alt-h">${ic.swap}<span>${t(g.length === 2 ? 'altEvery2' : 'altEvery3')}</span><button class="alt-mode" data-a="piAltMode" ${dd}>${altModeTxt(it)}${ic.chev}</button></div>${rows}${g.length < 3 ? `<button class="alt-chip add" data-a="piAlt" ${dd}>${ic.plus}<span>${t('altAdd3')}</span></button>` : ''}<div class="pi-alt-n">${nx}</div></div>`;
 }
 A.piAlt = d => {
   const it = P(d.id).days[+d.di].items[+d.ii]; if (!it?.exId) return;
   openPicker(id => {
     if (!id || altGroup(it).includes(id)) { toast(t('altSame')); return; }
-    it.alt = [...(it.alt || []).filter(x => x !== it.exId), id].slice(0, 2); save(); haptic(); refreshSheet();
+    it.alt = [...(it.alt || []).filter(x => x !== it.exId), id].slice(0, 2);
+    // v1.55 : même nombre de séries que l'exercice principal, fourchette logique pour ce nouvel exercice
+    const r = defRange(exById(id)); it.altSet = { ...(it.altSet || {}), [id]: { sets: it.sets, min: r.min, max: r.max, inc: defInc(id), rest: it.rest ?? null } };
+    save(); haptic(); refreshSheet();
   }, { m: exById(it.exId).primaryMuscles[0] });
 };
-A.piAltDel = d => { const it = P(d.id).days[+d.di].items[+d.ii]; it.alt = (it.alt || []).filter((_, k) => k !== +d.k); if (!it.alt.length) delete it.alt; save(); haptic(); refreshSheet(); };
+A.piAltDel = d => {
+  const it = P(d.id).days[+d.di].items[+d.ii], gone = (it.alt || [])[+d.k];
+  it.alt = (it.alt || []).filter((_, k) => k !== +d.k);
+  if (it.altSet && gone) delete it.altSet[gone];
+  if (!it.alt.length) { delete it.alt; delete it.altSet; delete it.altMode; }
+  save(); haptic(); refreshSheet();
+};
+// v1.55 : rythme de l'alternance
+A.piAltMode = async d => {
+  const it = P(d.id).days[+d.di].items[+d.ii]; if (!it?.alt?.length) return;
+  const v = await menu(t('altModeQ'), [{ label: t('altModeS'), value: 's' }, ...[4, 5, 6].map(n => ({ label: tn('altModeW', n), value: n })), { label: t('altModeOther'), value: 'o' }]);
+  if (v == null) return;
+  if (v === 's') delete it.altMode;
+  else {
+    let n = v;
+    if (v === 'o') { const r = await askText(t('altModeOtherQ'), { value: String(E.altWeeks(it.altMode) || 8), numeric: true, msg: t('altModeOtherMsg') }); if (r == null) return; n = Math.round(pn(r)); if (!(n >= 1)) return; }
+    it.altMode = { by: 'weeks', n: E.altWeeks({ by: 'weeks', n }) };
+  }
+  save(); haptic(); refreshSheet();
+};
 C.progName = (d, el) => { P(d.id).name = el.value.trim() || t('newProgramName'); save(); };
 C.dayName = (d, el) => { P(d.id).days[+d.di].name = el.value = el.value.trim() || t('sessionN', +d.di + 1); I.dayFit(d, el); save(); };
 // Le champ prend la largeur du nom, pour que le crayon reste collé au texte
 I.dayFit = (d, el) => { el.parentNode.dataset.v = el.value; };
 C.piField = (d, el) => {
-  const it = P(d.id).days[+d.di].items[+d.ii];
+  const pit = P(d.id).days[+d.di].items[+d.ii], xid = d.alt || pit.exId;
+  const it = d.alt ? altObj(pit, d.alt) : pit; // v1.55 : réglages d'un exercice alterné
   let v = d.f === 'inc' ? wIn(el.value) : pn(el.value);
-  if (d.f === 'inc') { it.inc = v === '' ? defInc(it.exId) : Math.max(0, v); }
+  if (d.f === 'inc') { it.inc = v === '' ? defInc(xid) : Math.max(0, v); }
   else if (d.f === 'rest') it.rest = el.value === '' ? null : +el.value;
   else { v = Math.max(1, Math.round(+v || 1)); it[d.f] = v; if (it.min > it.max) { if (d.f === 'min') it.max = it.min; else it.min = it.max; } }
   save();
@@ -1511,7 +1547,7 @@ C.piField = (d, el) => {
   const put = (f, val) => { const x = box.querySelector(`[data-f="${f}"]`); if (x && x.tagName === 'INPUT') x.value = val; };
   put('sets', it.sets); put('min', it.min); put('max', it.max); put('inc', nw(it.inc, 2));
   // Le repos auto dépend de la fourchette (6 reps ou moins = plus long) : libellé mis à jour en direct
-  const o = box.querySelector('select[data-f="rest"] option[value=""]'); if (o) o.textContent = restAutoLabel(it);
+  const o = box.querySelector('select[data-f="rest"] option[value=""]'); if (o) o.textContent = restAutoLabel({ ...it, exId: xid });
 };
 const fixSs = a => { if (a.length) a.at(-1).ss = false; };
 A.piMove = d => { const a = P(d.id).days[+d.di].items, i = +d.ii, j = i + +d.dir; [a[i], a[j]] = [a[j], a[i]]; fixSs(a); save(); refreshSheet(); };
@@ -1572,7 +1608,7 @@ function setSlotEx(it, exId) {
   if (e.timed && !(was && was.timed)) { it.min = 30; it.max = 60; }
   else if (!e.timed && was && was.timed && sl) { it.min = sl.min; it.max = sl.max; }
   it.exId = exId; it.inc = defInc(exId);
-  if (it.alt) { it.alt = it.alt.filter(x => x !== exId); if (!it.alt.length) delete it.alt; } // v1.52
+  if (it.alt) { it.alt = it.alt.filter(x => x !== exId); if (it.altSet) delete it.altSet[exId]; if (!it.alt.length) { delete it.alt; delete it.altSet; delete it.altMode; } } // v1.52
 }
 // Liste d'exercices d'un créneau : conseillés (les classiques d'abord), puis les autres du même muscle
 let spk = { q: '', slot: '', cur: null, eq: null };
@@ -3884,7 +3920,7 @@ function settingsHtml() {
   h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
   h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.54' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.55' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 // v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
@@ -3897,7 +3933,7 @@ const SET_PAGES = [
   ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
   ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
-  ['about', 'about', () => ic.info, () => '1.54'],
+  ['about', 'about', () => ic.info, () => '1.55'],
 ];
 function vSettings() {
   const html = settingsHtml(), pages = {};

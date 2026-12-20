@@ -1713,6 +1713,19 @@ html[data-look="retro"] .prof-av { border-radius: 0; }
 .pi-alt-n { margin-top: 6px; font-size: .8rem; opacity: .7; }
 .alt-tag { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 6px; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-size: .8rem; }
 html[data-look="retro"] :is(.pi-alt, .alt-chip, .alt-tag) { border-radius: 0; }
+/* v1.55 : réglages par exercice alterné, rythme de l'alternance */
+.pi-alt-h .alt-mode { margin-left: auto; white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; padding: 3px 6px 3px 10px; border-radius: 999px; background: var(--fill); color: var(--label); font-size: .78rem; font-weight: 600; }
+.pi-alt-h .alt-mode svg { width: 13px; height: 13px; opacity: .5; }
+.alt-row { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--card) 70%, transparent); }
+.alt-row-h { display: flex; align-items: center; gap: 6px; font-size: .88rem; }
+.alt-row-h b { flex: 1; font-weight: 600; }
+.alt-row .alt-del { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--fill); color: var(--label2); }
+.alt-row .alt-del svg { width: 13px; height: 13px; }
+.pi-fields.sm { margin-top: 4px; grid-template-columns: 44px 1fr 50px 82px; gap: 6px; }
+.pi-fields.sm .range { gap: 2px; }
+.pi-fields.sm input, .pi-fields.sm select { height: 30px; }
+.alt-chip.add { margin-top: 8px; gap: 6px; }
+html[data-look="retro"] :is(.alt-row, .alt-mode, .alt-del) { border-radius: 0; }
 
 /* ===================== v1.53 : esthétiques poussées plus loin ===================== */
 /* Couleurs du halo animées quand on change d'onglet ou d'esthétique */

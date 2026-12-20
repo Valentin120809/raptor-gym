@@ -5,7 +5,7 @@ Appli de musculation (PWA en HTML / CSS / JavaScript, sans framework ni serveur)
 **Le dépôt est public** : ne jamais y mettre de clé d'API, de mot de passe ni d'information personnelle.
 
 ## Statut
-- Version **1.54 en ligne** (20 déc. 2026), cache `raptor-gym-v61` dans sw.js. Prochaine version : **cache v62**. Numéro affiché dans Réglages → À propos : '1.54'. 1.54 = 3 252 aliments Ciqual 2025 (`js/foods-ciqual.js`), 7 décors d'avatar, 4 esthétiques (Cosmos, Zen, Glacier, Or), supersets bien visibles, programmes actifs / désactivés (`docs/MAJ-1.54.md`, test `dev/t154.py`). Avant : 1.53 = halo, décors d'esthétique, lb (`docs/MAJ-1.53.md`).
+- Version **1.55 en ligne** (20 déc. 2026), cache `raptor-gym-v62` dans sw.js. Prochaine version : **cache v63**. Numéro affiché dans Réglages → À propos : '1.55'. 1.55 = alternance : réglages propres à chaque exercice alterné (`item.altSet`), rythme « à chaque séance » / « toutes les N semaines » (`item.altMode`, `E.altInfo`), dips focus pecs / focus triceps (`docs/MAJ-1.55.md`, test `dev/t155.py`). Avant : 1.54 = 3 252 aliments Ciqual 2025 (`js/foods-ciqual.js`), 7 décors d'avatar, 4 esthétiques (Cosmos, Zen, Glacier, Or), supersets bien visibles, programmes actifs / désactivés (`docs/MAJ-1.54.md`, test `dev/t154.py`).
 - Quoi faire ensuite : `docs/PROCHAINE-MAJ.md`.
 - Jamais testé sur un vrai iPhone : tout ce qui touche à la caméra, au son pendant le repos, aux notifications, au partage iOS, aux animations de saison, et tout appel à une vraie IA (les tests simulent la réponse).
 - Historique des versions : `docs/README.md`.
@@ -45,11 +45,11 @@ Plan B (Chrome + page d'envoi de GitHub), conversations en parallèle : `docs/MI
 - État de l'appli : localStorage `raptorgym.v1` (1er profil ; les autres profils : `raptorgym.v1.<id>`, registre `raptorgym.profiles`) ; photos dans IndexedDB (une base par profil). Ne jamais lire `raptorgym.v1` en dur : utiliser `KEY`. La clé IA et les discussions du coach ne sont jamais exportées.
 
 ## Tests
-Depuis la racine : `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 dev/<test>.py` (smoke, welcome, nutri, t135 à t154, chaque test a son port). `node --experimental-default-type=module dev/movecheck.mjs` pour les animations. Toutes les suites : 10-12 min, à lancer en arrière-plan. Tout état de test injecté dans localStorage doit avoir `welcomeSeen: true` et `setupHide: true`. Détails et pièges : `docs/ARCHITECTURE.md`.
+Depuis la racine : `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 dev/<test>.py` (smoke, welcome, nutri, t135 à t155, chaque test a son port). `node --experimental-default-type=module dev/movecheck.mjs` pour les animations. Toutes les suites : 10-12 min, à lancer en arrière-plan. Tout état de test injecté dans localStorage doit avoir `welcomeSeen: true` et `setupHide: true`. Détails et pièges : `docs/ARCHITECTURE.md`.
 
 ## Où trouver le reste
 - `docs/ARCHITECTURE.md` : contexte, limites de la web app, fichiers et fonctions de chaque module, repères fonctionnels, vérification complète.
 - `docs/MISE-EN-LIGNE.md` : plan B et cas particuliers de déploiement.
 - `docs/PROCHAINE-MAJ.md`, `docs/SERVICES-GRATUITS.md`, `docs/REFERENCE-DESIGN-TEKIO.md`.
-- `docs/MAJ-1.26.md` (avatar 360°), `docs/MAJ-1.33.md` (données de micronutriments), `docs/MAJ-1.40.md` (priorités du questionnaire), `docs/MAJ-1.50.md` (bonhomme animé), `docs/MAJ-1.51.md` (esthétiques, Réglages en rubriques), `docs/MAJ-1.52.md` (profils, alternance), `docs/MAJ-1.53.md` (halo, décors, lb), `docs/MAJ-1.54.md` (Ciqual 2025, décors, esthétiques, supersets, programmes actifs).
+- `docs/MAJ-1.26.md` (avatar 360°), `docs/MAJ-1.33.md` (données de micronutriments), `docs/MAJ-1.40.md` (priorités du questionnaire), `docs/MAJ-1.50.md` (bonhomme animé), `docs/MAJ-1.51.md` (esthétiques, Réglages en rubriques), `docs/MAJ-1.52.md` (profils, alternance), `docs/MAJ-1.53.md` (halo, décors, lb), `docs/MAJ-1.54.md` (Ciqual 2025, décors, esthétiques, supersets, programmes actifs), `docs/MAJ-1.55.md` (alternance par exercice et par semaines, dips).
 - `LISEZMOI.md` : guide utilisateur ; `dev/README.md` : outils de test.

@@ -377,7 +377,7 @@ export function decodeShare(text) {
 // Programme → contenu à partager (exercices perso utilisés inclus)
 export function programPayload(p, customs = []) {
   const used = new Set(p.days.flatMap(d => d.items.flatMap(it => [it.exId, ...(it.alt || [])])));
-  return { k: 'p', n: p.name, d: p.days.map(d => ({ n: d.name, i: d.items.map(it => { const x = [it.exId || null, it.sets, it.min, it.max, it.inc, it.rest ?? null, it.ss ? 1 : 0]; if (it.slot) x.push(it.slot); if (it.alt?.length) { x[7] = it.slot || null; x[8] = it.alt; } return x; }) })),
+  return { k: 'p', n: p.name, d: p.days.map(d => ({ n: d.name, i: d.items.map(it => { const x = [it.exId || null, it.sets, it.min, it.max, it.inc, it.rest ?? null, it.ss ? 1 : 0]; if (it.slot) x.push(it.slot); if (it.alt?.length) { x[7] = it.slot || null; x[8] = it.alt; x[9] = it.alt.map(a => { const c = it.altSet?.[a]; return c ? [c.sets, c.min, c.max, c.inc, c.rest ?? null] : null; }); const n = altWeeks(it.altMode); if (n) x[10] = n; } return x; }) })),
     c: customs.filter(c => used.has(c.id)) };
 }
 // Séance terminée → programme d'un jour (séries de travail, plage de reps réalisée)
@@ -401,8 +401,18 @@ export function payloadToProgram(pl, known, newId, slotOk = () => false) {
       return exId || slot ? { x, slot, exId } : null;
     }).filter(Boolean).map(({ x, slot, exId }) => {
       const min = Math.round(n(x[2], 1, 100, 8)), max = Math.max(min, Math.round(n(x[3], 1, 100, 12)));
-      const alt = exId && Array.isArray(x[8]) ? [...new Set(x[8].filter(a => typeof a === 'string' && a !== exId && known(a)))].slice(0, 2) : [];
-      return { ...(slot ? { slot } : {}), exId, sets: Math.round(n(x[1], 1, 20, 3)), min, max, inc: n(x[4], 0, 50, 2.5), rest: x[5] == null ? null : Math.round(n(x[5], 15, 600, 90)), ss: !!x[6], ...(alt.length ? { alt } : {}) };
+      const it = { ...(slot ? { slot } : {}), exId, sets: Math.round(n(x[1], 1, 20, 3)), min, max, inc: n(x[4], 0, 50, 2.5), rest: x[5] == null ? null : Math.round(n(x[5], 15, 600, 90)), ss: !!x[6] };
+      // v1.52 : x[8] = exercices en alternance ; v1.55 : x[9] = leurs réglages [séries, min, max, incrément, repos], x[10] = semaines par bloc
+      // (anciens codes : pas de x[9] → réglages de l'exercice principal ; pas de x[10] → à chaque séance)
+      const raw = exId && Array.isArray(x[8]) ? x[8] : [], cfg = Array.isArray(x[9]) ? x[9] : [], alt = [], altSet = {};
+      raw.forEach((a, k) => {
+        if (typeof a !== 'string' || a === exId || !known(a) || alt.includes(a) || alt.length >= 2) return;
+        alt.push(a);
+        const c = cfg[k];
+        if (Array.isArray(c)) { const mn = Math.round(n(c[1], 1, 100, it.min)); altSet[a] = { sets: Math.round(n(c[0], 1, 20, it.sets)), min: mn, max: Math.max(mn, Math.round(n(c[2], 1, 100, it.max))), inc: n(c[3], 0, 50, it.inc), rest: c[4] == null ? null : Math.round(n(c[4], 15, 600, 90)) }; }
+      });
+      if (alt.length) { it.alt = alt; if (Object.keys(altSet).length) it.altSet = altSet; if (x[10] != null && +x[10] > 0) it.altMode = { by: 'weeks', n: altWeeks({ by: 'weeks', n: x[10] }) }; }
+      return it;
     });
     items.forEach((it, i) => { if (i === items.length - 1) it.ss = false; });
     return { id: newId(), name: String(d.n || '').slice(0, 60) || String(k + 1), items };
@@ -440,13 +450,25 @@ export const progLvl = r => r <= 0 ? 0 : r < 0.5 ? 1 : r < 1 ? 2 : r < 1.5 ? 3 :
 
 // v1.52 : exercices en alternance (A, B, C…) : on regarde lequel du groupe a été fait en dernier et on passe au suivant.
 // Le changement fait à la main en séance compte donc tout seul ; jamais fait → le premier.
-export function altNext(group, workouts) {
-  if (!group || group.length < 2) return group?.[0] ?? null;
-  let best = null, at = -Infinity;
+// v1.55 : mode = { by: 'weeks', n } : on garde le même exercice pendant n semaines, comptées depuis la 1re séance
+// du bloc en cours (suite de séances faites avec ce même exercice), puis on passe au suivant. Sans mode : à chaque séance.
+const day0 = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+export const altWeeks = m => m && m.by === 'weeks' ? Math.min(12, Math.max(1, Math.round(+m.n) || 4)) : 0;
+export function altInfo(group, workouts, mode, now = Date.now()) {
+  if (!group || group.length < 2) return { next: group?.[0] ?? null };
+  const hist = [];
   for (const w of workouts || []) {
-    if (!(w.start > at)) continue;
+    if (!Number.isFinite(w?.start)) continue;
     const e = (w.exercises || []).find(x => group.includes(x.exId));
-    if (e) { best = e.exId; at = w.start; }
+    if (e) hist.push({ s: w.start, id: e.exId });
   }
-  return best == null ? group[0] : group[(group.indexOf(best) + 1) % group.length];
+  if (!hist.length) return { next: group[0], fresh: true };
+  hist.sort((a, b) => b.s - a.s);
+  const cur = hist[0].id, rot = group[(group.indexOf(cur) + 1) % group.length], n = altWeeks(mode);
+  if (!n) return { next: rot, cur };
+  let from = hist[0].s;
+  for (const h of hist) { if (h.id !== cur) break; from = h.s; }
+  const days = Math.round((day0(now) - day0(from)) / 864e5), need = 7 * n;
+  return days >= need ? { next: rot, cur, from, left: 0 } : { next: cur, cur, from, left: need - days };
 }
+export const altNext = (group, workouts, mode, now) => altInfo(group, workouts, mode, now).next;

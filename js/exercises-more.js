@@ -86,6 +86,11 @@ export function addMore(EXERCISES) {
   V('push_up_weighted', 'push_up', ['lestées', 'weighted', 'zavorrati'], {}, ['Ajoute un disque sur le haut du dos ou un gilet lesté. Note uniquement la charge ajoutée.', 'Put a plate on your upper back or wear a weighted vest. Log only the added load.', 'Metti un disco sulla parte alta della schiena o un giubbotto zavorrato. Annota solo il carico aggiunto.']);
   V('dips_weighted', 'dips', ['lestés', 'weighted', 'zavorrati'], {}, WEIGHTED);
   V('dips_assisted', 'dips', ['assistés à la machine', 'assisted machine', 'assistiti alla macchina'], { eq: 'machine' }, ASSIST);
+  // v1.55 : les deux façons de faire les dips, en exercices séparés (l'ancien « Dips » reste pour les anciennes données)
+  V('dips_chest', 'dips', ['focus pecs, buste penché', 'chest focus, leaning forward', 'focus petto, busto inclinato'], { pm: ['pecs'], sm: ['triceps', 'epaules'] },
+    ['Buste penché en avant (environ 30°), jambes vers l’arrière, coudes un peu écartés : les pectoraux font une plus grande part du travail, surtout leur partie basse.', 'Torso leaning forward (about 30°), legs back, elbows slightly flared: your chest does a bigger share of the work, especially the lower part.', 'Busto inclinato in avanti (circa 30°), gambe indietro, gomiti leggermente aperti: il petto fa una parte maggiore del lavoro, soprattutto la zona bassa.']);
+  V('dips_triceps', 'dips', ['focus triceps, buste droit', 'triceps focus, upright', 'focus tricipiti, busto dritto'], { pm: ['triceps'], sm: ['pecs', 'epaules'] },
+    ['Buste le plus droit possible, coudes serrés le long du corps, descente jusqu’à environ 90° aux coudes : les triceps font la plus grande part du travail.', 'Torso as upright as possible, elbows tucked in, lower to about 90° at the elbows: your triceps do most of the work.', 'Busto il più dritto possibile, gomiti stretti lungo il corpo, scendi fino a circa 90° ai gomiti: i tricipiti fanno la maggior parte del lavoro.']);
 
   // ===== Dos =====
   B('chin_up', ['Tractions (prise supination)', 'Chin-up', 'Trazioni presa supina'], 'bodyweight', 'compound', 'upper', ['dos', 'biceps'], ['avantbras'],
