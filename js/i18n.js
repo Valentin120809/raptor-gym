@@ -2005,6 +2005,7 @@ export const T = {
   pushDinner: ['Dîner', 'Dinner', 'Cena'],
   pushWater: ['Eau', 'Water', 'Acqua'],
   pushMeals: ['Repas', 'Meals', 'Pasti'],
+  pushAt: ['Heure du rappel', 'Reminder time', 'Ora del promemoria'],
   pushWaterFrom: ['De', 'From', 'Dalle'],
   pushWaterTo: ['À', 'To', 'Alle'],
   pushWaterN: ['Rappels par jour', 'Reminders per day', 'Promemoria al giorno'],

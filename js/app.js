@@ -3986,7 +3986,7 @@ function settingsHtml() {
   h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
   h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.59' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.60' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 // v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
@@ -3999,7 +3999,7 @@ const SET_PAGES = [
   ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
   ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
-  ['about', 'about', () => ic.info, () => '1.59'],
+  ['about', 'about', () => ic.info, () => '1.60'],
 ];
 function vSettings() {
   const html = settingsHtml(), pages = {};
@@ -4599,9 +4599,11 @@ function pushS() {
   const d = PUSH_DEF(), s = S.settings.push || {}, o = { ...d, ...s };
   ['session', 'breakfast', 'lunch', 'snack', 'dinner', 'water'].forEach(k => { o[k] = { ...d[k], ...(s[k] || {}) }; });
   if (!o.session.days) o.session.days = [...(S.settings.remind?.days || [0, 2, 4])];
+  if (!o.session.times || typeof o.session.times !== 'object') o.session.times = {};
   return o;
 }
 const pushSave = p => { S.settings.push = p; save(); };
+const sessTime = (p, i) => (/^\d\d:\d\d$/.test(p.session.times[i]) ? p.session.times[i] : p.session.time); // v1.60 : une heure par jour de séance
 const pushActive = () => !!pushS().on && lsGet(PUSH_OWN) === PR.cur && canPush() && Notification.permission === 'granted';
 function waterTimes(w) {
   const a = hm2m(w.from), b = Math.max(a, hm2m(w.to)), n = Math.max(1, Math.min(8, +w.n || 1));
@@ -4611,7 +4613,11 @@ function waterTimes(w) {
 }
 function pushReminders() {
   const p = pushS(), r = [], all = '1,2,3,4,5,6,7';
-  if (p.session.on && p.session.days.length) r.push({ kind: 'session', time: p.session.time, days: p.session.days.map(i => i + 1).join(','), title: t('pushT_session'), body: t('pushB_session'), url: './' });
+  if (p.session.on && p.session.days.length) {
+    const by = {}; // heure → jours (un rappel par heure distincte ; le serveur gère déjà plusieurs heures pour un même type)
+    p.session.days.forEach(i => { (by[sessTime(p, i)] = by[sessTime(p, i)] || []).push(i + 1); });
+    Object.keys(by).sort().forEach(tm => r.push({ kind: 'session', time: tm, days: by[tm].join(','), title: t('pushT_session'), body: t('pushB_session'), url: './' }));
+  }
   PUSH_MEALS.forEach(k => { if (p[k].on) r.push({ kind: k, time: p[k].time, days: all, title: t('pushT_' + k), body: t('pushB_' + k), url: './?add=' + k }); });
   if (p.water.on) waterTimes(p.water).forEach(tm => r.push({ kind: 'water', time: tm, days: all, title: t('pushT_water'), body: t('pushB_water'), url: './?add=water' }));
   return r;
@@ -4695,9 +4701,10 @@ function pushView() {
   if (act) {
     const dn = i => new Date(2024, 0, 1 + i).toLocaleDateString(loc(), { weekday: 'short' }).replace('.', '');
     const sw = k => `<input type="checkbox" switch class="switch" data-c="pushOn" data-k="${k}"${p[k].on ? ' checked' : ''}>`;
-    const tm = (k, v, lab) => `<label class="frow"><span>${lab || t('remAt')}</span><input type="time" class="plain mono" value="${v}" data-c="pushTime" data-k="${k}"></label>`;
-    h += sec(t('pushSession')) + `<div class="group"><label class="frow"><span>${t('pushSession')}</span>${sw('session')}</label>${p.session.on ? tm('session', p.session.time) : ''}</div>`;
-    if (p.session.on) h += `<div class="pad"><div class="rm-days">${RM_DAYS.map((_, i) => `<button class="rm-day${p.session.days.includes(i) ? ' on' : ''}" data-a="pushDay" data-i="${i}">${esc(dn(i))}</button>`).join('')}</div></div>`;
+    const tm = (k, v, lab) => `<label class="frow"><span>${lab || t('pushAt')}</span><input type="time" class="plain mono" value="${v}" data-c="pushTime" data-k="${k}"></label>`;
+    const dl = i => { const x = new Date(2024, 0, 1 + i).toLocaleDateString(loc(), { weekday: 'long' }); return x.charAt(0).toUpperCase() + x.slice(1); };
+    h += sec(t('pushSession')) + `<div class="group"><label class="frow"><span>${t('pushSession')}</span>${sw('session')}</label></div>`;
+    if (p.session.on) h += `<div class="pad"><div class="rm-days">${RM_DAYS.map((_, i) => `<button class="rm-day${p.session.days.includes(i) ? ' on' : ''}" data-a="pushDay" data-i="${i}">${esc(dn(i))}</button>`).join('')}</div></div><div class="group">${p.session.days.map(i => `<label class="frow"><span>${esc(dl(i))}</span><input type="time" class="plain mono" value="${sessTime(p, i)}" data-c="pushDayTime" data-i="${i}"></label>`).join('')}</div>`;
     h += sec(t('pushMeals')) + `<div class="group">${PUSH_MEALS.map(k => `<label class="frow"><span>${t('push' + k[0].toUpperCase() + k.slice(1))}</span>${sw(k)}</label>${p[k].on ? tm(k, p[k].time) : ''}`).join('')}</div>`;
     h += sec(t('pushWater')) + `<div class="group"><label class="frow"><span>${t('pushWater')}</span>${sw('water')}</label>${p.water.on ? `<label class="frow"><span>${t('pushWaterFrom')}</span><input type="time" class="plain mono" value="${p.water.from}" data-c="pushWater" data-f="from"></label><label class="frow"><span>${t('pushWaterTo')}</span><input type="time" class="plain mono" value="${p.water.to}" data-c="pushWater" data-f="to"></label><label class="frow"><span>${t('pushWaterN')}</span><select class="plain" data-c="pushWater" data-f="n">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}"${+p.water.n === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}</div>`;
     h += `<div class="pad top"><button class="btn-primary" data-a="pushTest">${ic.bell}<span>${t('pushTest')}</span></button></div>`;
@@ -4720,12 +4727,14 @@ C.pushMaster = async (d, el) => {
 };
 C.pushOn = (d, el) => { const p = pushS(); p[d.k].on = el.checked; pushSave(p); pushSyncSoon(); refreshSheet(); render(); };
 C.pushTime = (d, el) => { if (!/^\d\d:\d\d$/.test(el.value)) return; const p = pushS(); p[d.k].time = el.value; pushSave(p); pushSyncSoon(); };
+C.pushDayTime = (d, el) => { if (!/^\d\d:\d\d$/.test(el.value)) return; const p = pushS(); p.session.days.forEach(j => { p.session.times[j] = sessTime(p, j); }); p.session.times[+d.i] = el.value; p.session.time = el.value; // les autres jours gardent leur heure ; la dernière heure choisie sert aux jours ajoutés ensuite
+  pushSave(p); pushSyncSoon(); }; // v1.60
 C.pushWater = (d, el) => {
   const p = pushS();
   if (d.f === 'n') p.water.n = +el.value; else if (/^\d\d:\d\d$/.test(el.value)) p.water[d.f] = el.value; else return;
   pushSave(p); pushSyncSoon();
 };
-A.pushDay = d => { const p = pushS(), i = +d.i, k = p.session.days.indexOf(i); if (k < 0) p.session.days.push(i); else if (p.session.days.length > 1) p.session.days.splice(k, 1); p.session.days.sort(); pushSave(p); pushSyncSoon(); haptic(); refreshSheet(); };
+A.pushDay = d => { const p = pushS(), i = +d.i, k = p.session.days.indexOf(i); if (k < 0) p.session.days.push(i); else if (p.session.days.length > 1) { p.session.days.splice(k, 1); delete p.session.times[i]; } p.session.days.sort(); pushSave(p); pushSyncSoon(); haptic(); refreshSheet(); };
 A.pushTest = async () => {
   const ep = lsGet(PUSH_EP); if (!ep) return;
   try { await pushSync(true); await pushPost('/test', { endpoint: ep, title: 'Raptor Gym', body: t('pushTestBody') }); toast(t('pushTestSent')); }
