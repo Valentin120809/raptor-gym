@@ -1692,3 +1692,24 @@ html[data-look="retro"] .tabbar { border: 3px solid #000; box-shadow: 4px 4px 0 
 html[data-look="retro"] .seg, html[data-look="retro"] .seg button, html[data-look="retro"] .chip, html[data-look="retro"] .sug { border-radius: 0; }
 
 .home-more { display: block; width: 100%; padding: 8px 0; text-align: center; }
+
+/* v1.52 : profils (haut des Réglages) */
+.prof-row { gap: 12px; }
+.prof-av { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: .95rem; text-shadow: 0 1px 2px rgba(0,0,0,.25); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.35); }
+.prof-chk svg { width: 20px; height: 20px; stroke-width: 2.4; }
+html[data-look="retro"] .prof-av { border-radius: 0; }
+
+/* v1.52 : exercices en alternance */
+.pi-alt-add { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 4px 0; color: var(--accent); font-size: .85rem; }
+.pi-alt-add svg, .pi-alt-h svg, .alt-tag svg { width: 16px; height: 16px; }
+.pi-alt { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.pi-alt-h { display: flex; align-items: center; gap: 6px; color: var(--accent); font-size: .85rem; font-weight: 600; }
+.pi-alt-c { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.alt-chip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 6px 5px 10px; border-radius: 999px; background: var(--fill); font-size: .85rem; }
+.alt-chip button { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: var(--muted, #8E8E93); }
+.alt-chip button svg { width: 13px; height: 13px; }
+.alt-chip.add { padding: 5px 8px; color: var(--accent); }
+.alt-chip.add svg { width: 15px; height: 15px; }
+.pi-alt-n { margin-top: 6px; font-size: .8rem; opacity: .7; }
+.alt-tag { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 6px; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-size: .8rem; }
+html[data-look="retro"] :is(.pi-alt, .alt-chip, .alt-tag) { border-radius: 0; }

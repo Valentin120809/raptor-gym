@@ -16,7 +16,19 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 
 // ================= État =================
-const KEY = 'raptorgym.v1';
+// v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
+// Le 1er profil (p0) garde l'ancienne clé et l'ancienne base de photos : rien ne bouge pour qui n'utilise pas les profils.
+const PKEY = 'raptorgym.profiles', PMAX = 3;
+const profKey = id => id === 'p0' ? 'raptorgym.v1' : 'raptorgym.v1.' + id;
+const profDb = id => id === 'p0' ? 'raptorgym-photos' : 'raptorgym-photos-' + id;
+function profLoad() {
+  try { const r = JSON.parse(localStorage.getItem(PKEY)); if (r && Array.isArray(r.list) && r.list.length) { if (!r.list.some(p => p.id === r.cur)) r.cur = r.list[0].id; return r; } } catch (e) { /* registre illisible */ }
+  return { cur: 'p0', list: [{ id: 'p0', name: '' }] };
+}
+const PR = profLoad();
+const profSave = () => { try { localStorage.setItem(PKEY, JSON.stringify(PR)); } catch (e) { /* plein */ } };
+const KEY = profKey(PR.cur);
+PH.useDb(profDb(PR.cur));
 const ACCENTS = [['#0A84FF', 'accGlacier', 'glacier'], ['#5E5CE6', 'accIndigo', 'indigo'], ['#AF52DE', 'accViolet', 'violet'], ['#FF2D55', 'accPink', 'rose'],
   ['#FF3B30', 'accRed', 'rouge'], ['#32ADE6', 'accCyan', 'cyan'], ['#00C7BE', 'accMint', 'menthe'], ['#30D158', 'accGreen', 'vert'],
   ['#00A86B', 'accEmerald', 'emeraude'], ['#A2845E', 'accBrown', 'brun'], ['#8E8E93', 'accGraphite', 'graphite']];
@@ -36,11 +48,16 @@ let inChange = false; // vrai pendant un évènement « change » (voir refreshS
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    if (d && d.v === 1) { const b = defaults(); return { ...b, ...d, settings: { ...b.settings, ...d.settings }, nutri: { ...b.nutri, ...d.nutri } }; }
+    if (d && d.v === 1) { const b = defaults(); return { ...b, ...d, ...(PR.ai ? { ai: PR.ai } : {}), settings: { ...b.settings, ...d.settings }, nutri: { ...b.nutri, ...d.nutri } }; }
   } catch (e) { /* données illisibles : on repart de zéro */ }
-  return { ...defaults(), welcome: 'todo' }; // tout premier lancement : page de bienvenue
+  return { ...defaults(), welcome: 'todo', ...(PR.ai ? { ai: PR.ai } : {}) }; // tout premier lancement (ou profil neuf) : page de bienvenue
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast(t('saveError')); } }
+// La clé IA est partagée entre les profils : on la recopie dans le registre quand elle change
+let aiSnap = JSON.stringify(PR.ai || null);
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast(t('saveError')); }
+  if ('ai' in PR) { const j = JSON.stringify(S.ai || null); if (j !== aiSnap) { aiSnap = j; PR.ai = S.ai || null; profSave(); } }
+}
 
 // ================= Outils =================
 const LANGS = { fr: 0, en: 1, it: 2 };
@@ -73,6 +90,7 @@ const defInc = id => exById(id).bodyRegion === 'lower' ? 5 : 2.5;
 // ================= Icônes (traits simples) =================
 const sv = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const ic = {
+  swap: sv('<path d="M4 8.5h15l-4-4M20 15.5H5l4 4"/>'),
   turn: sv('<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/>'),
   workout: sv('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'),
   programs: sv('<rect x="4" y="3.5" width="16" height="17" rx="3.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/>'),
@@ -750,9 +768,11 @@ A.startDay = async d => {
 };
 function beginDay(p, day) {
   wkMin = false;
-  S.active = { id: uid(), start: Date.now(), name: day.name, programId: p.id, dayId: day.id, notes: '', exercises: day.items.filter(it => it.exId).map(it => mkEx(it.exId, it)) };
+  S.active = { id: uid(), start: Date.now(), name: day.name, programId: p.id, dayId: day.id, notes: '', exercises: day.items.filter(it => it.exId).map(it => { const g = altGroup(it); if (g.length < 2) return mkEx(it.exId, it); const ex = mkEx(E.altNext(g, S.workouts), it); ex.alt = g; return ex; }) };
   save(); render(); window.scrollTo(0, 0);
 }
+// v1.52 : exercice en alternance (it.alt = 1 ou 2 autres exercices, faits à tour de rôle d'une séance à l'autre)
+const altGroup = it => it?.exId ? [it.exId, ...(it.alt || []).filter(x => x && x !== it.exId)] : [];
 // Jour avec des muscles dont l'exercice n'est pas encore choisi : on les choisit avant de commencer
 function startPick(pid, did) {
   openSheet(() => {
@@ -842,6 +862,7 @@ function exCard(ex, i, w) {
   let h = `<section class="card ex-card${ex.ss || linkedPrev ? ' ss' : ''}">`;
   if (ex.ss || linkedPrev) h += `<div class="ss-tag">${t('superset')}</div>`;
   h += `<div class="ex-head"><button class="ex-name" data-a="exDetail" data-id="${ex.exId}">${esc(exName(ex.exId))}</button><button class="icon-btn sm" data-a="exMenu" data-i="${i}" aria-label="${t('more')}">${ic.more}</button></div>`;
+  if (ex.alt?.length > 1) h += `<button class="alt-tag" data-a="exAlt" data-i="${i}">${ic.swap}<span>${t('altTag', ex.alt.filter(x => x !== ex.exId).map(exName).join(', '))}</span></button>`;
   const rir = rirTarget(exById(ex.exId), ex.min);
   if (ex.prog || rir) h += `<div class="ex-target">${ex.prog ? `<span>${t(exById(ex.exId).timed ? 'targetSec' : 'target', ex.min, ex.max)}</span>` : ''}${rir ? `<button class="rir-chip" data-a="rirInfo" data-id="${ex.exId}">${rirTxt(rir)}${ic.info}</button>` : ''}</div>`;
   const ln = E.lastNote(S.workouts, ex.exId);
@@ -975,10 +996,12 @@ A.exMenu = async d => {
   if (i < list.length - 1) items.push({ label: t('moveDown'), value: 'down' });
   if (i < list.length - 1) items.push({ label: ex.ss ? t('unlinkNext') : t('linkNext'), value: 'ss' });
   if (exById(ex.exId).equipment === 'barbell') items.push({ label: t('platesFor'), value: 'plates' });
+  (ex.alt || []).filter(x => x !== ex.exId).forEach(x => items.push({ label: t('altDo', exName(x)), value: 'alt:' + x })); // v1.52
   items.push({ label: t('replaceEx'), value: 'replace' });
   items.push({ label: t('removeEx'), value: 'del', destructive: true });
   const v = await menu(exName(ex.exId), items);
   if (v === 'card') { A.exDetail({ id: ex.exId }); return; }
+  if (typeof v === 'string' && v.startsWith('alt:')) { altSwap(i, v.slice(4)); return; }
   list.forEach((e, a) => e.sets.forEach((_, b) => syncRow(a, b)));
   if (v === 'up') [list[i - 1], list[i]] = [list[i], list[i - 1]];
   else if (v === 'down') [list[i + 1], list[i]] = [list[i], list[i + 1]];
@@ -989,6 +1012,24 @@ A.exMenu = async d => {
   else return;
   save(); render();
 };
+// v1.52 : passer à l'autre exercice de l'alternance pendant la séance (mêmes séries, fourchette et repos que prévu)
+A.exAlt = async d => {
+  const ex = S.active?.exercises[+d.i]; if (!ex?.alt) return;
+  const others = ex.alt.filter(x => x !== ex.exId);
+  const v = await menu(t('altMenu'), others.map(x => ({ label: t('altDo', exName(x)), value: x })));
+  if (v) altSwap(+d.i, v);
+};
+async function altSwap(i, id) {
+  const list = S.active.exercises, ex = list[i]; if (!ex || ex.exId === id) return;
+  list.forEach((e, a) => e.sets.forEach((_, b) => syncRow(a, b)));
+  if (ex.sets.some(s => s.done)) {
+    const ok = await ask(t('altSwapQ', exName(id)), t('altSwapMsg'), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('altSwapOk'), value: 1 }]);
+    if (!ok) return;
+  }
+  const n = mkEx(id, { sets: ex.sets.filter(s => s.type !== 'w').length || ex.sets.length, min: ex.min, max: ex.max, inc: ex.inc, rest: ex.rest, ss: ex.ss });
+  n.alt = ex.alt; n.notes = ex.notes; n.prog = ex.prog;
+  list[i] = n; save(); render(); haptic(); toast(t('altSwapped', exName(id)));
+}
 A.addExToWorkout = () => openPicker(ids => { ids.forEach(id => S.active.exercises.push(mkEx(id, null))); save(); render(); setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50); }, { multi: true });
 
 A.cancelWorkout = async () => {
@@ -1195,8 +1236,8 @@ function pkList() {
 }
 const pkBar = () => pk.sel ? `<div class="pk-bar${pk.sel.length ? ' show' : ''}" id="pkbar"><button class="btn-primary pk-go" data-a="pkAddSel"${pk.sel.length ? '' : ' tabindex="-1"'}>${ic.plus}<span>${pk.sel.length ? tn('pkAddN', pk.sel.length) : t('addExercise')}</span></button></div>` : '';
 // multi = true : on peut cocher plusieurs exercices (onPick reçoit alors une liste d'ids, dans l'ordre où on les a cochés)
-function openPicker(onPick, { multi = false } = {}) {
-  pk = { q: '', m: '', eq: '', all: false, sel: multi ? [] : null };
+function openPicker(onPick, { multi = false, m = '' } = {}) {
+  pk = { q: '', m: MUSCLES[m] ? m : '', eq: '', all: false, sel: multi ? [] : null };
   openSheet(() => sheetHead(t(multi ? 'chooseExercises' : 'chooseExercise'), cancelBtn()) + searchRow(pk.q, 'pkSearch') +
     `${chips('pkMuscle', pk.m, MUSCLES)}${chips('pkEquip', pk.eq, EQUIPMENT)}<div class="sheet-body${multi ? ' pk-multi' : ''}" id="pklist">${pkList()}</div>${pkBar()}`, { onPick, cls: multi ? 'pk-sheet' : '' });
 }
@@ -1366,6 +1407,7 @@ function editor(id) {
           <button class="icon-btn sm" data-a="piMove" data-dir="1" ${dd}${ii < day.items.length - 1 ? '' : ' disabled'} aria-label="${t('moveDown')}">${ic.down}</button>
           <button class="icon-btn sm danger" data-a="piDel" ${dd} aria-label="${t('delete')}">${ic.x}</button></div>
           ${sl ? `<button class="pi-choose${it.exId ? '' : ' empty'}" data-a="piPick" ${dd}><span class="pi-ch"><b>${it.exId ? esc(exName(it.exId)) : t('chooseEx')}</b><span>${it.exId ? t('changeEx') : esc(L(sl.hint))}</span></span>${ic.chev}</button>` : ''}
+          ${altLine(it, dd)}
           <div class="pi-fields">
             <label><span>${t('sets')}</span><input class="mono" inputmode="numeric" value="${it.sets}" data-c="piField" data-f="sets" ${dd}></label>
             <label><span>${t(exById(it.exId).timed ? 'secs' : 'reps')}</span><span class="range"><input class="mono" inputmode="numeric" value="${it.min}" data-c="piField" data-f="min" ${dd}>–<input class="mono" inputmode="numeric" value="${it.max}" data-c="piField" data-f="max" ${dd}></span></label>
@@ -1381,6 +1423,22 @@ function editor(id) {
     return h + '</div>';
   }, { onClose: render });
 }
+// v1.52 : ligne « en alternance » sous l'exercice (discrète tant qu'elle n'est pas utilisée)
+function altLine(it, dd) {
+  if (!it.exId) return '';
+  const g = altGroup(it);
+  if (g.length < 2) return `<button class="pi-alt-add" data-a="piAlt" ${dd}>${ic.swap}<span>${t('altAdd')}</span></button>`;
+  const chip = (x, k) => `<span class="alt-chip">${esc(exName(x))}<button data-a="piAltDel" data-k="${k}" ${dd} aria-label="${t('delete')}">${ic.x}</button></span>`;
+  return `<div class="pi-alt"><div class="pi-alt-h">${ic.swap}<span>${t(g.length === 2 ? 'altEvery2' : 'altEvery3')}</span></div><div class="pi-alt-c">${g.slice(1).map((x, k) => chip(x, k)).join('')}${g.length < 3 ? `<button class="alt-chip add" data-a="piAlt" ${dd} aria-label="${t('altAdd')}">${ic.plus}</button>` : ''}</div><div class="pi-alt-n">${t('altNext', esc(exName(E.altNext(g, S.workouts))))}</div></div>`;
+}
+A.piAlt = d => {
+  const it = P(d.id).days[+d.di].items[+d.ii]; if (!it?.exId) return;
+  openPicker(id => {
+    if (!id || altGroup(it).includes(id)) { toast(t('altSame')); return; }
+    it.alt = [...(it.alt || []).filter(x => x !== it.exId), id].slice(0, 2); save(); haptic(); refreshSheet();
+  }, { m: exById(it.exId).primaryMuscles[0] });
+};
+A.piAltDel = d => { const it = P(d.id).days[+d.di].items[+d.ii]; it.alt = (it.alt || []).filter((_, k) => k !== +d.k); if (!it.alt.length) delete it.alt; save(); haptic(); refreshSheet(); };
 C.progName = (d, el) => { P(d.id).name = el.value.trim() || t('newProgramName'); save(); };
 C.dayName = (d, el) => { P(d.id).days[+d.di].name = el.value = el.value.trim() || t('sessionN', +d.di + 1); I.dayFit(d, el); save(); };
 // Le champ prend la largeur du nom, pour que le crayon reste collé au texte
@@ -1459,6 +1517,7 @@ function setSlotEx(it, exId) {
   if (e.timed && !(was && was.timed)) { it.min = 30; it.max = 60; }
   else if (!e.timed && was && was.timed && sl) { it.min = sl.min; it.max = sl.max; }
   it.exId = exId; it.inc = defInc(exId);
+  if (it.alt) { it.alt = it.alt.filter(x => x !== exId); if (!it.alt.length) delete it.alt; } // v1.52
 }
 // Liste d'exercices d'un créneau : conseillés (les classiques d'abord), puis les autres du même muscle
 let spk = { q: '', slot: '', cur: null, eq: null };
@@ -3760,7 +3819,7 @@ function settingsHtml() {
   h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
   h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.51' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.52' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 // v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
@@ -3773,18 +3832,66 @@ const SET_PAGES = [
   ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
   ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
-  ['about', 'about', () => ic.info, () => '1.51'],
+  ['about', 'about', () => ic.info, () => '1.52'],
 ];
 function vSettings() {
   const html = settingsHtml(), pages = {};
   html.split(/<!--P:(\w+)-->/).forEach((chunk, i, a) => { if (i % 2 === 0 && i > 0) pages[a[i - 1]] = (pages[a[i - 1]] || '') + chunk; });
   if (setSub && !pages[setSub]) setSub = null;
   if (!setSub) {
-    return `<header class="lt"><h1>${esc(t('settings'))}</h1></header><div class="set-page"><div class="group set-hub">${SET_PAGES.map(([k, l, i, sub]) => row({ title: `<span class="row-ic">${i()}</span>${t(l)}`, sub: esc(sub()), a: 'setOpen', data: { k }, chev: true })).join('')}</div></div>`;
+    return `<header class="lt"><h1>${esc(t('settings'))}</h1></header><div class="set-page">${profHtml()}<div class="group set-hub">${SET_PAGES.map(([k, l, i, sub]) => row({ title: `<span class="row-ic">${i()}</span>${t(l)}`, sub: esc(sub()), a: 'setOpen', data: { k }, chev: true })).join('')}</div></div>`;
   }
   const pg = SET_PAGES.find(x => x[0] === setSub);
   return `<header class="lt set-lt"><button class="txt acc" data-a="setOpen" data-k="">${ic.left}<span>${t('settings')}</span></button></header><h1 class="set-h1">${esc(t(pg[1]))}</h1><div class="set-page">${pages[setSub]}</div>`;
 }
+// ---- v1.52 : profils (tout en haut des Réglages) ----
+function profData(id) { // réglages d'un autre profil (sans le charger)
+  if (id === PR.cur) return S;
+  try { return JSON.parse(localStorage.getItem(profKey(id))) || {}; } catch (e) { return {}; }
+}
+const profName = (p, i) => p.name || profData(p.id).settings?.nick || t('profN', i + 1);
+function profHtml() {
+  let h = sec(t('profSec')) + '<div class="group prof-g">';
+  PR.list.forEach((p, i) => {
+    const d = profData(p.id), cur = p.id === PR.cur, nm = profName(p, i), col = /^#[0-9a-f]{6}$/i.test(d.settings?.accent || '') ? d.settings.accent : '#8E8E93';
+    const n = Array.isArray(d.workouts) ? d.workouts.length : 0;
+    h += `<button class="row prof-row${cur ? ' on' : ''}" data-a="profTap" data-id="${esc(p.id)}"><span class="prof-av" style="background:${col}">${esc((nm.trim()[0] || '?').toUpperCase())}</span><div class="row-main"><div class="row-title">${esc(nm)}</div><div class="row-sub">${cur ? t('profCur') : tn('nWorkouts', n)}</div></div>${cur ? `<span class="prof-chk acc">${ic.check}</span>` : `<span class="chev">${ic.chev}</span>`}</button>`;
+  });
+  if (PR.list.length < PMAX) h += `<button class="row add" data-a="profAdd">${ic.plus}<span>${t('profAdd')}</span></button>`;
+  return h + `</div><p class="foot">${t('profFoot')}</p>`;
+}
+A.profTap = async d => {
+  const i = PR.list.findIndex(p => p.id === d.id), p = PR.list[i]; if (!p) return;
+  const cur = p.id === PR.cur, nm = profName(p, i);
+  const items = cur ? [{ label: t('profRename'), value: 'ren' }] : [{ label: t('profUse', nm), value: 'use' }, { label: t('profRename'), value: 'ren' }, { label: t('profDel'), value: 'del', destructive: true }];
+  const v = await menu(nm, items);
+  if (v === 'use') profSwitch(p.id, nm);
+  else if (v === 'ren') {
+    const n = await askText(t('profRename'), { value: nm, placeholder: t('profNamePh') }); if (n === null) return;
+    p.name = n.slice(0, 24); profSave(); render(); haptic();
+  } else if (v === 'del') {
+    const ok = await ask(t('profDelQ', nm), t('profDelMsg'), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('delete'), value: 1, style: 'destructive' }]);
+    if (!ok) return;
+    try { localStorage.removeItem(profKey(p.id)); } catch (e) { /* rien */ }
+    await PH.dropDb(profDb(p.id));
+    PR.list.splice(i, 1); profSave(); render(); haptic(); toast(t('profDeleted'));
+  }
+};
+function profSwitch(id, nm) {
+  save(); PR.cur = id; profSave();
+  try { liveStop(); } catch (e) { /* pas de minuteur */ }
+  try { sessionStorage.setItem('rgProf', nm); } catch (e) { /* rien */ }
+  location.reload();
+}
+A.profAdd = async () => {
+  if (PR.list.length >= PMAX) return;
+  const n = await askText(t('profNewQ'), { placeholder: t('profNamePh'), msg: t('profNewMsg') }); if (n === null) return;
+  const id = 'p' + uid(), nm = n.slice(0, 24) || t('profN', PR.list.length + 1);
+  // Le 1er profil reçoit son nom (pseudo des défis s'il existe) pour être reconnaissable dans la liste
+  if (PR.list.length === 1 && !PR.list[0].name) PR.list[0].name = profName(PR.list[0], 0);
+  PR.list.push({ id, name: nm }); PR.ai = S.ai || null; aiSnap = JSON.stringify(PR.ai);
+  profSwitch(id, nm);
+};
 A.setOpen = d => { setSub = d.k || null; window.scrollTo(0, 0); render(true); haptic(); };
 A.settings = () => { closeAll(); A.goTab({ tab: 'settings' }); };
 const camIos = () => S.settings.camMode === 'ios';
@@ -5721,6 +5828,8 @@ gameFix(); // v1.21 : coffres par type, sexe de l'avatar
 // v1.30 : la page de bienvenue s'affiche au moins une fois chez tout le monde (welcomeSeen), puis plus jamais d'elle-même :
 // la carte « Termine de configurer » d'Accueil suffit. « Plus tard » = déjà vue → pas de 2e affichage forcé.
 if (S.welcomeSeen == null && S.welcome === 'later') { S.welcomeSeen = true; save(); }
+// v1.52 : petit message après un changement de profil
+try { const n = sessionStorage.getItem('rgProf'); if (n) { sessionStorage.removeItem('rgProf'); setTimeout(() => toast(t('profNow', n)), 500); } } catch (e) { /* rien */ }
 if (!S.welcomeSeen && !S.active) setTimeout(A.welcomeOpen, 350);
 // Séance en cours au lancement : elle s'ouvrira au lancement suivant
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

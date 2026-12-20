@@ -373,8 +373,8 @@ export function decodeShare(text) {
 }
 // Programme → contenu à partager (exercices perso utilisés inclus)
 export function programPayload(p, customs = []) {
-  const used = new Set(p.days.flatMap(d => d.items.map(it => it.exId)));
-  return { k: 'p', n: p.name, d: p.days.map(d => ({ n: d.name, i: d.items.map(it => { const x = [it.exId || null, it.sets, it.min, it.max, it.inc, it.rest ?? null, it.ss ? 1 : 0]; if (it.slot) x.push(it.slot); return x; }) })),
+  const used = new Set(p.days.flatMap(d => d.items.flatMap(it => [it.exId, ...(it.alt || [])])));
+  return { k: 'p', n: p.name, d: p.days.map(d => ({ n: d.name, i: d.items.map(it => { const x = [it.exId || null, it.sets, it.min, it.max, it.inc, it.rest ?? null, it.ss ? 1 : 0]; if (it.slot) x.push(it.slot); if (it.alt?.length) { x[7] = it.slot || null; x[8] = it.alt; } return x; }) })),
     c: customs.filter(c => used.has(c.id)) };
 }
 // Séance terminée → programme d'un jour (séries de travail, plage de reps réalisée)
@@ -398,7 +398,8 @@ export function payloadToProgram(pl, known, newId, slotOk = () => false) {
       return exId || slot ? { x, slot, exId } : null;
     }).filter(Boolean).map(({ x, slot, exId }) => {
       const min = Math.round(n(x[2], 1, 100, 8)), max = Math.max(min, Math.round(n(x[3], 1, 100, 12)));
-      return { ...(slot ? { slot } : {}), exId, sets: Math.round(n(x[1], 1, 20, 3)), min, max, inc: n(x[4], 0, 50, 2.5), rest: x[5] == null ? null : Math.round(n(x[5], 15, 600, 90)), ss: !!x[6] };
+      const alt = exId && Array.isArray(x[8]) ? [...new Set(x[8].filter(a => typeof a === 'string' && a !== exId && known(a)))].slice(0, 2) : [];
+      return { ...(slot ? { slot } : {}), exId, sets: Math.round(n(x[1], 1, 20, 3)), min, max, inc: n(x[4], 0, 50, 2.5), rest: x[5] == null ? null : Math.round(n(x[5], 15, 600, 90)), ss: !!x[6], ...(alt.length ? { alt } : {}) };
     });
     items.forEach((it, i) => { if (i === items.length - 1) it.ss = false; });
     return { id: newId(), name: String(d.n || '').slice(0, 60) || String(k + 1), items };
@@ -433,3 +434,16 @@ export function weekProgress(done, targets, min = 2) {
 }
 // Niveau de couleur : 0 rien, 1 moins de la moitié, 2 presque, 3 objectif atteint, 4 bien au-delà (≥ 150 %)
 export const progLvl = r => r <= 0 ? 0 : r < 0.5 ? 1 : r < 1 ? 2 : r < 1.5 ? 3 : 4;
+
+// v1.52 : exercices en alternance (A, B, C…) : on regarde lequel du groupe a été fait en dernier et on passe au suivant.
+// Le changement fait à la main en séance compte donc tout seul ; jamais fait → le premier.
+export function altNext(group, workouts) {
+  if (!group || group.length < 2) return group?.[0] ?? null;
+  let best = null, at = -Infinity;
+  for (const w of workouts || []) {
+    if (!(w.start > at)) continue;
+    const e = (w.exercises || []).find(x => group.includes(x.exId));
+    if (e) { best = e.exId; at = w.start; }
+  }
+  return best == null ? group[0] : group[(group.indexOf(best) + 1) % group.length];
+}

@@ -28,7 +28,7 @@ try:
             st = lambda: pg.evaluate("JSON.parse(localStorage.getItem('raptorgym.v1'))")
             root_attr = lambda a: pg.evaluate(f"document.documentElement.{a}")
             var = lambda v: pg.evaluate(f"getComputedStyle(document.documentElement).getPropertyValue('{v}').trim()")
-            def tap(sel, w=450): pg.locator(sel).first.click(force=True); pg.wait_for_timeout(w)
+            def tap(sel, w=450): pg.locator(sel).first.dispatch_event("click"); pg.wait_for_timeout(w)  # 1.52 : la section Profils pousse les rubriques sous la barre d’onglets
             # ---- Accueil : 2 rappels visibles, le reste replié ----
             tap('[data-tab="workout"]')
             n = pg.locator('#main .sug.home, #main .fg-card').count()

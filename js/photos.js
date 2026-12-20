@@ -1,7 +1,10 @@
 // Photos de progression : gardées dans IndexedDB (trop lourdes pour localStorage), uniquement sur l'appareil.
 // Une photo = { id, ts, pose: 'front' | 'side' | 'back', blob }
-const DB = 'raptorgym-photos', ST = 'photos';
-let dbp = null;
+const ST = 'photos';
+let DB = 'raptorgym-photos', dbp = null;
+// v1.52 : une base de photos par profil (le 1er profil garde l'ancienne base)
+export function useDb(name) { DB = name; dbp = null; }
+export const dropDb = name => new Promise(res => { try { const r = indexedDB.deleteDatabase(name); r.onsuccess = r.onerror = r.onblocked = () => res(); } catch (e) { res(); } });
 function db() {
   return dbp ||= new Promise((res, rej) => {
     const r = indexedDB.open(DB, 1);

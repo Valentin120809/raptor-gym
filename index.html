@@ -20,7 +20,8 @@
         var q = new URLSearchParams(location.search).get('icon'), names = Object.keys(N).map(function (k) { return N[k]; });
         if (q && names.indexOf(q) >= 0) n = q;
         else {
-          var s = (JSON.parse(localStorage.getItem('raptorgym.v1') || '{}').settings) || {};
+          var pr = JSON.parse(localStorage.getItem('raptorgym.profiles') || '{}'), k = pr && pr.cur && pr.cur !== 'p0' ? 'raptorgym.v1.' + pr.cur : 'raptorgym.v1';
+          var s = (JSON.parse(localStorage.getItem(k) || '{}').settings) || {};
           var c = String(s.iconColor && s.iconColor !== 'match' ? s.iconColor : s.accent || '').toUpperCase();
           if (N[c]) n = N[c];
         }
