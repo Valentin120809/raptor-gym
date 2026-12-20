@@ -14,6 +14,7 @@ export const FOOD_CATS = {
   dish: ['Plats', 'Dishes', 'Piatti'],
   sweet: ['Sucré et snacks', 'Sweets & snacks', 'Dolci e snack'],
   drink: ['Boissons', 'Drinks', 'Bevande'],
+  misc: ['Épices, condiments et divers', 'Spices, condiments & misc', 'Spezie, condimenti e varie'],
   sup: ['Compléments', 'Supplements', 'Integratori'],
 };
 

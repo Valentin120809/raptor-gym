@@ -4,6 +4,9 @@
 // Sel : maximum de 5 g/j (OMS). Oméga-3 : EPA + DHA (Anses 2011, 500 mg/j adulte, 250 mg/j ado).
 // v1.33 : bilan sur 30 jours (jours « complets » seulement) et conseils (aliments, puis compléments si ça vaut le coup).
 import { MI, MIF } from './micro-data.js';
+import { CQ } from './foods-ciqual.js';
+// v1.54 : micronutriments des aliments Ciqual 2025 (0 = pas de détail : l'aliment compte comme « sans détail »)
+CQ.forEach(r => { if (r[8] && !MI[r[1]]) MI[r[1]] = r[8]; });
 export { MI, MIF };
 const T3 = (fr, en, it) => ({ fr, en, it });
 

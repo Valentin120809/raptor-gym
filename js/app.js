@@ -1,4 +1,4 @@
-import { EXERCISES, MUSCLES, EQUIPMENT, FOODS, MUSCLE_INFO, FOOD_CATS, FOCUS } from './data.js';
+import { EXERCISES, MUSCLES, EQUIPMENT, FOODS, MUSCLE_INFO, FOOD_CATS, FOCUS, FOOD_BASE_N } from './data.js';
 import { SLOTS, SPLITS, slotLists, defRange, slotRest, autoRest, quizPlan, weeklySlotSets, rirTarget, PRIO } from './splits.js';
 import { GEAR, GEAR_KEYS, gearOk, gearLimited, LEGACY_EQ } from './gear.js';
 import { SUPPS, SUPP, suppAdvice, monthCost } from './supps.js';
@@ -212,8 +212,19 @@ const LOOKS = {
     dark: mkP('#0B0B0B', '#171717', '#F4F4F2', { l2: 'rgba(244,244,242,.6)', l3: 'rgba(244,244,242,.3)', sep: 'rgba(255,255,255,.16)', fill: 'rgba(255,255,255,.09)', glass: 'rgba(23,23,23,.8)', gb: 'rgba(255,255,255,.16)', sh: '0 2px 10px rgba(0,0,0,.5)', red: '#FF5A4F', green: '#4CD97B', pur: '#B58CF0' }) },
   retro: { emo: '👾', force: 'dark', acc: ['#FFD60A', '#FFD60A'], onacc: '#1B1035', halo: ['#FF4DB8', '#5CE1FF'], halos: { workout: ['#FF4DB8', '#5CE1FF'], progress: ['#5CFF9D', '#5CE1FF'], nutrition: ['#FFD60A', '#FF4DB8'], avatar: ['#B57BFF', '#FF4DB8'], settings: ['#5CE1FF', '#B57BFF'] }, font: 'ui-monospace, "SF Mono", Menlo, monospace', lr: 0, lb: 0,
     dark: mkP('#1B1035', '#2B1B55', '#F4EEFF', { l2: 'rgba(244,238,255,.68)', l3: 'rgba(244,238,255,.34)', sep: 'rgba(244,238,255,.24)', fill: 'rgba(244,238,255,.12)', glass: 'rgba(43,27,85,.94)', gb: 'rgba(0,0,0,.7)', sh: '4px 4px 0 rgba(0,0,0,.6)', red: '#FF4D6A', green: '#5CFF9D', pur: '#B57BFF' }) },
+  // v1.54 : 4 esthétiques en plus
+  cosmos: { emo: '🌌', force: 'dark', acc: ['#9D8CFF', '#9D8CFF'], onacc: '#0B0820', halo: ['#7B5CFF', '#28C8FF'], halos: { workout: ['#7B5CFF', '#28C8FF'], progress: ['#28C8FF', '#5CFFC8'], nutrition: ['#FF6BD5', '#7B5CFF'], avatar: ['#B45CFF', '#FF6BD5'], settings: ['#3A4BFF', '#9D8CFF'] }, font: 'ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif', lr: 22, lb: 999,
+    dark: mkP('#05041A', '#100E2C', '#EEEAFF', { l2: 'rgba(225,220,255,.64)', l3: 'rgba(225,220,255,.32)', sep: 'rgba(160,140,255,.18)', fill: 'rgba(157,140,255,.14)', glass: 'rgba(16,14,44,.72)', gb: 'rgba(157,140,255,.28)', sh: '0 10px 36px rgba(40,20,120,.45)', red: '#FF5C7A', green: '#5CFFC8', pur: '#C89CFF' }) },
+  zen: { emo: '⛩️', force: null, acc: ['#C8302A', '#E5483B'], onacc: '#fff', halo: ['#E5483B', '#F2D7C9'], halos: { workout: ['#E5483B', '#F2D7C9'], progress: ['#6E8B5E', '#E8E0C8'], nutrition: ['#D9A441', '#E5483B'], avatar: ['#B56FA3', '#F2D7C9'], settings: ['#8A8378', '#E5483B'] }, font: '"Hiragino Mincho ProN", "Songti SC", "Yu Mincho", ui-serif, Georgia, serif', lr: 4, lb: 4,
+    light: mkP('#F4EEE2', '#FFFCF5', '#1F1B16', { l2: 'rgba(31,27,22,.6)', l3: 'rgba(31,27,22,.3)', sep: 'rgba(31,27,22,.13)', fill: 'rgba(120,90,60,.08)', glass: 'rgba(255,252,245,.84)', gb: 'rgba(31,27,22,.12)', sh: '0 4px 18px rgba(80,60,30,.08)', red: '#C8302A', green: '#4E7D4A', pur: '#7A4E8C' }),
+    dark: mkP('#12100D', '#1E1B16', '#F1EADB', { l2: 'rgba(241,234,219,.62)', l3: 'rgba(241,234,219,.3)', sep: 'rgba(241,234,219,.14)', fill: 'rgba(241,234,219,.08)', glass: 'rgba(30,27,22,.82)', gb: 'rgba(241,234,219,.12)', sh: '0 4px 18px rgba(0,0,0,.5)', red: '#E5483B', green: '#7FAE6F', pur: '#B58CC4' }) },
+  glace: { emo: '❄️', force: null, acc: ['#1E9AD6', '#5CC8F2'], onacc: ['#fff', '#04202E'], halo: ['#7FD8FF', '#C7E9FF'], halos: { workout: ['#7FD8FF', '#C7E9FF'], progress: ['#7FFFE0', '#7FD8FF'], nutrition: ['#B8C8FF', '#E6F6FF'], avatar: ['#C7B8FF', '#7FD8FF'], settings: ['#A8C4D6', '#7FD8FF'] }, font: '"Avenir Next", -apple-system, system-ui, sans-serif', lr: 22, lb: 999,
+    light: mkP('#EAF4FA', '#FAFDFF', '#0E2A3B', { l2: 'rgba(14,42,59,.6)', l3: 'rgba(14,42,59,.3)', sep: 'rgba(30,120,170,.14)', fill: 'rgba(30,154,214,.1)', glass: 'rgba(240,249,255,.78)', gb: 'rgba(255,255,255,.95)', sh: '0 10px 30px rgba(30,120,170,.14)', red: '#E5484D', green: '#1FA37A', pur: '#7A6BE0' }),
+    dark: mkP('#04111A', '#0C2231', '#E8F6FF', { l2: 'rgba(232,246,255,.62)', l3: 'rgba(232,246,255,.3)', sep: 'rgba(120,210,255,.16)', fill: 'rgba(92,200,242,.12)', glass: 'rgba(8,28,42,.74)', gb: 'rgba(160,225,255,.22)', sh: '0 10px 30px rgba(0,0,0,.5)', red: '#FF6369', green: '#4FE0B0', pur: '#A99CFF' }) },
+  luxe: { emo: '👑', force: 'dark', acc: ['#D4AF37', '#D4AF37'], onacc: '#1A1406', halo: ['#D4AF37', '#5A4A1A'], halos: { workout: ['#D4AF37', '#5A4A1A'], progress: ['#E8D48A', '#3A5A40'], nutrition: ['#D4AF37', '#7A1F2B'], avatar: ['#B8962E', '#3A2A5A'], settings: ['#6E6250', '#D4AF37'] }, font: 'Optima, "Avenir Next", "Gill Sans", -apple-system, system-ui, sans-serif', lr: 3, lb: 3,
+    dark: mkP('#0A0907', '#15120D', '#F3EBDD', { l2: 'rgba(243,235,221,.62)', l3: 'rgba(243,235,221,.3)', sep: 'rgba(212,175,55,.2)', fill: 'rgba(212,175,55,.1)', glass: 'rgba(21,18,13,.84)', gb: 'rgba(212,175,55,.34)', sh: '0 8px 30px rgba(0,0,0,.7)', red: '#E0525E', green: '#8FBF7F', pur: '#B89CD8' }) },
 };
-const LOOK_ORDER = ['classic', 'beast', 'clean', 'neon', 'jurassic', 'mono', 'retro'];
+const LOOK_ORDER = ['classic', 'beast', 'clean', 'neon', 'jurassic', 'mono', 'retro', 'cosmos', 'zen', 'glace', 'luxe'];
 const curLook = () => LOOKS[S.settings.look] ? S.settings.look : 'classic';
 const lookAccOn = () => curLook() !== 'classic' && S.settings.lookAcc !== false;
 const lookForce = () => LOOKS[curLook()].force;
@@ -687,10 +698,18 @@ function vWorkout() {
   let h = titleBar(t('tabWorkout')) + (S.active ? resumeCard() : '') + (seasonBanner() || seasonHello()); // v1.37 : bandeau de saison
   h += sec(t('fromProgram'));
   // Programmes (v1.15 : l'ancien onglet Programmes est rangé ici)
-  S.programs.forEach((p, k) => {
-    h += `<div class="prog-head${k ? '' : ' first'}"><span>${esc(p.name)}</span><button class="txt" data-a="editProgram" data-id="${p.id}">${ic.edit}${t('edit')}</button></div>`;
+  // v1.54 : programmes actifs (p.off = désactivé) ; les désactivés sont rangés dans une liste repliée sous les autres
+  const progSw = p => `<label class="prog-sw" aria-label="${t('progActive')}"><input type="checkbox" switch class="switch" data-c="progOn" data-id="${p.id}"${p.off ? '' : ' checked'}></label>`;
+  const on = S.programs.filter(p => !p.off), off = S.programs.filter(p => p.off);
+  on.forEach((p, k) => {
+    h += `<div class="prog-head${k ? '' : ' first'}"><span>${esc(p.name)}</span><span class="prog-btns"><button class="txt" data-a="editProgram" data-id="${p.id}">${ic.edit}${t('edit')}</button>${progSw(p)}</span></div>`;
     h += `<div class="group">${p.days.length ? p.days.map(d => { const n = d.items.filter(x => !x.exId).length; return row({ title: esc(d.name), sub: tn('nEx', d.items.length) + (d.items.length ? ' · ' + t('aboutMin', dayMins(d)) : '') + (n ? ` · <span class="acc">${tn('nToPick', n)}</span>` : '') + dayReady(d), a: 'startDay', data: { p: p.id, d: d.id }, chev: true }); }).join('') : `<div class="empty">${t('noDays')}</div>`}</div>`;
   });
+  if (off.length) {
+    if (!on.length) h += `<div class="group"><div class="empty">${t('progNoneActive')}</div></div>`;
+    h += `<div class="pad"><button class="txt acc center home-more prog-off-btn" data-a="progOffToggle">${progOffOpen ? t('progOffHide') : tn('progOffShow', off.length)}</button></div>`;
+    if (progOffOpen) h += `<div class="group prog-off">${off.map(p => `<div class="row"><div class="row-main"><div class="row-title">${esc(p.name)}</div><div class="row-sub">${tn('nProgSess', p.days.length)} · ${t('progInactive')}</div></div><button class="txt" data-a="editProgram" data-id="${p.id}">${ic.edit}</button>${progSw(p)}</div>`).join('')}</div>`;
+  }
   h += `<div class="group${S.programs.length ? ' gap' : ''}">${S.programs.length ? '' : `<div class="empty">${t('noProgramHint')}</div>`}${row({ title: `<span class="row-ic">${ic.plus}</span><span class="acc">${t('createProgram')}</span>`, a: 'progCreate', chev: true })}</div>`;
   h += `<div class="pad top"><button class="btn-primary" data-a="startEmpty">${ic.play}<span>${t('startEmpty')}</span></button></div>`;
   h += homeCardsCapped() + mchCard(); // v1.37, v1.38 : Ton année ; sous les séances depuis la 1.43 ; v1.51 : 2 rappels visibles, le reste replié
@@ -714,6 +733,10 @@ function dayMins(day) {
   });
   return Math.max(5, Math.round(s / 300) * 5);
 }
+let progOffOpen = false;
+A.progOffToggle = () => { progOffOpen = !progOffOpen; haptic(); render(); };
+C.progOn = (d, el) => { const p = P(d.id); if (!p) return; if (el.checked) delete p.off; else p.off = true; save(); haptic(); toast(t(el.checked ? 'progOnToast' : 'progOffToast', p.name)); if (el.closest('.sheet')) refreshSheet(); else render(); };
+const activePrograms = () => S.programs.filter(p => !p.off);
 const tile = (icon, title, sub, a) => `<button class="tile" data-a="${a}"><span class="tile-ic">${icon}</span><b>${esc(title)}</b><span>${esc(sub)}</span></button>`;
 // Petites cartes discrètes en haut de l'onglet Séance : bilan de la semaine passée, rappel de sauvegarde
 const lastWeekStart = () => E.shiftWeek(E.weekStart(Date.now()), -1);
@@ -874,13 +897,24 @@ function warmupFor(ex) {
 const sugOpts = ex => ({ ...ex, assist: !!exById(ex.exId).assist });
 // Pas de 1RM ni de records de charge pour les exercices assistés ou chronométrés
 const noRecords = id => { const e = exById(id); return !!(e.assist || e.timed); };
+// v1.54 : supersets bien visibles. ssInfo(liste, i) → { g: 'A', pos: 1, n: 2, first, last } ou null (exercices reliés par .ss au suivant)
+function ssInfo(list, i) {
+  const linked = x => x > 0 && list[x - 1]?.ss;
+  if (!list[i]?.ss && !linked(i)) return null;
+  let a = i; while (linked(a)) a--;
+  let b = i; while (list[b]?.ss && b < list.length - 1) b++;
+  let g = 0; for (let k = 0; k < a; k++) if (list[k].ss && !linked(k)) g++;
+  return { g: String.fromCharCode(65 + g % 26), pos: i - a + 1, n: b - a + 1, first: i === a, last: i === b };
+}
+const ssCls = si => si ? ` ss${si.first ? ' ss-first' : ''}${si.last ? ' ss-last' : ''}` : '';
+const ssTag = si => si ? `<div class="ss-tag">${ic.link}<span>${t('superset')} ${si.g}</span><b class="ss-pos">${si.g}${si.pos}<small>/${si.n}</small></b></div>` : '';
 function exCard(ex, i, w) {
   const sess = E.sessionsFor(S.workouts, ex.exId);
   const sug = ex.sugDone || exById(ex.exId).timed ? null : lightOn(ex.exId) ? E.lightWeek(sess, sugOpts(ex)) : ex.prog ? E.suggest(sess, sugOpts(ex)) : null;
-  const linkedPrev = i > 0 && w.exercises[i - 1].ss;
+  const si = ssInfo(w.exercises, i);
   const rest = restOf(ex);
-  let h = `<section class="card ex-card${ex.ss || linkedPrev ? ' ss' : ''}">`;
-  if (ex.ss || linkedPrev) h += `<div class="ss-tag">${t('superset')}</div>`;
+  let h = `<section class="card ex-card${ssCls(si)}">`;
+  h += ssTag(si);
   h += `<div class="ex-head"><button class="ex-name" data-a="exDetail" data-id="${ex.exId}">${esc(exName(ex.exId))}</button><button class="icon-btn sm" data-a="exMenu" data-i="${i}" aria-label="${t('more')}">${ic.more}</button></div>`;
   if (ex.alt?.length > 1) h += `<button class="alt-tag" data-a="exAlt" data-i="${i}">${ic.swap}<span>${t('altTag', ex.alt.filter(x => x !== ex.exId).map(exName).join(', '))}</span></button>`;
   const rir = rirTarget(exById(ex.exId), ex.min);
@@ -1415,14 +1449,14 @@ function editor(id) {
     const p = P(id); if (!p) return '';
     let h = sheetHead(t('editProgram'), '', doneBtn()) + '<div class="sheet-body">';
     if (p.days.some(d => d.items.some(x => !x.exId))) h += `<p class="foot top acc">${t('slotsHint')}</p>`;
-    h += `<div class="group top"><input class="cell-input" value="${esc(p.name)}" data-c="progName" data-id="${id}" placeholder="${t('programName')}"></div>`;
+    h += `<div class="group top"><input class="cell-input" value="${esc(p.name)}" data-c="progName" data-id="${id}" placeholder="${t('programName')}"><label class="frow"><span>${t('progActive')}</span><input type="checkbox" switch class="switch" data-c="progOn" data-id="${id}"${p.off ? '' : ' checked'}></label></div><p class="foot">${t('progActiveFoot')}</p>`;
     p.days.forEach((day, di) => {
       h += `<div class="sec-row"><label class="day-title"><span class="day-fit" data-v="${esc(day.name)}"><input class="sec-input" size="1" enterkeyhint="done" value="${esc(day.name)}" data-c="dayName" data-in="dayFit" data-id="${id}" data-di="${di}" aria-label="${t('dayName')}"></span>${ic.edit}</label><span class="day-btns"><button class="icon-btn sm" data-a="dayMove" data-dir="-1" data-id="${id}" data-di="${di}"${di ? '' : ' disabled'} aria-label="${t('moveUp')}">${ic.up}</button><button class="icon-btn sm" data-a="dayMove" data-dir="1" data-id="${id}" data-di="${di}"${di < p.days.length - 1 ? '' : ' disabled'} aria-label="${t('moveDown')}">${ic.down}</button><button class="icon-btn sm danger" data-a="delDay" data-id="${id}" data-di="${di}" aria-label="${t('delete')}">${ic.trash}</button></span></div><div class="group">`;
       day.items.forEach((it, ii) => {
         const dd = `data-id="${id}" data-di="${di}" data-ii="${ii}"`;
-        const linked = it.ss || (ii > 0 && day.items[ii - 1].ss), last = ii === day.items.length - 1;
+        const si = ssInfo(day.items, ii), last = ii === day.items.length - 1;
         const sl = it.slot && SLOTS[it.slot];
-        h += `<div class="pi${linked ? ' ss' : ''}">${linked ? `<div class="ss-tag">${t('superset')}</div>` : ''}<div class="pi-top"><span class="pi-name">${sl ? `<span class="pi-num">${t('exN', ii + 1)}</span>${esc(L(sl.name))}` : esc(exName(it.exId))}</span>
+        h += `<div class="pi${ssCls(si)}">${ssTag(si)}<div class="pi-top"><span class="pi-name">${sl ? `<span class="pi-num">${t('exN', ii + 1)}</span>${esc(L(sl.name))}` : esc(exName(it.exId))}</span>
           ${last ? '' : `<button class="icon-btn sm${it.ss ? ' acc on' : ''}" data-a="piLink" ${dd} aria-pressed="${!!it.ss}" aria-label="${t(it.ss ? 'unlinkNext' : 'linkNext')}">${ic.link}</button>`}
           <button class="icon-btn sm" data-a="piMove" data-dir="-1" ${dd}${ii ? '' : ' disabled'} aria-label="${t('moveUp')}">${ic.up}</button>
           <button class="icon-btn sm" data-a="piMove" data-dir="1" ${dd}${ii < day.items.length - 1 ? '' : ' disabled'} aria-label="${t('moveDown')}">${ic.down}</button>
@@ -1876,8 +1910,8 @@ const PSEGS = [['week', 'pgWeek'], ['history', 'pgHistory'], ['records', 'pgReco
 // Programme suivi : celui de la dernière séance faite depuis un programme, sinon le premier
 function followedProgram() {
   const ws = [...S.workouts].sort((a, b) => b.start - a.start);
-  for (const w of ws) { const p = w.programId && P(w.programId); if (p) return p; }
-  return S.programs[0] || null;
+  for (const w of ws) { const p = w.programId && P(w.programId); if (p && !p.off) return p; }
+  return activePrograms()[0] || null;
 }
 // Sans programme : repère général de 10 séries par semaine pour les principaux muscles
 const GEN_TARGETS = Object.fromEntries(['pecs', 'dos', 'delt_lat', 'delt_post', 'biceps', 'triceps', 'quads', 'ischios', 'fessiers', 'mollets', 'abdos'].map(m => [m, 10]));
@@ -2033,8 +2067,8 @@ A.openWorkout = d => {
     h += `<div class="stats">${stat(dur(w.end - w.start), t('duration'))}${stat(kw(E.volume(w), 0), t('volume'))}${stat(w.exercises.reduce((a, e) => a + e.sets.length, 0), t('sets'))}</div>`;
     w.exercises.forEach((e, i) => {
       let n = 0;
-      const linked = e.ss || (i > 0 && w.exercises[i - 1].ss);
-      h += `<h2 class="sec">${linked ? `<span class="acc">${t('superset')} · </span>` : ''}${esc(exName(e.exId))}</h2><div class="group${linked ? ' ss' : ''}">${e.sets.map(s => row({ title: `<span class="set-badge t-${s.type}">${s.type === 'n' ? ++n : t('type_' + s.type + '_s')}</span><span class="mono">${+s.w || !needW(e.exId) ? nw(s.w) : '–'}\u00a0${uW()} × ${+s.r > 0 ? s.r : '–'}</span>`, sub: s.note ? esc(s.note) : '', right: s.rpe !== '' && s.rpe != null ? `<span class="mono">${effTxt(s.rpe)}</span>` : '' })).join('')}${e.notes ? `<div class="row"><div class="row-sub wrap">${esc(e.notes)}</div></div>` : ''}</div>`;
+      const si = ssInfo(w.exercises, i);
+      h += `<h2 class="sec">${si ? `<span class="acc">${t('superset')} ${si.g}${si.pos} · </span>` : ''}${esc(exName(e.exId))}</h2><div class="group${ssCls(si)}">${e.sets.map(s => row({ title: `<span class="set-badge t-${s.type}">${s.type === 'n' ? ++n : t('type_' + s.type + '_s')}</span><span class="mono">${+s.w || !needW(e.exId) ? nw(s.w) : '–'}\u00a0${uW()} × ${+s.r > 0 ? s.r : '–'}</span>`, sub: s.note ? esc(s.note) : '', right: s.rpe !== '' && s.rpe != null ? `<span class="mono">${effTxt(s.rpe)}</span>` : '' })).join('')}${e.notes ? `<div class="row"><div class="row-sub wrap">${esc(e.notes)}</div></div>` : ''}</div>`;
     });
     if (w.notes) h += sec(t('workoutNotes')) + `<div class="group"><div class="row"><div class="row-main wrap">${esc(w.notes)}</div></div></div>`;
     h += wsBox(w);
@@ -2273,8 +2307,11 @@ A.addFood = () => {
 function foodList() {
   const words = norm(fs.q).split(/[^a-z0-9]+/).filter(Boolean);
   const hay = f => norm([f.name.fr, f.name.en, f.name.it, ...(f.k || [])].join(' '));
-  const items = FOODS.map((f, k) => ({ f, k })).filter(({ f }) => (!fs.cat || f.cat === fs.cat) && (!words.length || (h => words.every(w => h.includes(w)))(hay(f))))
-    .sort((a, b) => (!!banOf(a.f) - !!banOf(b.f)) || L(a.f.name).localeCompare(L(b.f.name), loc()));
+  // v1.54 : la table Ciqual (f.cq) n'apparaît qu'en cherchant ou dans une catégorie, après la liste de base, au plus FOOD_MAX lignes
+  const w0 = words[0] || '', starts = f => norm(L(f.name)).startsWith(w0) ? 0 : 1;
+  const all = FOODS.map((f, k) => ({ f, k })).filter(({ f }) => (!fs.cat || f.cat === fs.cat) && (words.length || fs.cat || !f.cq) && (!words.length || (h => words.every(w => h.includes(w)))(hay(f))))
+    .sort((a, b) => (!!banOf(a.f) - !!banOf(b.f)) || (!!a.f.cq - !!b.f.cq) || (a.f.cq && b.f.cq ? starts(a.f) - starts(b.f) || L(a.f.name).length - L(b.f.name).length : 0) || L(a.f.name).localeCompare(L(b.f.name), loc()));
+  const nb = all.filter(x => !x.f.cq).length, items = all.slice(0, nb + FOOD_MAX), more = all.length - items.length;
   const rowOf = ({ f, k }) => row({ title: esc(L(f.name)) + (banOf(f) ? ` <span class="ban-tag">${t(BAN_TAG[banOf(f)])}</span>` : ''), sub: t('per100', f.kcal, nf(f.p), nf(f.c), nf(f.f)), a: 'foodPick', data: { k } });
   let h = `<div class="group">${row({ title: `<span class="acc scan-row">${ic.barcode}${t('scanBarcode')}</span>`, a: 'scanOpen' })}${row({ title: `<span class="acc">${t('quickEntry')}</span>`, a: 'foodQuick' })}${row({ title: `<span class="acc">${t('manualEntry')}</span>`, a: 'foodManual' })}${row({ title: `<span class="acc">${t('recNew')}</span>`, a: 'recNew' })}${row({ title: `<span class="acc scan-row">${ic.ai}${t('aiRow')}</span>`, sub: t('aiRowSub'), a: 'aiMenu' })}</div>`;
   if (words.length && navigator.onLine !== false) h += offRowHtml(fs.q); // v1.38
@@ -2287,13 +2324,20 @@ function foodList() {
   const prods = fs.cat ? [] : Object.values(S.nutri.scanned || {}).filter(x => !words.length || words.every(w => norm(`${x.name} ${x.brand} ${x.code}`).includes(w))).sort((a, b) => (b.ts || 0) - (a.ts || 0));
   if (prods.length) h += sec(t('scanned')) + `<div class="group">${prods.map(x => row({ title: esc(x.name), sub: (x.brand ? esc(x.brand) + ' · ' : '') + t('per100', nf(x.kcal, 0), nf(x.p), nf(x.c), nf(x.f)), a: 'prodPick', data: { k: x.code } })).join('')}</div>`;
   if (!items.length && !chains.length && !prods.length) h += `<div class="empty center">${t('noResult')}</div>`;
-  else if (words.length || fs.cat) { if (items.length) h += `<div class="group top">${items.map(rowOf).join('')}</div>`; }
+  else if (words.length || fs.cat) {
+    const base = items.filter(x => !x.f.cq), cq = items.filter(x => x.f.cq);
+    if (base.length) h += `<div class="group top">${base.map(rowOf).join('')}</div>`;
+    if (cq.length) h += sec(t('ciqualSec')) + `<div class="group">${cq.map(rowOf).join('')}</div>`;
+    if (more > 0) h += `<p class="foot">${tn('foodMore', more)}</p>`;
+  }
   else for (const [c, nm] of Object.entries(FOOD_CATS)) {
     const l = items.filter(x => x.f.cat === c);
     if (l.length) h += sec(nm[LANGS[S.settings.lang]]) + `<div class="group">${l.map(rowOf).join('')}</div>`;
   }
+  if (!words.length && !fs.cat) h += `<p class="foot">${t('ciqualHint', FOODS.length - FOOD_BASE_N)}</p>`;
   return h + `<p class="foot">${t('foodFoot', FOODS.length)}</p>`;
 }
+const FOOD_MAX = 120;
 A.foodCat = d => { fs.cat = d.k; haptic(); refreshSheet(); };
 
 // ================= Recettes (v1.31) =================
@@ -2464,7 +2508,7 @@ const lowFirst = x => /^.[a-zà-ÿ]/.test(x) ? x[0].toLocaleLowerCase() + x.slic
 function richFoods(k) {
   if (richCache[k]) return richCache[k];
   const i = MC.MK.indexOf(k);
-  return (richCache[k] = FOODS.filter(f => !banOf(f) && MC.MI[f.name.fr] && !['sweet', 'drink', 'fat', 'sup', 'dish'].includes(f.cat) && f.kcal > 0)
+  return (richCache[k] = FOODS.filter(f => !f.cq && !banOf(f) && MC.MI[f.name.fr] && !['sweet', 'drink', 'fat', 'sup', 'dish'].includes(f.cat) && f.kcal > 0)
     .map(f => ({ f, s: MC.MI[f.name.fr][i] / Math.sqrt(f.kcal) })).sort((a, b) => b.s - a.s).slice(0, 6).map(o => lowFirst(L(o.f.name))));
 }
 const VERDICT = { fe: 'vdFe', mg: 'vdMg', zn: 'vdZn', b12: 'vdB12', o3: 'vdO3', d: 'vdD', ca: 'vdCa', k: 'vdK' };
@@ -2661,7 +2705,7 @@ async function banAsk(f) {
 A.banFood = async () => { const f = FOODS[fs.sel]; if (f && await banAsk(f)) refreshSheet(); };
 function richAll(k) { // classement sans tenir compte des aliments évités
   const i = MC.MK.indexOf(k);
-  return FOODS.filter(f => MC.MI[f.name.fr] && !['sweet', 'drink', 'fat', 'sup', 'dish'].includes(f.cat) && f.kcal > 0)
+  return FOODS.filter(f => !f.cq && MC.MI[f.name.fr] && !['sweet', 'drink', 'fat', 'sup', 'dish'].includes(f.cat) && f.kcal > 0)
     .map(f => ({ f, s: MC.MI[f.name.fr][i] / Math.sqrt(f.kcal) })).sort((a, b) => b.s - a.s).slice(0, 6).map(o => o.f);
 }
 function banWarnings() {
@@ -3840,7 +3884,7 @@ function settingsHtml() {
   h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
   h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.53' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.54' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 // v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
@@ -3853,7 +3897,7 @@ const SET_PAGES = [
   ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
   ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
-  ['about', 'about', () => ic.info, () => '1.53'],
+  ['about', 'about', () => ic.info, () => '1.54'],
 ];
 function vSettings() {
   const html = settingsHtml(), pages = {};
@@ -5125,7 +5169,7 @@ async function aiNeed() {
 
 // ---- Repas analysé par l'IA : photo, description ou étiquette ----
 // fs.ai = { mode: 'photo' | 'text' | 'label', img, text, busy, err, items: [{ name, g, k: {kcal,p,c,f,fib} pour 1 g, ref }], note, lab }
-const FOOD_IDX = () => FOODS.map((f, i) => `${i}=${f.name.fr}`).join('; ');
+const FOOD_IDX = () => FOODS.slice(0, FOOD_BASE_N).map((f, i) => `${i}=${f.name.fr}`).join('; '); // v1.54 : sans la table Ciqual (trop long pour l'IA)
 function aiMealPrompt(extra) {
   const lang = LANG_NAME[S.settings.lang];
   return `You are a precise nutrition assistant. Identify every food and drink in the user's meal, estimate the eaten quantity in grams (ml for drinks ≈ g) and its nutrition for that quantity. Use typical French portion sizes when unsure. ` +
@@ -5283,7 +5327,7 @@ A.aiLabAdd = () => {
 // ---- Coach IA (discussion) ----
 function coachContext() {
   const p = S.nutri.profile, tg = currentTargets(), ws = [...S.workouts].sort((a, b) => b.start - a.start).slice(0, 6);
-  const prog = S.programs[0];
+  const prog = activePrograms()[0];
   const lines = [];
   lines.push(`Today: ${dayKey(Date.now())}. Sex: ${mySex()}. Body weight: ${latestBw() || '?'} kg.` + (p?.height ? ` Height: ${p.height} cm.` : '') + (p?.birth ? ` Age: ${E.ageFromBirth(p.birth)}.` : ''));
   if (tg) lines.push(`Daily targets: ${Math.round(tg.kcal)} kcal, P ${tg.p} g, C ${tg.c} g, F ${tg.f} g.`);

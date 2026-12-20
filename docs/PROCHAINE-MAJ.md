@@ -2,7 +2,13 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.53 est en ligne (cache v59, prochaine version v60), voir docs/MAJ-1.53.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.54 est en ligne (cache v61, prochaine version v62), voir docs/MAJ-1.54.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+
+## Pistes après la 1.54
+- Aliments Ciqual : noms italiens = noms anglais (traduire les plus courants si un ami italien s'en sert) ; portions par unité (« 1 yaourt ») pour les plus courants ; les montrer à l'IA par recherche locale plutôt que la liste entière.
+- Décors dessinés par code : les refaire plus détaillés si Valentin trouve qu'ils détonnent à côté des anciens.
+- À vérifier sur iPhone : interrupteurs des programmes (attribut `switch`, iOS 17.4+), polices Hiragino Mincho / Optima, verre givré de Glacier.
+- Proposé : un seul programme actif à la fois en option ? (aujourd'hui plusieurs possibles.)
 
 ## Pistes après la 1.53
 - Clean Girl : Valentin voulait « le même délire que l'appli de danse de Manon » ; jamais vue par Claude, interprétée « danse classique ». Lui demander une capture si ça ne colle pas.
@@ -16,7 +22,7 @@
 ## Proposé, en attente de sa réponse
 - % de la semaine (13 déc.) : le calculer en séries validées / séries prévues du programme (aujourd'hui il baisse quand on choisit des exercices). Pas encore validé.
 
-## Fait en 1.40 à 1.53 (ne plus refaire)
+## Fait en 1.40 à 1.54 (ne plus refaire)
 - 1.40 : réglage Caméra, muscles prioritaires du QCM, idées de repas IA.
 - 1.41 : marques de compléments par prix, vérification de cohérence, photos d'exercices.
 - 1.42 : fréquence des compléments, Tasty Crousty (estimé), seated row pronation, tirage archer, vidéos TikTok. Sigrossi abandonné (n'existe pas, dit Valentin).
@@ -29,6 +35,7 @@
 - 1.49 : « Ma check-list » de défis (Corps → Records).
 - 1.50 : bonhomme animé refait sur les 248 exercices.
 - 1.51 : 7 esthétiques (accent d'esthétique activable), Réglages en 8 rubriques, accueil : 2 rappels visibles et le reste replié, Nutrition : « Outils » au lieu de « Calculateur ».
+- 1.54 : 3 252 aliments Ciqual 2025, 7 décors d'avatar, esthétiques Cosmos / Zen / Glacier / Or, supersets (halo, liaison, A1/A2), programmes actifs / désactivés.
 - 1.53 : halo par esthétique et par onglet (plus écrasé par Noël), décors plein écran par esthétique, Clean Girl danse classique, unité lb.
 - 1.52 : plusieurs profils (3 max, en haut des Réglages, clé IA partagée) ; exercices en alternance dans un programme (A/B/C par séance faite, changement à la main en séance).
 

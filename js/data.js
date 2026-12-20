@@ -338,6 +338,11 @@ MORE.forEach(([cat, fr, en, it_, kcal, p, c, fat, fib, u, k]) => {
   if (k) f.k = k;
   FOODS.push(f);
 });
+// v1.54 : ~3 250 aliments de la table Ciqual 2025 (js/foods-ciqual.js), cherchables mais pas affichés en entier dans la liste.
+// cq = 1 : passent après la liste de base dans la recherche et la saisie rapide ; jamais envoyés à l'IA ni proposés comme « aliments riches »
+const BASE_FR = new Set(FOODS.map(f => f.name.fr));
+CQ.forEach(([cat, fr, en, kcal, p, c, fat, fib]) => { if (!BASE_FR.has(fr)) FOODS.push({ name: { fr, en, it: en }, kcal, p, c, f: fat, fib, cat, cq: 1 }); });
+export const FOOD_BASE_N = FOODS.findIndex(f => f.cq);
 export { FOOD_CATS };
 
 // ---- Anatomie : rôle, origine (attache fixe) et insertion (attache mobile) ----
@@ -375,6 +380,7 @@ for (const lang of ['en', 'it']) for (const [k, v] of Object.entries(MUSCLE_TR[l
 import { addMore, refineMuscles } from './exercises-more.js';
 import { FOCUS, applyFocus } from './focus.js';
 import { FOOD_CATS, OLD, MORE } from './foods-more.js';
+import { CQ } from './foods-ciqual.js';
 import { MUSCLES_MORE, MUSCLE_ORDER } from './muscles-more.js';
 for (const [k, v] of Object.entries(MUSCLES_MORE)) {
   MUSCLES[k] = { fr: v.name[0], en: v.name[1], it: v.name[2] };

@@ -102,6 +102,14 @@ export const ITEMS = [
   I('bg_neon', 'bg', 'Salle néon', 'Neon gym', 'Palestra al neon', 0, 'r', { quest: 'q_weeks_4' }),
   I('bg_studio', 'bg', 'Studio pastel', 'Pastel studio', 'Studio pastello', 0, 'e', { quest: 'q_wk_25' }),
   I('bg_roof', 'bg', 'Salle sur le toit', 'Rooftop gym', 'Palestra sul tetto', 0, 'l', { quest: 'q_wk_50' }),
+  // v1.54 : décors en plus (pixel art dessiné par code, dev/bg_gen.py) : 4 en boutique, 3 dans les coffres
+  I('bg_mountain', 'bg', 'Sommet enneigé', 'Snowy peaks', 'Vette innevate', 240, 'r'),
+  I('bg_desert', 'bg', 'Désert', 'Desert', 'Deserto', 240, 'r'),
+  I('bg_city', 'bg', 'Toit en ville la nuit', 'City rooftop at night', 'Tetto in città di notte', 300, 'r'),
+  I('bg_sakura', 'bg', 'Jardin japonais', 'Japanese garden', 'Giardino giapponese', 360, 'e'),
+  I('bg_ocean', 'bg', 'Fond marin', 'Ocean floor', 'Fondale marino', 0, 'e', { chest: 1 }),
+  I('bg_aurora', 'bg', 'Aurore boréale', 'Northern lights', 'Aurora boreale', 0, 'e', { chest: 1 }),
+  I('bg_space', 'bg', 'Base lunaire', 'Moon base', 'Base lunare', 0, 'l', { chest: 1 }),
 ];
 export const ITEM = Object.fromEntries(ITEMS.map(x => [x.id, x]));
 export const SLOTS_AV = ['fit', 'head', 'eyes', 'neck', 'waist', 'back', 'floor', 'bg'];

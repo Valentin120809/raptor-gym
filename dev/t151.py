@@ -48,7 +48,7 @@ try:
                 tap('#main [data-a="setOpen"][data-k=""]')
             # ---- Esthétiques ----
             tap('#main [data-a="setOpen"][data-k="look"]')
-            ok(pg.locator('#main .lk').count() == 7, f'{lang} : 7 esthétiques proposées')
+            ok(pg.locator('#main .lk').count() == 11, f'{lang} : 11 esthétiques proposées')
             ok(pg.locator('#main [data-c="setLookAcc"]').count() == 0, f'{lang} : pas d’interrupteur d’accent en Classique')
             exp = {'beast': ('#E5202E', True), 'clean': ('#E27D96', False), 'neon': ('#00E5FF', True), 'jurassic': ('#B6F23A', True), 'mono': ('#0B0B0B', False), 'retro': ('#FFD60A', True)}
             for k, (acc, forced) in exp.items():

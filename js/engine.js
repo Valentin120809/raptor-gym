@@ -180,7 +180,10 @@ export { shiftWeek };
 
 // ---- Saisie rapide d'un repas en texte (analyse locale, sans IA) ----
 export const normTxt = s => String(s || '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const STOP = new Set(['cuit', 'cuite', 'cuits', 'cuites', 'entier', 'moyenne', 'naturel', 'cooked', 'average', 'cotto', 'cotta', 'cotti', 'intero', 'media']);
+const STOP = new Set(['cuit', 'cuite', 'cuits', 'cuites', 'entier', 'moyenne', 'naturel', 'cooked', 'average', 'cotto', 'cotta', 'cotti', 'intero', 'media',
+  // v1.54 : petits mots des noms de la table Ciqual (« Riz thaï, cuit, sans sel ajouté ») qui ne désignent pas l'aliment
+  'avec', 'sans', 'aux', 'des', 'les', 'pour', 'non', 'sale', 'salee', 'ajoute', 'nature', 'preemballe', 'preemballee', 'type', 'moyen',
+  'raw', 'with', 'without', 'added', 'and', 'for', 'prepacked', 'plain', 'ajoutee', 'appertise', 'appertisee', 'surgele', 'surgelee', 'egoutte', 'egouttee', 'frozen', 'canned', 'drained']);
 
 export function parseMeal(text, foods, lang = 'fr') {
   const out = [];
@@ -199,8 +202,8 @@ export function parseMeal(text, foods, lang = 'fr') {
       const sc = kw.filter(w => has(s, w)).length;
       if (!sc) return;
       const nm = names[i].filter(w => has(s, w)).length, al = alias[i].some(w => has(s, w));
-      const c = { i, sc, def: f.def ? 1 : 0, ratio: al ? 1 : nm / Math.max(1, names[i].length), len: f.name.fr.length };
-      const better = !best || c.sc > best.sc || (c.sc === best.sc && (c.def > best.def || (c.def === best.def && (c.ratio > best.ratio || (c.ratio === best.ratio && c.len < best.len)))));
+      const c = { i, sc, def: f.def ? 1 : 0, base: f.cq ? 0 : 1, ratio: al ? 1 : nm / Math.max(1, names[i].length), len: f.name.fr.length };
+      const better = !best || c.sc > best.sc || (c.sc === best.sc && (c.def > best.def || (c.def === best.def && (c.base > best.base || (c.base === best.base && (c.ratio > best.ratio || (c.ratio === best.ratio && c.len < best.len)))))));
       if (better) best = c;
     });
     if (!best) { out.push({ miss: raw.trim() }); continue; }
