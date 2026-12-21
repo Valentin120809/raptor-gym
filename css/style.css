@@ -1702,7 +1702,8 @@ html[data-look="retro"] .prof-av { border-radius: 0; }
 
 /* v1.52 : exercices en alternance */
 .pi-swap, .pi-alt-add { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 4px 0; color: var(--accent); font-size: .85rem; }
-.pi-swap svg, .pi-alt-add svg, .pi-alt-h svg, .alt-tag svg { width: 16px; height: 16px; }
+.pi-card { display: inline-flex; align-items: center; gap: 6px; margin: 8px 18px 0 0; padding: 4px 0; color: var(--accent); font-size: .85rem; }
+.pi-card svg, .pi-swap svg, .pi-alt-add svg, .pi-alt-h svg, .alt-tag svg { width: 16px; height: 16px; }
 .pi-alt { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .pi-alt-h { display: flex; align-items: center; gap: 6px; color: var(--accent); font-size: .85rem; font-weight: 600; }
 .pi-alt-c { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -1719,7 +1720,9 @@ html[data-look="retro"] :is(.pi-alt, .alt-chip, .alt-tag) { border-radius: 0; }
 .pi-alt-h .alt-mode svg { width: 13px; height: 13px; opacity: .5; }
 .alt-row { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--card) 70%, transparent); }
 .alt-row-h { display: flex; align-items: center; gap: 6px; font-size: .88rem; }
-.alt-row-h b { flex: 1; font-weight: 600; }
+.alt-row-h b { font-weight: 600; }
+.alt-row-h .alt-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 2px 0; text-align: left; color: var(--label); }
+.alt-row-h .alt-name svg { width: 15px; height: 15px; flex: none; color: var(--accent); }
 .alt-row .alt-del { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--fill); color: var(--label2); }
 .alt-row .alt-del svg { width: 13px; height: 13px; }
 .pi-fields.sm { margin-top: 4px; grid-template-columns: 44px 1fr 50px 82px; gap: 6px; }

@@ -4,6 +4,11 @@
 
 **Avant de commencer** : la 1.59 est en ligne (cache v66, prochaine version v67), voir docs/MAJ-1.59.md et worker/README.md ; avant : 1.58 (docs/MAJ-1.58.md), 1.57 (docs/MAJ-1.57.md et docs/COEFFICIENTS.md). Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
 
+## Pistes après la 1.62
+- « Voir la fiche » dans l'éditeur : jamais testé sur le vrai iPhone.
+- `dev/t155.py` : 2 contrôles sur l'alternance par semaines échouent le 21 déc. 2026, aussi sans la 1.62 (le test dépend sans doute de la date du jour) ; à revoir.
+- Éditeur de programme : « 1 séances par semaine » (singulier à corriger).
+
 ## Pistes après la 1.61
 - Rappel de sauvegarde : jamais testé sur le vrai iPhone.
 - `dev/smoke.py` : « carte de sauvegarde après 1 séance » échoue (déjà en 1.60) ; vérifier si la carte est juste repliée.
