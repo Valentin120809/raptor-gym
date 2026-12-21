@@ -151,6 +151,17 @@ await call('/subscribe', { subscription: { endpoint: ENDPOINT, keys: { p256dh: b
 await call('/unsubscribe', { endpoint: ENDPOINT });
 ok(['subs', 'reminders', 'done'].every((t) => env.DB.raw.prepare(`SELECT COUNT(*) c FROM ${t}`).get().c === 0), 'unsubscribe : tout est supprimé');
 
+// 9b. Sauvegarde : rien avant la date « from », envoi ensuite
+const bk = (from) => call('/subscribe', { subscription: { endpoint: ENDPOINT + 'B', keys: { p256dh: b64u(uaPub), auth: b64u(authSecret) } }, tz: 'Europe/Paris', reminders: [{ kind: 'backup', time: '10:00', days: '1,2,3,4,5,6,7', from, title: 'Sauvegarde', body: 'b', url: './?add=backup' }] });
+await bk('2027-06-10');
+let n0 = pushes.length;
+await runCron(env, new Date('2027-06-09T08:00:00Z'));
+ok(pushes.length === n0, 'sauvegarde : rien avant la date');
+await runCron(env, new Date('2027-06-10T08:00:00Z'));
+ok(pushes.length === n0 + 1, 'sauvegarde : envoyée à partir de la date');
+await call('/unsubscribe', { endpoint: ENDPOINT + 'B' });
+ok(env.DB.raw.prepare("SELECT COUNT(*) c FROM kv WHERE k LIKE 'from:%'").get().c === 0, 'sauvegarde : date effacée au désabonnement');
+
 // 10. Budget CPU : au plus 8 envois par exécution, le reste au tick suivant
 for (let i = 0; i < 12; i++) {
   const ep = ENDPOINT + i;

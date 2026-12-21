@@ -54,7 +54,7 @@ try:
             txt = top().inner_text()
             ok(top().locator('[data-c="pushDayTime"]').count() == 3, f'{lang} : une ligne d’heure par jour de séance (3)')
             ok(top().locator('[data-c="pushTime"][data-k="session"]').count() == 0, f'{lang} : plus d’heure unique pour la séance')
-            labs = pg.evaluate("[...document.querySelectorAll('.sheet-wrap.open [data-c=\"pushTime\"]')].map(i => i.closest('label').querySelector('span').textContent)")
+            labs = pg.evaluate("[...document.querySelectorAll('.sheet-wrap.open [data-c=\"pushTime\"]:not([data-k=backup])')].map(i => i.closest('label').querySelector('span').textContent)")
             ok(len(labs) == 3 and all(l == {'fr': 'Heure du rappel', 'en': 'Reminder time', 'it': 'Ora del promemoria'}[lang] for l in labs), f'{lang} : libellé des repas {labs}')
             ok('Début de la séance' not in txt and 'Workout start' not in txt and 'Inizio allenamento' not in txt, f'{lang} : plus de « début de la séance » dans l’écran')
             rem = last(); ss = [r for r in rem if r['kind'] == 'session']

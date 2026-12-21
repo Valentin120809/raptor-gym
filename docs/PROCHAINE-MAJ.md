@@ -4,6 +4,10 @@
 
 **Avant de commencer** : la 1.59 est en ligne (cache v66, prochaine version v67), voir docs/MAJ-1.59.md et worker/README.md ; avant : 1.58 (docs/MAJ-1.58.md), 1.57 (docs/MAJ-1.57.md et docs/COEFFICIENTS.md). Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
 
+## Pistes après la 1.61
+- Rappel de sauvegarde : jamais testé sur le vrai iPhone.
+- `dev/smoke.py` : « carte de sauvegarde après 1 séance » échoue (déjà en 1.60) ; vérifier si la carte est juste repliée.
+
 ## Pistes après la 1.59
 - Notifications : jamais testées sur le vrai iPhone (permission, réception écran verrouillé, toucher → ouverture, heure d'été). Si Valentin ne reçoit rien : regarder Cloudflare → raptor-gym-push → Logs, et le bouton « Envoyer une notification test ».
 - Possibles suites : rappel « eau » qui s'arrête une fois l'objectif atteint, un abonnement par profil, rappel de pesée / photos, heures différentes selon le jour de la semaine.

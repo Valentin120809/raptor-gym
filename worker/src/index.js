@@ -11,7 +11,7 @@ const MAX_REMINDERS = 20;
 const MAX_PUSH_PER_RUN = 8; // budget CPU (10 ms en gratuit) : le reste part au tick suivant
 const WINDOW_MIN = 60; // un rappel manqué part encore dans l'heure qui suit
 const ENDPOINT_RE = /^https:\/\/(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)\//;
-const KINDS = new Set(['session', 'breakfast', 'lunch', 'snack', 'dinner', 'water']);
+const KINDS = new Set(['session', 'breakfast', 'lunch', 'snack', 'dinner', 'water', 'backup']);
 const DONE_KINDS = new Set(['breakfast', 'lunch', 'snack', 'dinner']);
 
 const enc = new TextEncoder();
@@ -160,6 +160,11 @@ async function handleSubscribe(env, body) {
     const days = [...new Set(String(r.days || '1,2,3,4,5,6,7').split(',').map(Number).filter((d) => d >= 1 && d <= 7))].sort().join(',');
     if (!days) continue;
     keep.push(r.kind + '|' + r.time);
+    // Sauvegarde : rien avant la date « from » (14 jours après le dernier export), rangée dans kv.
+    if (r.kind === 'backup') {
+      stmts.push(env.DB.prepare('INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v')
+        .bind('from:' + id, /^\d{4}-\d{2}-\d{2}$/.test(r.from || '') ? r.from : ''));
+    }
     stmts.push(env.DB.prepare(
       'INSERT INTO reminders (sub_id, kind, hhmm, days, title, body, url) VALUES (?,?,?,?,?,?,?) ON CONFLICT(sub_id, kind, hhmm) DO UPDATE SET days=excluded.days, title=excluded.title, body=excluded.body, url=excluded.url'
     ).bind(id, r.kind, r.time, days, clean(r.title, 80), clean(r.body, 160), clean(r.url, 120)));
@@ -180,6 +185,7 @@ async function handleUnsubscribe(env, body) {
     env.DB.prepare('DELETE FROM reminders WHERE sub_id = ?').bind(id),
     env.DB.prepare('DELETE FROM done WHERE sub_id = ?').bind(id),
     env.DB.prepare('DELETE FROM subs WHERE id = ?').bind(id),
+    env.DB.prepare('DELETE FROM kv WHERE k = ?').bind('from:' + id),
   ]);
   return json({ ok: true });
 }
@@ -234,6 +240,10 @@ export async function runCron(env, now = new Date()) {
     let day;
     try { day = isDue(r, r.tz, now); } catch { continue; }
     if (!day) continue;
+    if (r.kind === 'backup') {
+      const f = await env.DB.prepare('SELECT v FROM kv WHERE k = ?').bind('from:' + r.sub_id).first();
+      if (f && day < f.v) continue;
+    }
     if (DONE_KINDS.has(r.kind)) {
       const d = await env.DB.prepare('SELECT 1 AS x FROM done WHERE sub_id = ? AND day = ? AND kind = ?').bind(r.sub_id, day, r.kind).first();
       if (d) {
@@ -253,6 +263,7 @@ export async function runCron(env, now = new Date()) {
         env.DB.prepare('DELETE FROM reminders WHERE sub_id = ?').bind(r.sub_id),
         env.DB.prepare('DELETE FROM done WHERE sub_id = ?').bind(r.sub_id),
         env.DB.prepare('DELETE FROM subs WHERE id = ?').bind(r.sub_id),
+        env.DB.prepare('DELETE FROM kv WHERE k = ?').bind('from:' + r.sub_id),
       ]);
     } else if (status >= 200 && status < 300) {
       await env.DB.prepare('UPDATE reminders SET last_sent = ? WHERE sub_id = ? AND kind = ? AND hhmm = ?').bind(day, r.sub_id, r.kind, r.hhmm).run();
