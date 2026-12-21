@@ -23,7 +23,8 @@ try:
             bar = pg.locator('.tabbar, nav').first.inner_text()
             ok(all(t in bar for t in tabs), f'{lang} : onglets {tabs} ({bar.split()})')
             if lang == 'fr':
-                ok('sauvegarder' in pg.locator('main, #app').first.inner_text().lower(), 'carte de sauvegarde après 1 séance')
+                if pg.locator('[data-a="homeMore"]').count(): pg.locator('[data-a="homeMore"]').first.click(); pg.wait_for_timeout(400)
+                ok(pg.locator('[data-a="snoozeBackup"]').count() == 1, 'carte de sauvegarde après 1 séance')
                 for tab in ['progress', 'nutrition', 'avatar', 'settings', 'workout']:
                     pg.locator(f'[data-tab="{tab}"]').first.click(); pg.wait_for_timeout(500)
                 pg.locator('[data-a="openLib"]').first.click(); pg.wait_for_timeout(500)

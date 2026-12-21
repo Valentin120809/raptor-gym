@@ -39,7 +39,7 @@ try:
         ok('~' in main() and 'min' in main(), 'Accueil : durée prévue des séances')
         # Réglages
         pg.locator('[data-tab="settings"]').click(); pg.wait_for_timeout(500)
-        ok('APPARENCE' in main().upper() and '1.5' in main(), 'onglet Réglages affiché (menu des rubriques, 1.51)')
+        ok('APPARENCE' in main().upper() and '1.' in main(), 'onglet Réglages affiché (menu des rubriques, 1.51)')
         pg.locator('#main [data-a="setOpen"][data-k="look"]').click(); pg.wait_for_timeout(300)
         pg.locator('[data-a="setTheme"][data-k="dark"]').click(); pg.wait_for_timeout(300)
         ok(pg.evaluate("document.documentElement.classList.contains('dark')"), 'thème sombre depuis l’onglet')

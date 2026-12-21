@@ -212,7 +212,7 @@ try:
         pg.screenshot(path='/tmp/t138_shop.png'); close()
         # ---- Sauvegarde : pas de clé IA dedans ----
         tabgo('settings')
-        ok('Assistant IA' in main() and re.search(r"1\.(39|4\d|5\d)", main()), 'Réglages : IA, version (menu des rubriques, 1.51)')
+        ok('Assistant IA' in main() and re.search(r"1\.(39|[4-9]\d)", main()), 'Réglages : IA, version (menu des rubriques, 1.51)')
         pg.locator('#main [data-a="setOpen"][data-k="session"]').click(); pg.wait_for_timeout(300)
         ok('Photos des exercices' in main(), 'Réglages : photos des exercices (rubrique Séance)')
         pg.locator('#main [data-a="setOpen"][data-k=""]').click(); pg.wait_for_timeout(300)

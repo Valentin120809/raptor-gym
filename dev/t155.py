@@ -30,10 +30,10 @@ import { EXERCISES } from './js/data.js';
 const D = 864e5, now = new Date(2026, 11, 20, 18).getTime(), w = (d, id) => ({ start: now - d * D, exercises: [{ exId: id }] });
 const W = { by: 'weeks', n: 4 }, out = {};
 out.s = altNext(['a', 'b'], [w(3, 'a')]);
-out.w1 = altInfo(['a', 'b'], [w(3, 'a'), w(10, 'a')], W);
-out.w2 = altNext(['a', 'b'], [w(1, 'a'), w(28, 'a')], W);
-out.w3 = altNext(['a', 'b'], [w(1, 'a'), w(27, 'a'), w(40, 'b')], W);
-out.w4 = altNext(['a', 'b'], [w(2, 'b'), w(29, 'a')], W);
+out.w1 = altInfo(['a', 'b'], [w(3, 'a'), w(10, 'a')], W, now);
+out.w2 = altNext(['a', 'b'], [w(1, 'a'), w(28, 'a')], W, now);
+out.w3 = altNext(['a', 'b'], [w(1, 'a'), w(27, 'a'), w(40, 'b')], W, now);
+out.w4 = altNext(['a', 'b'], [w(2, 'b'), w(29, 'a')], W, now);
 out.w5 = altNext(['a', 'b'], [], W);
 const p = { name: 'X', days: [{ name: 'J', items: [
   { exId: 'lat_pulldown_uni', sets: 3, min: 8, max: 12, inc: 2.5, rest: null, ss: false, alt: ['pull_up', 'zz'], altSet: { pull_up: { sets: 4, min: 6, max: 10, inc: 2.5, rest: 150 } }, altMode: { by: 'weeks', n: 5 } },

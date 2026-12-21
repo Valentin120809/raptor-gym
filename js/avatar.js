@@ -253,6 +253,13 @@ export const QUESTS = [
   ...MIL('long', 'q_dino', [[3, 50, 30], [8, 150, 90, 'w'], [13, 300, 200, 's']], s => s.dinoAll, g => [`${g} dinos dans ta collection`, `${g} dinos in your collection`, `${g} dino nella tua collezione`]),
   ...MIL('long', 'q_food', [[7, 50, 30], [30, 120, 80, 'w'], [100, 300, 200, 's']], s => s.nutriDays, g => [`${g} jours de repas notés`, `${g} days of meals logged`, `${g} giorni di pasti annotati`]),
   ...MIL('long', 'q_body', [[4, 40, 30], [12, 90, 60, 'w'], [30, 180, 120]], s => s.bodyN, g => [`Noter ton poids ${g} fois`, `Log your weight ${g} times`, `Annota il tuo peso ${g} volte`]),
+  // v1.63 : quêtes du jour (3 tirées chaque jour parmi celles qui te concernent)
+  Q('d_workout', 'day', 'Faire une séance aujourd’hui', 'Do a workout today', 'Fai un allenamento oggi', s => s.day.sessions, 1, 15, 15),
+  Q('d_sets', 'day', '12 séries de travail aujourd’hui', '12 working sets today', '12 serie allenanti oggi', s => s.day.sets, 12, 15, 15),
+  Q('d_food', 'day', 'Noter 3 aliments aujourd’hui', 'Log 3 foods today', 'Annota 3 alimenti oggi', s => s.day.foods, 3, 10, 10),
+  Q('d_prot', 'day', 'Atteindre tes protéines du jour', 'Hit today’s protein goal', 'Raggiungi le proteine di oggi', s => s.day.prot, 1, 15, 15, 0, s => s.has.macros),
+  Q('d_water', 'day', 'Boire ton objectif d’eau', 'Drink your water goal', 'Bevi il tuo obiettivo d’acqua', s => s.day.water, 1, 10, 10),
+  Q('d_supps', 'day', 'Cocher un de tes compléments', 'Tick one of your supplements', 'Spunta un tuo integratore', s => s.day.supps, 1, 5, 5, 0, s => s.has.mySupps),
   // Bonus de la semaine (remis à zéro chaque lundi, jamais de pénalité)
   Q('w_s2', 'week', '2 séances cette semaine', '2 workouts this week', '2 allenamenti questa settimana', s => s.wk.sessions, 2, 40, 30),
   Q('w_s3', 'week', '3 séances cette semaine', '3 workouts this week', '3 allenamenti questa settimana', s => s.wk.sessions, 3, 60, 40),
