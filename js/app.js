@@ -2378,7 +2378,7 @@ A.addFood = () => {
     if (fs.edit) return renderProdEdit();
     if (fs.ai) return aiFoodView(); // v1.38
     if (fs.off) return offView(); // v1.38
-    if (fs.quick && fs.parsed?.some(x => !x.miss)) right = `<button class="txt bold" data-a="quickAdd">${t('addAll')}</button>`;
+    if (fs.quick && fs.parsed?.some(x => !x.miss && x.g)) right = `<button class="txt bold" data-a="quickAdd">${t('addAll')}</button>`;
     let h = sheetHead(t('addFood'), cancelBtn(), right);
     if (fs.quick) {
       const ok = (fs.parsed || []).filter(x => !x.miss);
@@ -2387,8 +2387,8 @@ A.addFood = () => {
       if (fs.parsed) h += `<div class="group top">${fs.parsed.map(x => {
         if (x.miss) return row({ title: `<span class="danger">${esc(t('notFound', x.miss))}</span>` });
         const it = foodItem(FOODS[x.i], x.g), k = fs.parsed.indexOf(x);
-        return `<div class="row qrow"><div class="row-main"><div class="row-title">${esc(it.name)}</div><div class="row-sub mono">${nf(it.kcal, 0)} kcal · ${macroTxt(it)}</div></div><span class="qg"><input class="num mono" inputmode="decimal" value="${nf(x.g, 0)}" data-c="quickG" data-k="${k}" aria-label="${t('quantity')}"> g</span><button class="icon-btn sm danger" data-a="quickDel" data-k="${k}" aria-label="${t('delete')}">${ic.x}</button></div>`;
-      }).join('')}</div><p class="foot">${t('quickEdit')}</p>${ok.length ? `<p class="foot">${t('quickTotal', nf(ok.reduce((a, x) => a + foodItem(FOODS[x.i], x.g).kcal, 0), 0))}</p>` : ''}`;
+        return `<div class="row qrow"><div class="row-main"><div class="row-title">${esc(it.name)}</div><div class="row-sub mono">${x.g ? `${nf(it.kcal, 0)} kcal · ${macroTxt(it)}` : `<span class="danger">${t('quickAsk')}</span>`}</div></div><span class="qg"><input class="num mono" inputmode="decimal" value="${x.g ? nf(x.g, 0) : ''}" placeholder="?" data-c="quickG" data-k="${k}" aria-label="${t('quantity')}"> g</span><button class="icon-btn sm danger" data-a="quickDel" data-k="${k}" aria-label="${t('delete')}">${ic.x}</button></div>`;
+      }).join('')}</div><p class="foot">${t('quickEdit')}</p>${ok.some(x => x.g) ? `<p class="foot">${t('quickTotal', nf(ok.reduce((a, x) => a + foodItem(FOODS[x.i], x.g).kcal, 0), 0))}</p>` : ''}`;
       h += `<p class="foot">${t('quickFoot')}</p></div>`;
     } else if (fs.manual) {
       h += `<div class="sheet-body"><div class="group top"><input class="cell-input" id="mName" placeholder="${t('foodName')}">
@@ -2513,10 +2513,11 @@ A.recAddProd = d => { const x = S.nutri.scanned?.[d.k]; if (!x) return; const g 
 A.recParse = () => {
   rc.text = $('rcText').value;
   const p = E.parseMeal(rc.text, FOODS, S.settings.lang), ok = p.filter(x => !x.miss);
-  ok.forEach(x => rc.items.push(recRound(foodItem(FOODS[x.i], x.g))));
+  ok.filter(x => x.g).forEach(x => rc.items.push(recRound(foodItem(FOODS[x.i], x.g))));
   const miss = p.filter(x => x.miss).map(x => x.miss);
-  rc.text = miss.join(', ');
-  if (miss.length) toast(t('notFound', miss.join(', '))); else if (!ok.length) toast(t('quickNone'));
+  const ask = ok.filter(x => !x.g).map(x => L(FOODS[x.i].name));
+  rc.text = [...miss, ...ask].join(', ');
+  if (ask.length) toast(`${ask.join(', ')} : ${t('quickAsk')}`); else if (miss.length) toast(t('notFound', miss.join(', '))); else if (!ok.length) toast(t('quickNone'));
   haptic(); refreshSheet();
 };
 C.recG = (d, el) => {
@@ -2975,7 +2976,7 @@ C.quickG = (d, el) => { const v = +pn(el.value); if (v > 0) fs.parsed[+d.k].g = 
 A.quickDel = d => { fs.parsed.splice(+d.k, 1); refreshSheet(); };
 A.quickAdd = () => {
   const log = (S.nutri.log[nDay] ||= []);
-  fs.parsed.filter(x => !x.miss).forEach(x => log.push(foodItem(FOODS[x.i], x.g)));
+  fs.parsed.filter(x => !x.miss && x.g).forEach(x => log.push(foodItem(FOODS[x.i], x.g)));
   save(); closeSheet(); render(); haptic();
 };
 A.foodAdd = () => {
@@ -4023,7 +4024,7 @@ function settingsHtml() {
   h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
   h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.64' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.64.1' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 // v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
@@ -4036,7 +4037,7 @@ const SET_PAGES = [
   ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
   ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
-  ['about', 'about', () => ic.info, () => '1.64'],
+  ['about', 'about', () => ic.info, () => '1.64.1'],
 ];
 function vSettings() {
   const html = settingsHtml(), pages = {};

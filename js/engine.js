@@ -180,10 +180,40 @@ export { shiftWeek };
 
 // ---- Saisie rapide d'un repas en texte (analyse locale, sans IA) ----
 export const normTxt = s => String(s || '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const STOP = new Set(['cuit', 'cuite', 'cuits', 'cuites', 'entier', 'moyenne', 'naturel', 'cooked', 'average', 'cotto', 'cotta', 'cotti', 'intero', 'media',
+const STOP = new Set(['de', 'du', 'la', 'le', 'au', 'en', 'et', 'ou', 'cuit', 'cuite', 'cuits', 'cuites', 'entier', 'moyenne', 'naturel', 'cooked', 'average', 'cotto', 'cotta', 'cotti', 'intero', 'media',
   // v1.54 : petits mots des noms de la table Ciqual (« Riz thaï, cuit, sans sel ajouté ») qui ne désignent pas l'aliment
   'avec', 'sans', 'aux', 'des', 'les', 'pour', 'non', 'sale', 'salee', 'ajoute', 'nature', 'preemballe', 'preemballee', 'type', 'moyen',
   'raw', 'with', 'without', 'added', 'and', 'for', 'prepacked', 'plain', 'ajoutee', 'appertise', 'appertisee', 'surgele', 'surgelee', 'egoutte', 'egouttee', 'frozen', 'canned', 'drained']);
+
+// v1.64.1 : « 4 tartines » = 4 tranches de pain (30 g, pain de mie 25 g), avec la garniture si elle est écrite
+const TOPPINGS = [[/nutella|pate a tartiner|chocolat/, 'Pâte à tartiner chocolat-noisette', 15], [/confiture|\bjam\b|marmellata/, 'Confiture', 15],
+  [/cacahu|peanut|arachidi/, 'Beurre de cacahuète', 15], [/amande|almond|mandorle/, 'Beurre d’amande', 15], [/\bmiel\b|honey|\bmiele\b/, 'Miel', 10],
+  [/beurre(?! (de|d) )|\bbutter\b(?<!peanut butter)(?<!almond butter)|\bburro\b(?! di)/, 'Beurre', 10]];
+function tartines(s, foods) {
+  if (!/(^| )(tartines?|tranches? (de )?pain)( |$)/.test(s) || /craquant/.test(s)) return null;
+  const at = n => foods.findIndex(f => f.name.fr === n);
+  const bread = /\bmie\b/.test(s) ? 'Pain de mie' : /complet/.test(s) ? 'Pain complet' : /seigle/.test(s) ? 'Pain de seigle' : 'Baguette';
+  const i = at(bread);
+  if (i < 0) return null;
+  const m = s.match(/(\d+(?:[.,]\d+)?)\s*(g|gr|grammes?)?(?![a-z])/), q = m ? parseFloat(m[1].replace(',', '.')) : 1;
+  const grams = !!(m && m[2]) || q > 20, per = foods[i].u || 30, n = grams ? Math.max(1, Math.round(q / per)) : q;
+  const out = [{ i, g: Math.round(grams ? q : q * per) }];
+  for (const [re, name, g] of TOPPINGS) if (re.test(s) && at(name) >= 0) out.push({ i: at(name), g: Math.round(n * g) });
+  return out;
+}
+
+// v1.64.1 : quantités écrites autrement (« deux », « x4 », « 1/2 ») et mesures de cuisine (cuillère, verre, bol…)
+const NUMS = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12 };
+const spellNums = raw => normTxt(raw).trim().replace(/½/g, ' 0.5 ').replace(/(\d+)\s*\/\s*(\d+)/g, (m, a, b) => (+b ? String(Math.round(a / b * 100) / 100) : m))
+  .replace(/\bx\s*(\d+)\b|\b(\d+)\s*x\b/g, (m, a, b) => ` ${a || b} `).trim()
+  .replace(/^(?:une? )?demie?[ -](?!ecreme)/, '0.5 ').replace(/^(un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze)(?= )/, w => NUMS[w]);
+const MEASURES = [
+  [/\b(?:cuillere?s?|cuil\.?|c\.?) ?a\.? ?(?:soupe|s\b\.?)|\bcas\b/, s => (/huile/.test(s) ? 10 : 15)],
+  [/\b(?:cuillere?s?|cuil\.?|c\.?) ?a\.? ?(?:cafe|c\b\.?)|\bcac\b/, () => 5],
+  [/\bverres?\b/, () => 200],
+  [/\bbols?\b/, s => (/cereale|muesli|granola|corn|flocon/.test(s) ? 40 : /riz|pate|semoule|quinoa|boulgour/.test(s) ? 200 : 250)],
+  [/\bpoignees?\b/, () => 30],
+  [/\bcarres?\b(?=.*chocolat)/, () => 5]];
 
 export function parseMeal(text, foods, lang = 'fr') {
   const out = [];
@@ -193,15 +223,24 @@ export function parseMeal(text, foods, lang = 'fr') {
   const kws = foods.map((f, i) => [...new Set([...names[i], ...alias[i]])]);
   // Un mot compte s'il commence un mot du texte (« pommes » contient « pomme », mais « steak » ne contient pas « tea »)
   const has = (s, w) => s.startsWith(w) || s.includes(' ' + w);
-  for (const raw of String(text).split(/[,;\n+]|\s(?:et|and|e)\s/i)) {
-    const s = normTxt(raw).replace(/[^a-z0-9.,]+/g, ' ').trim();
+  // La virgule d'un nombre (« 1,5 l ») ne sépare pas deux aliments
+  for (const raw of String(text).split(/[;\n+]|,(?!\d)|(?<!\d),|\s(?:et|and|e)\s/i)) {
+    let s = spellNums(raw).replace(/[^a-z0-9.,]+/g, ' ').trim();
     if (!s) continue;
+    const t = tartines(s, foods);
+    if (t) { out.push(...t); continue; }
+    let isSlice = false;
+    const me = MEASURES.find(([re]) => re.test(s)), size = me ? me[1](s) : 0;
+    if (me) s = s.replace(me[0], ' ').replace(/ +/g, ' ').trim();
+    if (/(^| )(tranches?|slices?|fett[ae])( |$)/.test(s)) s = `${s.replace(/(^| )(tranches?|slices?|fett[ae])(?= |$)/g, ' ').trim()}`, isSlice = true;
     let best = null;
     foods.forEach((f, i) => {
       const kw = kws[i];
-      const sc = kw.filter(w => has(s, w)).length;
+      // singulier et pluriel d'un même mot (« tomate », « tomates ») comptent une seule fois
+      const once = l => l.filter(w => has(s, w)).filter((w, _, a) => !a.includes(`${w}s`)).length;
+      const sc = once(kw);
       if (!sc) return;
-      const nm = names[i].filter(w => has(s, w)).length, al = alias[i].some(w => has(s, w));
+      const nm = once(names[i]), al = alias[i].some(w => has(s, w));
       const c = { i, sc, def: f.def ? 1 : 0, base: f.cq ? 0 : 1, ratio: al ? 1 : nm / Math.max(1, names[i].length), len: f.name.fr.length };
       const better = !best || c.sc > best.sc || (c.sc === best.sc && (c.def > best.def || (c.def === best.def && (c.base > best.base || (c.base === best.base && (c.ratio > best.ratio || (c.ratio === best.ratio && c.len < best.len)))))));
       if (better) best = c;
@@ -211,12 +250,16 @@ export function parseMeal(text, foods, lang = 'fr') {
     const m = s.match(/(\d+(?:[.,]\d+)?)\s*(kg|grammes?|grams?|grammi|gr|g|ml|cl|l)?(?![a-z])/);
     const q = m ? parseFloat(m[1].replace(',', '.')) : null, unit = m && m[2];
     let g;
-    if (q == null) g = f.u || 100;
+    const slice = isSlice, pc = f.pc || f.u;
+    if (size && !unit) g = (q ?? 1) * size;
+    else if (slice && !unit && !f.u && /^(Jambon|Blanc de dinde)/.test(f.name.fr)) g = (q ?? 1) * (/cru/.test(f.name.fr) ? 15 : 40);
+    else if (q == null) g = f.u || 100;
     else if (unit === 'kg' || unit === 'l') g = q * 1000;
     else if (unit === 'cl') g = q * 10;
     else if (unit) g = q;
-    else if (f.u && q <= 12) g = q * f.u;
-    else g = q;
+    else if (pc && q <= (pc <= 30 ? 30 : 12)) g = q * pc;
+    // Un petit nombre sans unité n'est jamais des grammes : 0 = « à préciser »
+    else g = q <= 12 ? 0 : q;
     out.push({ i: best.i, g: Math.round(g) });
   }
   return out;

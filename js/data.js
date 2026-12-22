@@ -319,7 +319,7 @@ const UNIT_G = { 'Œuf entier': 55, 'Pomme de terre cuite': 150, 'Soda au cola':
   'Croissant': 60, 'Pain au chocolat': 70, 'Pain de mie': 25, 'Tortilla de blé': 60, 'Galettes de riz': 9, 'Biscottes': 9, 'Barre protéinée (moyenne)': 60, 'Saucisse de Strasbourg': 35 };
 FOODS.forEach(f => { if (UNIT_G[f.name.fr]) f.u = UNIT_G[f.name.fr]; });
 // Aliment choisi en priorité quand le texte est ambigu (« lait », « riz », « pain »…) et mots-clés en plus
-const DEF = ['Lait demi-écrémé', 'Riz blanc cuit', 'Baguette', 'Œuf entier', 'Blanc de poulet cuit', 'Pâtes cuites', 'Yaourt nature', 'Thon au naturel'];
+const DEF = ['Lait demi-écrémé', 'Riz blanc cuit', 'Baguette', 'Œuf entier', 'Blanc de poulet cuit', 'Pâtes cuites', 'Yaourt nature', 'Thon au naturel', 'Jambon blanc', 'Chocolat noir 70 %', 'Tomate', 'Saucisse de Strasbourg'];
 const KW = { 'Baguette': ['pain'], 'Pomme de terre cuite': ['patate', 'patates'], 'Steak haché 5 % cuit': ['steak'], 'Pâte à tartiner chocolat-noisette': ['nutella'], 'Soda au cola': ['coca'], 'Whey (moyenne)': ['proteine', 'shaker'] };
 FOODS.forEach(f => { if (DEF.includes(f.name.fr)) f.def = true; if (KW[f.name.fr]) f.k = KW[f.name.fr]; });
 // Catégories, fibres et aliments en plus (js/foods-more.js)
@@ -410,3 +410,12 @@ refineMuscles(EXERCISES);
 applyFocus(EXERCISES);
 buildCoefs(EXERCISES); // v1.57 : e.coef = coefficient de chaque muscle (1, 0,5, 0,25 ou 0)
 export { FOCUS };
+
+// Poids d'une pièce pour la saisie rapide seulement (« 10 amandes ») : ne change pas la portion proposée ailleurs
+const PIECE_G = { 'Amandes': 1.2, 'Noix de cajou': 1.5, 'Fraises': 12, 'Tomate': 120, 'Carotte': 100, 'Steak haché 5 % cuit': 100, 'Steak haché 15 % cuit': 100,
+  'Steak haché 20 % cuit': 100, 'Pizza margherita': 350, 'Pizza reine': 350, 'Pizza 4 fromages': 350, 'Pizza pepperoni': 350, 'Pizza chorizo': 350 };
+FOODS.forEach(f => { if (PIECE_G[f.name.fr]) f.pc = PIECE_G[f.name.fr]; });
+const tap = FOODS.find(f => f.name.fr.startsWith('Eau du robinet'));
+if (tap) tap.def = true;
+// Aliments ajoutés plus haut après la liste de départ, à préférer aussi quand le texte est court (« 2 tomates », « steak »)
+FOODS.forEach(f => { if (f.name.fr === 'Tomate' || f.name.fr === 'Steak haché 5 % cuit') f.def = true; });

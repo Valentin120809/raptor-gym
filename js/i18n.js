@@ -290,6 +290,7 @@ export const T = {
   analyze: ['Analyser', 'Analyze', 'Analizza'],
   notFound: ['Non reconnu : {0}', 'Not recognized: {0}', 'Non riconosciuto: {0}'],
   quickNone: ['Aucun aliment reconnu', 'No food recognized', 'Nessun alimento riconosciuto'],
+  quickAsk: ['Écris le poids en grammes', 'Enter the weight in grams', 'Scrivi il peso in grammi'],
   quickTotal: ['Total : {0} kcal. Touche « Ajouter » pour l’enregistrer.', 'Total: {0} kcal. Tap “Add” to save it.', 'Totale: {0} kcal. Tocca «Aggiungi» per salvarlo.'],
   quickFoot: ['L’analyse se fait sur ton iPhone, sans IA ni internet. Écris les quantités en grammes, ou un nombre pour les œufs et les fruits. Sépare les aliments par des virgules.', 'Analysis runs on your iPhone, without AI or internet. Write amounts in grams, or a count for eggs and fruit. Separate foods with commas.', 'L’analisi avviene sull’iPhone, senza IA né internet. Scrivi le quantità in grammi, o un numero per uova e frutta. Separa gli alimenti con virgole.'],
   addAll: ['Ajouter', 'Add', 'Aggiungi'],
