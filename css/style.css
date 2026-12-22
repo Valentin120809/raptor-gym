@@ -802,6 +802,8 @@ html.dark .cp-lens { background: rgba(255, 255, 255, .16); box-shadow: inset 0 1
 
 /* Progrès : bonhomme de la semaine */
 .pg-seg { margin-top: 2px; }
+.wk-seg { margin-top: 8px; }
+.rcb + .rec-list { margin-top: 10px; }
 .pg-seg button { padding: 8px 2px; }
 :root { --p1a: #FF8A8A; --p1b: #F43F5E; --p2a: #FFE27A; --p2b: #F5B800; --p3a: #4ADE9B; --p3b: #0EA672; --p4a: #C4B5FD; --p4b: #7C3AED; }
 .wk-hero { position: relative; margin: 6px 16px 0; padding: 12px 10px 14px; border-radius: 28px; background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, var(--card)), var(--card) 40%); overflow: hidden; }

@@ -1544,6 +1544,7 @@ export const T = {
   waterSet: ['Suivi de l’eau (Nutrition)', 'Water tracking (Nutrition)', 'Monitoraggio dell’acqua (Nutrizione)'],
   trackSec: ['Suivi', 'Tracking', 'Monitoraggio'],
   trackFoot: ['Petites aides du quotidien : désactive celles qui ne te servent pas.', 'Small daily helpers: turn off the ones you don’t use.', 'Piccoli aiuti quotidiani: disattiva quelli che non usi.'],
+  wkvSets: ['Séries prévues', 'Planned sets', 'Serie previste'],
   recTitle: ['Récupération', 'Recovery', 'Recupero'],
   recTired: ['{0} muscles en récupération', '{0} muscles recovering', '{0} muscoli in recupero'],
   recTired1: ['1 muscle en récupération', '1 muscle recovering', '1 muscolo in recupero'],

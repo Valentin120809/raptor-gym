@@ -1961,6 +1961,9 @@ let calBase = null;
 // v1.18 : 4 parties (Semaine, Historique, Records, Corps) pour aérer ; « Semaine » = le bonhomme de la semaine,
 // coloré selon les séries prévues par le programme suivi, avec l'avancement global dans un anneau
 let progSeg = 'week', progSel = '', progVB = null;
+// v1.64 : dans « Semaine », un sélecteur en haut montre soit les séries de la semaine, soit la récupération
+let wkView = 'sets';
+const WKVIEWS = [['sets', 'wkvSets'], ['rec', 'recTitle']];
 const PSEGS = [['week', 'pgWeek'], ['history', 'pgHistory'], ['records', 'pgRecords'], ['body', 'pgBody']];
 // Programme suivi : celui de la dernière séance faite depuis un programme, sinon le premier
 function followedProgram() {
@@ -1993,11 +1996,13 @@ function ring(pct, big, small = '') {
 }
 const pgLegend = () => `<div class="legend pg-legend">${[['p1', 'lgP1'], ['p2', 'lgP2'], ['p3', 'lgP3'], ['p4', 'lgP4'], ['px', 'lgPx']].map(([c, k]) => `<span><i class="lg ${c}"></i>${t(k)}</span>`).join('')}</div>`;
 function weekHero(ws, thisWeek) {
+  const sw = `<div class="pad"><div class="seg wk-seg">${WKVIEWS.map(([k, l]) => `<button class="${wkView === k ? 'on' : ''}" data-a="wkView" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
+  if (wkView === 'rec') return sw + recoveryHtml();
   const wd = weekData(), lv = lvlMap(wd), vol = thisWeek.reduce((a, w) => a + E.volume(w), 0);
   // En haut : stats discrètes en pastilles (à gauche) et anneau d'avancement (dans le coin)
   const x = progSel && wd.per[progSel], pct = x ? Math.round(100 * x.r) : 0;
   const rg = progSel ? ring(pct, x ? pct + ' %' : '–', x ? `${fmtSets(x.done)}/${fmtSets(x.target)}` : '') : ring(wd.pct, wd.pct + ' %', t('ringWeek'));
-  let h = `<section class="wk-hero"><div class="wkh-top"><div class="wk-pills">
+  let h = sw + `<section class="wk-hero"><div class="wkh-top"><div class="wk-pills">
     <span class="gpill"><b>${thisWeek.length}</b>${tn('pillSessions', thisWeek.length)}</span>
     <span class="gpill">${ic.flame}<b>${E.dayStreak(ws, Date.now())}</b>${t('pillStreak')}</span>
     <span class="gpill"><b>${nw(vol, 0)}</b>${t('pillKg')}</span>
@@ -2026,8 +2031,9 @@ function weekHero(ws, thisWeek) {
     h += `<p class="foot">${t('pgListFoot2')}</p>`;
     h += sec(t('musAllSec')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.exercises}</span><span class="acc">${t('musAllRow')}</span>`, a: 'musAll', chev: true })}</div>`;
   }
-  return h + recoveryHtml(); // v1.37
+  return h;
 }
+A.wkView = d => { wkView = d.k; haptic(); render(); };
 // v1.36 : exercices du programme suivi qui travaillent un muscle (principal ou secondaire ; créneaux pas encore choisis compris)
 function progExFor(k) {
   const p = followedProgram(), out = [];
@@ -3613,7 +3619,7 @@ A.questGo = d => {
     q_body: () => { progSeg = 'body'; questTab('progress', () => A.addBody()); },
     w_body: () => { progSeg = 'body'; questTab('progress', () => A.addBody()); },
     st_photo: () => { progSeg = 'body'; questTab('progress', () => A.openPhotos()); },
-    w_ring50: () => { progSeg = 'week'; questTab('progress'); }, w_ring100: () => { progSeg = 'week'; questTab('progress'); },
+    w_ring50: () => { progSeg = 'week'; wkView = 'sets'; questTab('progress'); }, w_ring100: () => { progSeg = 'week'; wkView = 'sets'; questTab('progress'); },
     st_name: () => A.avRename(),
     d_food: () => questTab('nutrition', () => A.addFood()), d_prot: () => questTab('nutrition', () => A.addFood()),
     d_water: () => questTab('nutrition'), d_supps: () => questTab('nutrition'),
@@ -4017,7 +4023,7 @@ function settingsHtml() {
   h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
   h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.63' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.64' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 // v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
@@ -4030,7 +4036,7 @@ const SET_PAGES = [
   ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
   ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
-  ['about', 'about', () => ic.info, () => '1.63'],
+  ['about', 'about', () => ic.info, () => '1.64'],
 ];
 function vSettings() {
   const html = settingsHtml(), pages = {};
@@ -5133,14 +5139,11 @@ function recovery(now = Date.now()) {
   return Object.keys(ld).map(m => ({ m, pct: Math.max(0, Math.round(100 * (1 - Math.min(1, ld[m] / 10)))), h: Math.ceil(until[m]) })).filter(x => x.pct < 100).sort((a, b) => a.pct - b.pct);
 }
 function recoveryHtml() {
-  const open = S.settings.recOpen === true, list = recovery();
-  let h = `<div class="pad"><button class="disc" data-a="recToggle" aria-expanded="${open}">${t('recTitle')}${list.length ? ` · ${tn('recTired', list.length)}` : ` · ${t('recAllFresh')}`}${open ? ic.up : ic.down}</button></div>`;
-  if (!open) return h;
-  if (list.length) h += recBodyHtml(list); // v1.38
+  const list = recovery();
+  let h = recBodyHtml(list); // v1.38
   h += list.length ? `<div class="group rec-list">${list.map(x => `<div class="rec-row"><span class="rec-n">${esc(L(MUSCLES[x.m]))}</span><span class="rec-bar"><i class="${x.pct < 50 ? 'r1' : x.pct < 85 ? 'r2' : 'r3'}" style="width:${Math.max(4, x.pct)}%"></i></span><span class="rec-v mono">${x.pct} %</span><small>${t('recIn', x.h)}</small></div>`).join('')}</div>` : `<div class="group"><div class="empty">${t('recNone')}</div></div>`;
   return h + `<p class="foot">${t('recFoot')}</p>`;
 }
-A.recToggle = () => { S.settings.recOpen = !S.settings.recOpen; save(); render(); };
 
 // ---------- Régularité : grille de l'année (une case par jour) ----------
 A.regOpen = () => openSheet(() => {

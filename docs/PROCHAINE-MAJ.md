@@ -4,7 +4,8 @@
 
 **Avant de commencer** : la 1.59 est en ligne (cache v66, prochaine version v67), voir docs/MAJ-1.59.md et worker/README.md ; avant : 1.58 (docs/MAJ-1.58.md), 1.57 (docs/MAJ-1.57.md et docs/COEFFICIENTS.md). Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
 
-## Pistes après la 1.63
+## Pistes après la 1.64
+- 1.64 : sélecteur « Séries prévues / Récupération » en haut de Corps → Semaine, à tester sur iPhone.
 - Jamais testé sur le vrai iPhone : quêtes du jour, défis cochés tout seuls, compléments dans les jauges, % de la semaine.
 
 ## Pistes après la 1.62

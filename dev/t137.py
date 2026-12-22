@@ -71,7 +71,7 @@ try:
         pg.screenshot(path='/tmp/t137_formcard.png')
         # Corps : récupération, statistiques, régularité
         pg.locator('[data-tab="progress"]').click(); pg.wait_for_timeout(500)
-        pg.locator('[data-a="recToggle"]').click(); pg.wait_for_timeout(400)
+        pg.locator('[data-a="wkView"][data-k="rec"]').click(); pg.wait_for_timeout(400)
         ok(pg.locator('.rec-row').count() >= 2, 'récupération par muscle')
         pg.locator('[data-a="progSeg"][data-k="history"]').click(); pg.wait_for_timeout(400)
         pg.locator('[data-a="statsOpen"]').click(); pg.wait_for_timeout(500)
