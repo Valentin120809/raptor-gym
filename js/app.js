@@ -4024,7 +4024,7 @@ function settingsHtml() {
   h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
   h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.64.1' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.64.2' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 // v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
@@ -4037,7 +4037,7 @@ const SET_PAGES = [
   ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
   ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
-  ['about', 'about', () => ic.info, () => '1.64.1'],
+  ['about', 'about', () => ic.info, () => '1.64.2'],
 ];
 function vSettings() {
   const html = settingsHtml(), pages = {};
@@ -5401,19 +5401,31 @@ async function aiCall(messages, { json = false, max = 1400, timeout = 60000 } = 
   const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + c.key };
   if (c.prov === 'openrouter') { headers['HTTP-Referer'] = appUrl(); headers['X-Title'] = 'Raptor Gym'; }
   // v1.38.1 : les modèles gratuits « réfléchissent » dans max_tokens → marge large, réflexion réduite (OpenRouter), 1 nouvel essai si réponse vide
+  // v1.64.2 : panne du fournisseur ou modèle saturé → 2 nouveaux essais (openrouter/free choisit à chaque fois un modèle au hasard)
+  let model = c.model, left = 2;
   const go = async (withFmt, withThink = c.prov === 'openrouter', retried = false) => {
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), timeout);
     try {
-      const body = { model: c.model, messages, temperature: 0.2, max_tokens: max + 3000 };
+      const body = { model, messages, temperature: 0.2, max_tokens: max + 3000 };
       if (withThink) body.reasoning = { effort: 'low' };
       if (withFmt) body.response_format = { type: 'json_object' };
       const r = await fetch(c.url.replace(/\/+$/, '') + '/chat/completions', { method: 'POST', headers, body: JSON.stringify(body), signal: ctl.signal, credentials: 'omit' });
       let j = null; try { j = await r.json(); } catch (e) { /* pas de JSON */ }
-      if (!r.ok) {
+      if (!r.ok || (j?.error && !j.choices?.length)) { // OpenRouter renvoie parfois l'erreur avec un statut 200
         const msg = (j && (j.error?.message || j.message)) || ('HTTP ' + r.status);
+        const code = r.ok ? Number(j.error.code) || 502 : r.status;
+        const daily = /per[- ]day|daily/i.test(msg); // quota du jour : réessayer ne sert à rien
+        const busy = !daily && (code === 408 || code === 429 || code >= 500 || /provider returned error/i.test(msg));
+        if (busy && left > 0) {
+          left--;
+          if (c.prov === 'openrouter' && model.endsWith(':free')) model = 'openrouter/free';
+          clearTimeout(tm);
+          await new Promise(res => setTimeout(res, (2 - left) * 1500));
+          return go(withFmt, withThink, retried);
+        }
         if (withFmt && r.status === 400 && /response_format|json/i.test(msg)) return go(false, withThink, retried);
         if (withThink && r.status === 400 && /reasoning/i.test(msg)) return go(withFmt, false, retried);
-        throw new AiErr(r.status === 401 || r.status === 403 ? 'key' : r.status === 429 ? 'quota' : r.status === 404 ? 'model' : 'http', msg);
+        throw new AiErr(daily ? 'quota' : busy ? 'busy' : code === 401 || code === 403 ? 'key' : code === 404 ? 'model' : 'http', msg);
       }
       const txt = j?.choices?.[0]?.message?.content;
       const out = (Array.isArray(txt) ? txt.map(x => x.text || '').join('') : String(txt || '')).replace(/<think>[\s\S]*?<\/think>/g, '').trim();

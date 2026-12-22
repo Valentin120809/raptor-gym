@@ -1631,6 +1631,7 @@ export const T = {
   aiE_quota: ['Limite gratuite atteinte pour le moment : réessaie plus tard.', 'Free limit reached for now: try again later.', 'Limite gratuito raggiunto per ora: riprova più tardi.'],
   aiE_model: ['Modèle introuvable : vide le champ « Modèle » ou choisis-en un autre.', 'Model not found: clear the “Model” field or pick another one.', 'Modello non trovato: svuota il campo “Modello” o scegline un altro.'],
   aiE_http: ['Le service a renvoyé une erreur.', 'The service returned an error.', 'Il servizio ha restituito un errore.'],
+  aiE_busy: ['Les modèles d’IA sont saturés ou en panne (3 essais) : réessaie dans quelques minutes.', 'The AI models are busy or down (3 tries): try again in a few minutes.', 'I modelli di IA sono carichi o guasti (3 tentativi): riprova tra qualche minuto.'],
   aiE_empty: ['Réponse vide : réessaie.', 'Empty reply: try again.', 'Risposta vuota: riprova.'],
   aiE_timeout: ['Trop long : réessaie (le service gratuit est peut-être chargé).', 'Took too long: try again (the free service may be busy).', 'Troppo lungo: riprova (il servizio gratuito forse è carico).'],
   aiE_net: ['Impossible de joindre le service (réseau, ou service qui refuse les applis web : essaie l’autre fournisseur).', 'Can’t reach the service (network, or a service that blocks web apps: try the other provider).', 'Impossibile raggiungere il servizio (rete, o servizio che blocca le web app: prova l’altro fornitore).'],

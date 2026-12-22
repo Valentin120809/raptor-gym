@@ -37,9 +37,9 @@ try:
                 pg.locator('[data-c="setW"]').nth(j).fill('20'); pg.locator('[data-c="setR"]').nth(j).fill('10'); tap(f'[data-a="toggleSet"][data-j="{j}"]')
             tap('[data-a="finishWorkout"]', 1200)
             ok(pg.locator('.ws-box [data-a="wsAsk"]').count() == 1 and not sent, f'{lang} : proposé, rien d\'envoyé sans toucher')
-            tap('.ws-box [data-a="wsAsk"]', 900)
+            tap('.ws-box [data-a="wsAsk"]', 5500)
             ok(pg.locator('.ws-err').count() == 1 and pg.locator('.ws-box [data-a="wsAsk"]').count() == 1, f'{lang} : erreur affichée, on peut réessayer')
-            mode['fail'] = False; tap('.ws-box [data-a="wsAsk"]', 900)
+            mode['fail'] = False; tap('.ws-box [data-a="wsAsk"]', 5500)
             ok(pg.locator('.ws-txt b').count() == 2 and pg.locator('.ws-txt img').count() == 0, f'{lang} : résumé affiché, HTML neutralisé')
             u = sent[-1]['messages'][-1]['content']
             ok('20x10' in u and '18x9@RPE8' in u and 'program: 2 sets of 8-12' in u, f'{lang} : séance, précédente et programme envoyés')
