@@ -1965,3 +1965,14 @@ html[data-look="luxe"] .ss-pos { border-radius: 2px; }
 .cf-v { display: inline-block; min-width: 2.6em; font-weight: 700; }
 .cf-ck { width: 22px; color: var(--accent); display: flex; align-items: center; justify-content: flex-end; }
 button.row[aria-pressed="true"] .cf-v { color: var(--accent); }
+
+/* v1.66 : avatar qui s'entraîne au-dessus du minuteur de repos */
+.buddy { position: absolute; right: 14px; bottom: calc(100% - 4px); display: flex; align-items: flex-end; gap: 2px; pointer-events: none; image-rendering: pixelated; }
+.buddy-body { position: relative; transform-origin: 50% 100%; animation: buddySquat 1.6s ease-in-out infinite; }
+.buddy-bar { position: absolute; left: -7px; right: -7px; top: 62%; height: 3px; border-radius: 2px; background: #6b6f76; animation: buddyLift 1.6s ease-in-out infinite; }
+.buddy-bar::before, .buddy-bar::after { content: ''; position: absolute; top: -5px; width: 6px; height: 13px; border-radius: 2px; background: #2c2c2e; box-shadow: 0 0 0 1px rgba(255,255,255,.45); }
+.buddy-bar::before { left: -2px; } .buddy-bar::after { right: -2px; }
+.buddy .buddy-pet { animation: petBob .8s ease-in-out infinite; }
+@keyframes buddySquat { 0%, 100% { transform: none; } 50% { transform: scale(1.05, .93); } }
+@keyframes buddyLift { 0%, 100% { top: 62%; } 50% { top: 45%; } }
+@media (prefers-reduced-motion: reduce) { .buddy-body, .buddy-bar, .buddy .buddy-pet { animation: none; } }

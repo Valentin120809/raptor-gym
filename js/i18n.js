@@ -2053,4 +2053,5 @@ export const T = {
   rkBronze: ['bronze', 'bronze', 'bronzo'],
   rkSilver: ['argent', 'silver', 'argento'],
   rkGold: ['or', 'gold', 'oro'],
+  restBuddy: ['Avatar pendant le repos', 'Avatar during rest', 'Avatar durante il riposo'],
 };

@@ -1204,9 +1204,15 @@ function startTimer(sec, exId) {
 function renderTimer() {
   const el = $('timer');
   if (!S.timer) { el.hidden = true; el.innerHTML = ''; document.body.classList.remove('has-timer'); return; }
-  if (!el.innerHTML) el.innerHTML = `<div class="timer-pill glass"><div class="tfill" id="tfill"></div><button data-a="timerAdd" data-s="-15" class="tbtn mono">−15</button><div class="tmid"><span class="tlabel">${t('rest')}</span><span class="tval mono" id="tval"></span></div><button data-a="timerAdd" data-s="15" class="tbtn mono">+15</button><button data-a="timerStop" class="tbtn" aria-label="${t('skip')}">${ic.x}</button></div>`;
+  if (!el.innerHTML) el.innerHTML = `<div class="timer-pill glass"><div class="tfill" id="tfill"></div><button data-a="timerAdd" data-s="-15" class="tbtn mono">−15</button><div class="tmid"><span class="tlabel">${t('rest')}</span><span class="tval mono" id="tval"></span></div><button data-a="timerAdd" data-s="15" class="tbtn mono">+15</button><button data-a="timerStop" class="tbtn" aria-label="${t('skip')}">${ic.x}</button></div>${buddyHtml()}`;
   el.hidden = false; document.body.classList.add('has-timer');
   updateTimer();
+}
+// v1.66 : l'avatar s'entraîne en petit au-dessus du minuteur de repos
+function buddyHtml() {
+  if (!gameReady() || S.settings.restBuddy === false) return '';
+  const g = S.game;
+  return `<div class="buddy" aria-hidden="true"><div class="buddy-body">${AV.heroHtml(avStage(), g.eq, 0.75, { sex: g.sex })}<i class="buddy-bar"></i></div>${g.pet ? AV.dinoHtml(g.pet, 0.55, 'buddy-pet') : ''}</div>`;
 }
 function updateTimer() {
   if (!S.timer) return;
@@ -4029,6 +4035,7 @@ function settingsHtml() {
     <div class="group top"><label class="frow"><span>${t('sound')}</span><input type="checkbox" switch class="switch" data-c="setSound"${st.sound ? ' checked' : ''}></label>
     <label class="frow"><span>${t('timerVib')}</span><input type="checkbox" switch class="switch" data-c="setTimerVib"${st.timerVib !== false ? ' checked' : ''}></label>
     <label class="frow"><span>${t('awake')}</span><input type="checkbox" switch class="switch" data-c="setAwake"${st.awake !== false ? ' checked' : ''}></label>
+    ${gameReady() ? `<label class="frow"><span>${t('restBuddy')}</span><input type="checkbox" switch class="switch" data-c="setBuddy"${st.restBuddy !== false ? ' checked' : ''}></label>` : ''}
     ${canNotif() ? `<label class="frow"><span>${t('restNotif')}</span><input type="checkbox" switch class="switch" data-c="setRestNotif"${st.restNotif !== false && Notification.permission !== 'denied' ? ' checked' : ''}></label>` : ''}</div><p class="foot">${t('timerFoot')}</p>${canNotif() ? '' : `<p class="foot">${t('notifNeedHome')}</p>`}`;
   if (gameReady()) h += '<!--P:look-->' + sec(t('tabAvatar')) + `<div class="group"><div class="frow col-f"><span>${t('avSexSet')}</span>${seg('setAvSex', avSex(), [['m', t('avSexM')], ['f', t('avSexF')]])}</div></div><p class="foot">${t('avSexFoot')}</p>`;
   h += '<!--P:session-->' + sec(t('pushSec')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.bell}</span>${t('pushTitle')}`, sub: pushSub(), a: 'pushOpen', chev: true })}</div>`; // v1.59
@@ -4043,7 +4050,7 @@ function settingsHtml() {
   h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
   h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.65' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.66' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 // v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
@@ -4056,7 +4063,7 @@ const SET_PAGES = [
   ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
   ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
-  ['about', 'about', () => ic.info, () => '1.65'],
+  ['about', 'about', () => ic.info, () => '1.66'],
 ];
 function vSettings() {
   const html = settingsHtml(), pages = {};
@@ -4240,6 +4247,7 @@ A.cpOk = (d, el) => {
   const cp = el.closest('.sheet')._cp; if (!cp) return closeSheet();
   S.settings[cp.key] = rgb2hex(cp.rgb); save(); haptic(); closeSheet();
 };
+C.setBuddy = (d, el) => { S.settings.restBuddy = el.checked; save(); $('timer').innerHTML = ''; renderTimer(); };
 C.setAwake = (d, el) => { S.settings.awake = el.checked; save(); updateWakeLock(); };
 C.setTimerVib = (d, el) => { S.settings.timerVib = el.checked; save(); if (el.checked) timerBuzz(); };
 C.setWarmup = (d, el) => { S.settings.warmup = el.checked; save(); };

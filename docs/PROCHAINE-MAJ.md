@@ -4,6 +4,9 @@
 
 **Avant de commencer** : la 1.59 est en ligne (cache v66, prochaine version v67), voir docs/MAJ-1.59.md et worker/README.md ; avant : 1.58 (docs/MAJ-1.58.md), 1.57 (docs/MAJ-1.57.md et docs/COEFFICIENTS.md). Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
 
+## Pistes après la 1.66
+- Avatar pendant le repos : pas testé sur le vrai iPhone. Proposé aussi : records sur l'accueil, « semaine 2 / 5 » dans la carte de séance pour une alternance.
+
 ## Pistes après la 1.65
 - Titres de l'avatar : noms et seuils choisis sans lui, à ajuster s'il veut. Pas testés sur le vrai iPhone.
 - Widget iPhone : Valentin a dit d'oublier (24 déc.).
