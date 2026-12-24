@@ -2035,3 +2035,5 @@ body.noscroll #upd { display: none; }
 .sg-prio svg, .sg-more svg { width: 18px; height: 18px; }
 .sg-go { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); z-index: 5; }
 .sg-go .btn-primary { box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
+.sg-row .icon-btn { flex: none; }
+.sg-row .sg-x { color: var(--label2); }

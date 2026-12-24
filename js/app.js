@@ -16,7 +16,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.72'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.73'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -941,7 +941,7 @@ A.startDay = async d => {
 };
 function beginDay(p, day) {
   wkMin = false;
-  S.active = { id: uid(), start: Date.now(), name: day.name, programId: p.id, dayId: day.id, plan: day.items.filter(it => it.exId).map(it => it.exId), notes: '', exercises: day.items.filter(it => it.exId).map(it => { const g = altGroup(it); if (g.length < 2) return mkEx(it.exId, it); const id = E.altNext(g, S.workouts, it.altMode), ex = mkEx(id, { ...altCfg(it, id), ss: it.ss }); ex.alt = g; ex.altCfg = Object.fromEntries(g.map(x => [x, altCfg(it, x)])); return ex; }) };
+  S.active = { id: uid(), start: Date.now(), name: day.name, programId: p.id, dayId: day.id, plan: day.items.filter(it => it.exId).map(it => it.exId), planN: Object.fromEntries(day.items.filter(it => it.exId).map(it => [it.exId, Math.max(+it.sets || 0, ...Object.values(it.altSet || {}).map(c => +c.sets || 0))])), notes: '', exercises: day.items.filter(it => it.exId).map(it => { const g = altGroup(it); if (g.length < 2) return mkEx(it.exId, it); const id = E.altNext(g, S.workouts, it.altMode), ex = mkEx(id, { ...altCfg(it, id), ss: it.ss }); ex.alt = g; ex.altCfg = Object.fromEntries(g.map(x => [x, altCfg(it, x)])); return ex; }) };
   save(); render(); window.scrollTo(0, 0);
 }
 // v1.52 : exercice en alternance (it.alt = 1 ou 2 autres exercices, faits à tour de rôle d'une séance à l'autre)
@@ -988,7 +988,9 @@ function vActive() {
 // ================= Séance vide : idées d'exercices (v1.72) =================
 // 1) exercices sautés dans les séances du programme des 7 derniers jours ; 2) muscles prioritaires (settings.prio) ;
 // 3) muscles sous 10 séries pondérées par semaine (repère de Schoenfeld 2017, déjà utilisé pour les splits et GEN_TARGETS).
-const SG_MIN = 10, SG_MAX = 20, SG_TIRED = 50;
+// v1.73 : plus de « % récupéré » ici (aucune étude ne valide un tel score). Critère mesuré : après une séance dure, les reps sont
+// en baisse à 24 h et revenues en moyenne à 48 h (McLester 2003 ; Korak 2015 : 50 % des sujets récupérés à 24 h, 80 % à 48 h).
+const SG_MIN = 10, SG_MAX = 20, SG_REST = 48;
 const SG_SLOT = { pecs: 'pec_i', dos: 'lats', delt_lat: 'delt_lat', delt_post: 'delt_post', biceps: 'bi', triceps: 'tri', quads: 'quad_i', ischios: 'ham_curl', fessiers: 'glutes', mollets: 'calves', abdos: 'abs' };
 let sg = { w: null, sel: [], swap: {}, open: false };
 const myPrio = () => (Array.isArray(S.settings.prio) ? S.settings.prio : []).filter(k => PRIO[k]);
@@ -1003,12 +1005,23 @@ function sgVolume(w, since) {
   for (const [m, n] of Object.entries(E.muscleVolume(list, exById, 0).w)) tot[m] = (tot[m] || 0) + n;
   return { tot, planned, any: planned || list.length > 1 };
 }
+// Muscles travaillés (au moins 2 séries pondérées) il y a moins de 48 h → heures depuis la dernière séance qui les a travaillés
+function sgWorked(now = Date.now()) {
+  const n = {}, h = {};
+  S.workouts.forEach(x => {
+    const ago = (now - (x.end || x.start)) / 36e5; if (ago >= SG_REST) return;
+    for (const [m, v] of Object.entries(E.muscleVolume([x], exById, 0).w)) { n[m] = (n[m] || 0) + v; h[m] = Math.min(h[m] ?? SG_REST, Math.max(0, ago)); }
+  });
+  return Object.fromEntries(Object.keys(n).filter(m => n[m] >= 2).map(m => [m, h[m]]));
+}
+// « Ne plus proposer » : settings.sgNo = { ex: [ids], m: [muscles] }
+const sgNo = () => ({ ex: S.settings.sgNo?.ex || [], m: S.settings.sgNo?.m || [] });
 // Exercice conseillé pour un muscle : faisable avec son matériel, d'abord ceux qu'il connaît déjà
 function sgPick(m, used) {
   const slot = SG_SLOT[m], known = new Set([...S.workouts.slice(-40).flatMap(x => x.exercises.map(e => e.exId)), ...activePrograms().flatMap(p => p.days.flatMap(d => d.items.map(i => i.exId)))]);
-  let best = null, bs = -1;
+  const no = sgNo().ex; let best = null, bs = -1;
   for (const e of allEx()) {
-    if (used.has(e.id) || !e.primaryMuscles.includes(m) || E.coefOf(e, m) !== 1 || !canDo(e)) continue;
+    if (used.has(e.id) || no.includes(e.id) || !e.primaryMuscles.includes(m) || E.coefOf(e, m) !== 1 || !canDo(e)) continue;
     const s = (slotMatch(slot, e) ? 4 : 0) + (known.has(e.id) ? 3 : 0) + (EXERCISES.indexOf(e) >= 0 && EXERCISES.indexOf(e) < BASE_N ? 1 : 0);
     if (s > bs) { bs = s; best = e; }
   }
@@ -1016,23 +1029,25 @@ function sgPick(m, used) {
 }
 function sgData(w) {
   const since = Date.now() - 7 * 864e5, used = new Set(w.exercises.map(e => e.exId));
-  const rec = Object.fromEntries(recovery().map(x => [x.m, x.pct])), pctOf = m => rec[m] ?? 100;
+  const wk = sgWorked(), no = sgNo();
   const missed = E.missedItems(S.workouts, id => { const p = P(id); return p && !p.off ? p : null; }, exById, since).map(x => {
-    const g = altGroup(x.it); if (g.some(id => used.has(id))) return null;
-    const id = E.altNext(g, S.workouts, x.it.altMode), e = exById(id); if (!e) return null;
+    const g = altGroup(x.it); if (g.some(id => used.has(id)) || used.has(x.id)) return null;
+    const id = x.id || E.altNext(g, S.workouts, x.it.altMode), e = exById(id); if (!e || no.ex.includes(id)) return null;
+    if (x.left < x.want && lightOn(id)) return null; // semaine légère : une série de moins, c'est voulu
     used.add(id);
-    return { k: 'x:' + id, id, cfg: altCfg(x.it, id), from: x.program.id, sub: t('sgFrom', x.day.name, dStr(x.date, { weekday: 'long' })), pct: Math.min(100, ...e.primaryMuscles.map(pctOf)) };
+    const hs = e.primaryMuscles.map(m => wk[m]).filter(v => v != null), c = g.includes(id) ? altCfg(x.it, id) : { min: x.it.min, max: x.it.max };
+    return { k: 'x:' + id, id, cfg: { ...c, sets: x.left }, from: x.program.id, sub: t('sgFrom', x.day.name, dStr(x.date, { weekday: 'long' })) + (x.left < x.want ? ' · ' + tn('sgPart', x.want - x.left, x.want) : ''), h: hs.length ? Math.min(...hs) : null };
   }).filter(Boolean).slice(0, 8);
   const { tot, planned, any } = sgVolume(w, since);
   const has = m => w.exercises.some(e => E.coefOf(exById(e.exId), m) === 1); // déjà travaillé directement dans cette séance
   const mk = (kind, m, sets, name) => {
     const k = kind + ':' + m, sw = sg.swap[k], e = sw && !used.has(sw) ? exById(sw) : sgPick(m, used); if (!e) return null;
     used.add(e.id);
-    return { k, id: e.id, m, cfg: { sets }, pct: pctOf(m), sub: name + ' · ' + t(planned ? 'sgPlanned' : 'sgDone7', fmtSets(tot[m] || 0)) };
+    return { k, id: e.id, m, cfg: { sets }, h: wk[m] ?? null, sub: name + ' · ' + t(planned ? 'sgPlanned' : 'sgDone7', fmtSets(tot[m] || 0)) };
   };
-  const prio = myPrio().map(k => [k, PRIO[k].main]).filter(([, m]) => !has(m) && (tot[m] || 0) < SG_MAX).map(([k, m]) => mk('p', m, 3, prioName(k))).filter(Boolean).sort((a, b) => (a.pct < SG_TIRED) - (b.pct < SG_TIRED));
+  const prio = myPrio().map(k => [k, PRIO[k].main]).filter(([, m]) => !has(m) && (tot[m] || 0) < SG_MAX).map(([k, m]) => mk('p', m, 3, prioName(k))).filter(Boolean).sort((a, b) => (a.h != null) - (b.h != null));
   const pm = myPrio().map(k => PRIO[k].main);
-  const low = !any ? [] : Object.keys(SG_SLOT).filter(m => !pm.includes(m) && !has(m) && SG_MIN - (tot[m] || 0) >= 1.5 && pctOf(m) >= SG_TIRED)
+  const low = !any ? [] : Object.keys(SG_SLOT).filter(m => !pm.includes(m) && !has(m) && SG_MIN - (tot[m] || 0) >= 1.5 && wk[m] == null && !no.m.includes(m))
     .sort((a, b) => (tot[a] || 0) - (tot[b] || 0)).slice(0, 4).map(m => mk('l', m, Math.min(4, Math.max(2, Math.ceil(SG_MIN - (tot[m] || 0)))), L(MUSCLES[m]))).filter(Boolean);
   return { missed, prio, low, planned };
 }
@@ -1043,8 +1058,8 @@ function sgHtml(w) {
   if (w.exercises.length && !sg.open) return `<div class="pad sg-more"><button class="txt acc center" data-a="sgShow">${ic.spark}<span>${t('sgMore')}</span></button></div>`;
   const d = sgData(w), all = [...d.missed, ...d.prio, ...d.low];
   sg.sel = sg.sel.filter(k => all.some(x => x.k === k));
-  const line = x => { const on = sg.sel.includes(x.k), tired = x.pct < SG_TIRED;
-    return `<div class="sg-row${on ? ' on' : ''}"><button class="sg-main" data-a="sgToggle" data-k="${esc(x.k)}" aria-pressed="${on}"><span class="qz-box${on ? ' on' : ''}">${on ? ic.check : ''}</span><span class="sg-t"><b>${esc(exName(x.id))}</b><small>${esc(x.sub)}</small><small>${sgPlan(x)}${tired ? ` · <span class="sg-tired">${t('sgTired', x.pct)}</span>` : ''}</small></span></button>${x.m ? `<button class="icon-btn sm" data-a="sgSwap" data-k="${esc(x.k)}" data-m="${x.m}" data-id="${esc(x.id)}" aria-label="${t('swapEx')}">${ic.swap}</button>` : ''}</div>`; };
+  const line = x => { const on = sg.sel.includes(x.k), tired = x.h != null;
+    return `<div class="sg-row${on ? ' on' : ''}"><button class="sg-main" data-a="sgToggle" data-k="${esc(x.k)}" aria-pressed="${on}"><span class="qz-box${on ? ' on' : ''}">${on ? ic.check : ''}</span><span class="sg-t"><b>${esc(exName(x.id))}</b><small>${esc(x.sub)}</small><small>${sgPlan(x)}${tired ? ` · <span class="sg-tired">${t('sgTired', Math.max(1, Math.round(x.h)))}</span>` : ''}</small></span></button>${x.m ? `<button class="icon-btn sm" data-a="sgSwap" data-k="${esc(x.k)}" data-m="${x.m}" data-id="${esc(x.id)}" aria-label="${t('swapEx')}">${ic.swap}</button>` : ''}<button class="icon-btn sm sg-x" data-a="sgHideEx" data-k="${esc(x.k)}" data-id="${esc(x.id)}" aria-label="${t('sgNever')}">${ic.x}</button></div>`; };
   const block = (title, l, foot = '') => l.length ? sec(title) + `<div class="group sg">${l.map(line).join('')}</div>${foot ? `<p class="foot">${foot}</p>` : ''}` : '';
   let h = '';
   if (d.missed.length) h += block(t('sgMissed'), d.missed, t('sgMissedFoot'));
@@ -1067,6 +1082,23 @@ A.sgAdd = () => {
   sg.sel.forEach(k => { const x = all.find(y => y.k === k); if (x) w.exercises.push({ ...mkEx(x.id, x.cfg), ...(x.from ? { from: x.from } : {}) }); });
   sg.sel = []; sg.open = false; save(); haptic(); render(); window.scrollTo(0, 0);
 };
+// v1.73 : ne plus proposer un exercice (ou un muscle de « Pas assez de séries ») ; annulable dans Réglages → Programme
+A.sgHideEx = async d => {
+  const low = d.k[0] === 'l', m = d.k.slice(2);
+  const v = await ask(t('sgNeverQ'), t('sgNeverMsg'), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: exName(d.id), value: 1 }, ...(low ? [{ label: t('sgNeverMus', L(MUSCLES[m])), value: 2 }] : [])]);
+  if (!v) return;
+  const no = sgNo(), l = v === 2 ? no.m : no.ex, x = v === 2 ? m : d.id;
+  S.settings.sgNo = { ex: [...no.ex], m: [...no.m], [v === 2 ? 'm' : 'ex']: [...new Set([...l, x])] };
+  delete sg.swap[d.k]; sg.sel = sg.sel.filter(k => k !== d.k);
+  save(); haptic(); render(); toast(t('sgNeverOk'));
+};
+const sgNoCount = () => sgNo().ex.length + sgNo().m.length;
+A.sgNoOpen = () => openSheet(() => {
+  const no = sgNo(), line = (title, kind, id) => `<div class="row"><div class="row-main"><div class="row-title">${esc(title)}</div></div><button class="txt acc" data-a="sgBackOn" data-k="${kind}" data-id="${esc(id)}">${t('sgAgain')}</button></div>`;
+  const rows = [...no.ex.map(id => line(exName(id), 'ex', id)), ...no.m.map(m => line(t('sgMusTag', L(MUSCLES[m])), 'm', m))];
+  return sheetHead(t('sgNoRow'), '', doneBtn()) + `<div class="sheet-body"><div class="group top">${rows.join('') || `<div class="empty">${t('sgNoNone')}</div>`}</div><p class="foot">${t('sgNoFoot')}</p></div>`;
+}, { onClose: render });
+A.sgBackOn = d => { const no = sgNo(); S.settings.sgNo = { ...no, [d.k]: no[d.k].filter(x => x !== d.id) }; save(); haptic(); refreshSheet(); };
 // Muscles prioritaires : repris du questionnaire de programme, modifiables ici et dans Réglages → Programme
 A.prioOpen = () => openSheet(() => sheetHead(t('sgPrio'), '', doneBtn()) + `<div class="sheet-body"><div class="qz-head"><h2 class="qz-q">${t('qzPrio')}</h2><p class="qz-sub">${t('qzPrioSub', 3)}</p></div><div class="qz-opts grid">${QZ.find(x => x.k === 'prio').o.map(o => qzOpt(o, myPrio().includes(o[0]), true, 'prioPick')).join('')}</div><p class="foot">${t('prioFoot')}</p></div>`, { onClose: render });
 A.prioPick = d => {
@@ -1367,7 +1399,7 @@ A.finishWorkout = async () => {
   }
   if (done.length) done.at(-1).ss = false;
   const rec = {
-    id: w.id, start: w.start, end: Date.now(), name: w.name, programId: w.programId, dayId: w.dayId, ...(w.plan ? { plan: w.plan } : {}), notes: w.notes,
+    id: w.id, start: w.start, end: Date.now(), name: w.name, programId: w.programId, dayId: w.dayId, ...(w.plan ? { plan: w.plan, planN: w.planN } : {}), notes: w.notes,
     exercises: done.map(e => ({ exId: e.exId, notes: e.notes, ...(e.ss ? { ss: true } : {}), ...(e.from ? { from: e.from } : {}), sets: e.sets.map(s => ({ w: +s.w || 0, r: +s.r || 0, rpe: s.rpe === '' ? '' : +s.rpe, type: s.type, done: true, ...(s.note ? { note: s.note } : {}) })) })),
   };
   // Piment (coffres) : XP doublée pour cette séance (+25 XP de plus)
@@ -4300,7 +4332,7 @@ function settingsHtml() {
   h += '<!--P:session-->' + sec(t('pushSec')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.bell}</span>${t('pushTitle')}`, sub: pushSub(), a: 'pushOpen', chev: true })}</div>`; // v1.59
   h += '<!--P:session-->' + sec(t('remSec')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.clock}</span>${t('remTitle')}`, sub: remindSub(), a: 'remindOpen', chev: true })}</div><p class="foot">${t('remFoot')}</p>`; // v1.36
   h += '<!--P:program-->' + sec(t('myGear')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.gDb}</span>${t('gearShort')}`, right: esc(gearSummary()), a: 'gearOpen', chev: true })}</div><p class="foot">${t('gearFoot')}</p>`;
-  h += '<!--P:program-->' + sec(t('sgPrio')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.target}</span>${t('prioRow')}`, sub: myPrio().length ? esc(myPrio().map(prioName).join(', ')) : t('prioNone'), a: 'prioOpen', chev: true })}</div><p class="foot">${t('prioFoot')}</p>`; // v1.72
+  h += '<!--P:program-->' + sec(t('sgPrio')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.target}</span>${t('prioRow')}`, sub: myPrio().length ? esc(myPrio().map(prioName).join(', ')) : t('prioNone'), a: 'prioOpen', chev: true })}${row({ title: `<span class="row-ic">${ic.x}</span>${t('sgNoRow')}`, right: sgNoCount() || '', a: 'sgNoOpen', chev: true })}</div><p class="foot">${t('prioFoot')}</p>`; // v1.72, v1.73
   h += '<!--P:program-->' + sec(t('qzsSec')) + `<div class="group qzs">${qzsRows()}</div><p class="foot">${t('qzsFoot')}</p>`;
   h += '<!--P:session-->' + sec(t('workoutSec')) + `<div class="group"><div class="frow col-f"><span>${t('effortScale')}</span>${seg('setEffort', rirMode() ? 'rir' : 'rpe', [['rir', t('effRir')], ['rpe', t('effRpe')]])}</div><label class="frow"><span>${t('warmupSetting')}</span><input type="checkbox" switch class="switch" data-c="setWarmup"${st.warmup !== false ? ' checked' : ''}></label>
     <label class="frow"><span>${t('xphSet')}</span><input type="checkbox" switch class="switch" data-c="setExPhotos"${st.exPhotos !== false ? ' checked' : ''}></label>

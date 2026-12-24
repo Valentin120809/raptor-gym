@@ -574,29 +574,38 @@ export function removeLinked(list, i) {
   return list;
 }
 
-// ---- Exercices manqués (v1.72) ----
-// Séances faites depuis `since` avec un programme : exercices prévus ce jour-là, pas faits, et pas rattrapés depuis.
+// ---- Exercices et séries manqués (v1.72, séries depuis la v1.73) ----
+// Séances faites depuis `since` avec un programme : ce qui était prévu ce jour-là, pas fait, et pas rattrapé depuis.
 // progOf(id) → programme suivi (null = supprimé ou désactivé). Un exercice ajouté en séance pour le même muscle compte comme
-// un remplacement. w.plan = exercices prévus au début de la séance (évite de réclamer un exercice ajouté au programme après coup).
+// un remplacement (ses séries comptent). Refait depuis dans une séance de programme : on passe à autre chose ; dans une séance
+// vide : seules les séries faites sont retirées. w.plan / w.planN = exercices et séries prévus au début de la séance
+// (évite de réclamer ce qui a été ajouté au programme après coup).
+// Résultat : left = séries à faire, id = exercice commencé (null si rien n'a été fait).
 export function missedItems(workouts, progOf, exById, since) {
   const recent = workouts.filter(w => w.start >= since).sort((a, b) => b.start - a.start), out = [], seen = new Set();
-  const did = w => (w.exercises || []).filter(e => countSets(e) > 0).map(e => e.exId);
+  const setsBy = w => { const o = {}; for (const e of w.exercises || []) { const n = countSets(e); if (n) o[e.exId] = (o[e.exId] || 0) + n; } return o; };
+  const sum = (o, ids) => ids.reduce((a, id) => a + (o[id] || 0), 0);
   for (const w of recent) {
     const p = w.programId && progOf(w.programId), day = p && p.days.find(d => d.id === w.dayId);
     if (!day) continue;
     const group = it => [it.exId, ...(it.alt || [])];
     const items = day.items.filter(it => it.exId && (!w.plan || group(it).some(id => w.plan.includes(id))));
-    const planned = new Set(items.flatMap(group)), done = did(w), extra = done.filter(id => !planned.has(id));
-    const later = new Set(workouts.filter(x => x.start > w.start).flatMap(did));
+    const planned = new Set(items.flatMap(group)), did = setsBy(w), extra = Object.keys(did).filter(id => !planned.has(id));
+    const later = workouts.filter(x => x.start > w.start).map(x => ({ prog: !!x.programId, did: setsBy(x) }));
     for (const it of items) {
       const g = group(it);
-      if (g.some(id => done.includes(id))) continue;
-      const pm = exById(it.exId)?.primaryMuscles || [];
-      const k = extra.findIndex(id => (exById(id)?.primaryMuscles || []).some(m => pm.includes(m)));
-      if (k >= 0) { extra.splice(k, 1); continue; }
-      if (g.some(id => later.has(id) || seen.has(id))) continue;
-      g.forEach(id => seen.add(id));
-      out.push({ it, day, program: p, date: w.start });
+      if (g.some(id => seen.has(id)) || later.some(x => x.prog && sum(x.did, g))) continue;
+      let id = g.find(x => did[x]) || null, done = sum(did, g);
+      const now = +(id && id !== it.exId && it.altSet?.[id]?.sets || it.sets) || 0, start = w.planN?.[it.exId];
+      const want = start ? Math.min(now, start) : now;
+      if (done < want) {
+        const pm = exById(it.exId)?.primaryMuscles || [], k = extra.findIndex(x => (exById(x)?.primaryMuscles || []).some(m => pm.includes(m)));
+        if (k >= 0) { const x = extra.splice(k, 1)[0]; done += did[x]; id = x; }
+      }
+      const left = want - done - later.reduce((a, x) => a + sum(x.did, id && !g.includes(id) ? [...g, id] : g), 0);
+      if (left <= 0) continue;
+      g.forEach(x => seen.add(x));
+      out.push({ it, day, program: p, date: w.start, id, left, want });
     }
   }
   return out;
