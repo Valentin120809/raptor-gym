@@ -16,7 +16,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.73'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.74'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -988,8 +988,7 @@ function vActive() {
 // ================= Séance vide : idées d'exercices (v1.72) =================
 // 1) exercices sautés dans les séances du programme des 7 derniers jours ; 2) muscles prioritaires (settings.prio) ;
 // 3) muscles sous 10 séries pondérées par semaine (repère de Schoenfeld 2017, déjà utilisé pour les splits et GEN_TARGETS).
-// v1.73 : plus de « % récupéré » ici (aucune étude ne valide un tel score). Critère mesuré : après une séance dure, les reps sont
-// en baisse à 24 h et revenues en moyenne à 48 h (McLester 2003 ; Korak 2015 : 50 % des sujets récupérés à 24 h, 80 % à 48 h).
+// Muscle travaillé il y a moins de 48 h : pas dans « Pas assez de séries » (reps en baisse nette à 24 h, plus à 48 h en moyenne, McLester 2003)
 const SG_MIN = 10, SG_MAX = 20, SG_REST = 48;
 const SG_SLOT = { pecs: 'pec_i', dos: 'lats', delt_lat: 'delt_lat', delt_post: 'delt_post', biceps: 'bi', triceps: 'tri', quads: 'quad_i', ischios: 'ham_curl', fessiers: 'glutes', mollets: 'calves', abdos: 'abs' };
 let sg = { w: null, sel: [], swap: {}, open: false };
@@ -1004,15 +1003,6 @@ function sgVolume(w, since) {
   list.push({ start: w.start, exercises: w.exercises.filter(e => !own(e)).map(e => ({ exId: e.exId, sets: e.sets.filter(s => s.type !== 'w').map(() => ({ done: true, type: 'n' })) })) });
   for (const [m, n] of Object.entries(E.muscleVolume(list, exById, 0).w)) tot[m] = (tot[m] || 0) + n;
   return { tot, planned, any: planned || list.length > 1 };
-}
-// Muscles travaillés (au moins 2 séries pondérées) il y a moins de 48 h → heures depuis la dernière séance qui les a travaillés
-function sgWorked(now = Date.now()) {
-  const n = {}, h = {};
-  S.workouts.forEach(x => {
-    const ago = (now - (x.end || x.start)) / 36e5; if (ago >= SG_REST) return;
-    for (const [m, v] of Object.entries(E.muscleVolume([x], exById, 0).w)) { n[m] = (n[m] || 0) + v; h[m] = Math.min(h[m] ?? SG_REST, Math.max(0, ago)); }
-  });
-  return Object.fromEntries(Object.keys(n).filter(m => n[m] >= 2).map(m => [m, h[m]]));
 }
 // « Ne plus proposer » : settings.sgNo = { ex: [ids], m: [muscles] }
 const sgNo = () => ({ ex: S.settings.sgNo?.ex || [], m: S.settings.sgNo?.m || [] });
@@ -1029,7 +1019,7 @@ function sgPick(m, used) {
 }
 function sgData(w) {
   const since = Date.now() - 7 * 864e5, used = new Set(w.exercises.map(e => e.exId));
-  const wk = sgWorked(), no = sgNo();
+  const wk = Object.fromEntries(recovery().filter(x => x.pct < 80).map(x => [x.m, x.h])), no = sgNo();
   const missed = E.missedItems(S.workouts, id => { const p = P(id); return p && !p.off ? p : null; }, exById, since).map(x => {
     const g = altGroup(x.it); if (g.some(id => used.has(id)) || used.has(x.id)) return null;
     const id = x.id || E.altNext(g, S.workouts, x.it.altMode), e = exById(id); if (!e || no.ex.includes(id)) return null;
@@ -1045,9 +1035,9 @@ function sgData(w) {
     used.add(e.id);
     return { k, id: e.id, m, cfg: { sets }, h: wk[m] ?? null, sub: name + ' · ' + t(planned ? 'sgPlanned' : 'sgDone7', fmtSets(tot[m] || 0)) };
   };
-  const prio = myPrio().map(k => [k, PRIO[k].main]).filter(([, m]) => !has(m) && (tot[m] || 0) < SG_MAX).map(([k, m]) => mk('p', m, 3, prioName(k))).filter(Boolean).sort((a, b) => (a.h != null) - (b.h != null));
+  const prio = myPrio().map(k => [k, PRIO[k].main]).filter(([, m]) => !has(m) && (tot[m] || 0) < SG_MAX).map(([k, m]) => mk('p', m, 3, prioName(k))).filter(Boolean).sort((a, b) => (a.h != null && a.h < SG_REST) - (b.h != null && b.h < SG_REST));
   const pm = myPrio().map(k => PRIO[k].main);
-  const low = !any ? [] : Object.keys(SG_SLOT).filter(m => !pm.includes(m) && !has(m) && SG_MIN - (tot[m] || 0) >= 1.5 && wk[m] == null && !no.m.includes(m))
+  const low = !any ? [] : Object.keys(SG_SLOT).filter(m => !pm.includes(m) && !has(m) && SG_MIN - (tot[m] || 0) >= 1.5 && !(wk[m] < SG_REST) && !no.m.includes(m))
     .sort((a, b) => (tot[a] || 0) - (tot[b] || 0)).slice(0, 4).map(m => mk('l', m, Math.min(4, Math.max(2, Math.ceil(SG_MIN - (tot[m] || 0)))), L(MUSCLES[m]))).filter(Boolean);
   return { missed, prio, low, planned };
 }
@@ -1058,8 +1048,8 @@ function sgHtml(w) {
   if (w.exercises.length && !sg.open) return `<div class="pad sg-more"><button class="txt acc center" data-a="sgShow">${ic.spark}<span>${t('sgMore')}</span></button></div>`;
   const d = sgData(w), all = [...d.missed, ...d.prio, ...d.low];
   sg.sel = sg.sel.filter(k => all.some(x => x.k === k));
-  const line = x => { const on = sg.sel.includes(x.k), tired = x.h != null;
-    return `<div class="sg-row${on ? ' on' : ''}"><button class="sg-main" data-a="sgToggle" data-k="${esc(x.k)}" aria-pressed="${on}"><span class="qz-box${on ? ' on' : ''}">${on ? ic.check : ''}</span><span class="sg-t"><b>${esc(exName(x.id))}</b><small>${esc(x.sub)}</small><small>${sgPlan(x)}${tired ? ` · <span class="sg-tired">${t('sgTired', Math.max(1, Math.round(x.h)))}</span>` : ''}</small></span></button>${x.m ? `<button class="icon-btn sm" data-a="sgSwap" data-k="${esc(x.k)}" data-m="${x.m}" data-id="${esc(x.id)}" aria-label="${t('swapEx')}">${ic.swap}</button>` : ''}<button class="icon-btn sm sg-x" data-a="sgHideEx" data-k="${esc(x.k)}" data-id="${esc(x.id)}" aria-label="${t('sgNever')}">${ic.x}</button></div>`; };
+  const line = x => { const on = sg.sel.includes(x.k), seen = x.h != null;
+    return `<div class="sg-row${on ? ' on' : ''}"><button class="sg-main" data-a="sgToggle" data-k="${esc(x.k)}" aria-pressed="${on}"><span class="qz-box${on ? ' on' : ''}">${on ? ic.check : ''}</span><span class="sg-t"><b>${esc(exName(x.id))}</b><small>${esc(x.sub)}</small><small>${sgPlan(x)}${seen ? ` · <span class="${x.h < SG_REST ? 'sg-tired' : ''}">${t('sgTired', x.h, recPct(x.h))}</span>` : ''}</small></span></button>${x.m ? `<button class="icon-btn sm" data-a="sgSwap" data-k="${esc(x.k)}" data-m="${x.m}" data-id="${esc(x.id)}" aria-label="${t('swapEx')}">${ic.swap}</button>` : ''}<button class="icon-btn sm sg-x" data-a="sgHideEx" data-k="${esc(x.k)}" data-id="${esc(x.id)}" aria-label="${t('sgNever')}">${ic.x}</button></div>`; };
   const block = (title, l, foot = '') => l.length ? sec(title) + `<div class="group sg">${l.map(line).join('')}</div>${foot ? `<p class="foot">${foot}</p>` : ''}` : '';
   let h = '';
   if (d.missed.length) h += block(t('sgMissed'), d.missed, t('sgMissedFoot'));
@@ -5466,24 +5456,40 @@ A.formSave = () => {
 };
 C.setForm = (d, el) => { S.settings.form = el.checked; save(); haptic(); };
 
-// ---------- Récupération par muscle (estimation : 48 h petits muscles, 72 h gros muscles) ----------
-const BIG_M = ['quads', 'ischios', 'fessiers', 'dos', 'pecs', 'lombaires'];
+// ---------- Récupération par muscle (v1.74) : heures depuis la dernière séance + pourcentage mesuré ----------
+// RCV = part des pratiquants qui avaient retrouvé toutes leurs reps après ce délai : 0 % à 24 h, 40 % à 48 h, 80 % à 72 h et à 96 h
+// (McLester 2003, 10 hommes entraînés, 8 exercices, 3 séries à l'échec ; chiffres repris par Bishop 2008, J Strength Cond Res).
+// Rien n'a été mesuré entre ces délais : on garde le dernier palier atteint, sans interpoler (avant 24 h : 0).
+const RCV = [[0, 0], [24, 0], [48, 40], [72, 80]], RCV_END = 96;
+const recPct = h => RCV.filter(x => h >= x[0]).at(-1)[1];
+const recNext = h => RCV.find(x => x[0] > h && x[1] > recPct(h)) || null;
+// Une séance compte pour un muscle à partir de 2 séries pondérées. h = heures entières depuis la fin de la dernière.
 function recovery(now = Date.now()) {
-  const ld = {}, until = {};
-  S.workouts.filter(w => now - w.start < 72 * 36e5).forEach(w => {
-    const h = (now - (w.end || w.start)) / 36e5;
-    w.exercises.forEach(e => {
-      const ex = exById(e.exId), n = E.countSets(e); if (!n) return;
-      const add = (m, k) => { const R = BIG_M.includes(m) ? 72 : 48, rem = 1 - h / R; if (rem <= 0) return; ld[m] = (ld[m] || 0) + n * k * rem; until[m] = Math.max(until[m] || 0, R - h); };
-      E.coefMuscles(ex).forEach(m => { const c = E.coefOf(ex, m); if (c) add(m, c); }); // v1.57 : mêmes coefficients que le volume
-    });
+  const ago = {};
+  S.workouts.forEach(w => {
+    const h = Math.max(0, (now - (w.end || w.start)) / 36e5); if (h >= RCV_END) return;
+    for (const [m, v] of Object.entries(E.muscleVolume([w], exById, 0).w)) if (v >= 2) ago[m] = Math.min(ago[m] ?? RCV_END, h);
   });
-  return Object.keys(ld).map(m => ({ m, pct: Math.max(0, Math.round(100 * (1 - Math.min(1, ld[m] / 10)))), h: Math.ceil(until[m]) })).filter(x => x.pct < 100).sort((a, b) => a.pct - b.pct);
+  return Object.entries(ago).map(([m, x]) => { const h = Math.floor(x), n = recNext(h); return { m, h, pct: recPct(h), next: n ? { pct: n[1], h: n[0] - h } : null }; }).sort((a, b) => a.h - b.h);
 }
+const recAgo = x => t('recAgo', x.h) + (x.next ? ' · ' + t('recNext', x.next.pct, x.next.h) : '');
+// Les heures avancent toutes seules : vérifié chaque minute et au retour dans l'appli ; on redessine seulement si une heure a changé
+let recSig = '', recMin = 0;
+const rcvKey = () => S.workouts.length ? recovery().map(x => x.m + x.h).join() : '';
+function recRoll(force) {
+  const m = Math.floor(Date.now() / 60000); if ((!force && m === recMin) || document.hidden) return;
+  recMin = m;
+  const shown = (tab === 'workout' && (!S.active || wkMin || S.active.free)) || (tab === 'progress' && progSeg === 'week' && wkView === 'rec');
+  if (!shown || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) return; // jamais pendant une saisie
+  const k = rcvKey(); if (k === recSig) return;
+  const first = !recSig; recSig = k; if (!first || force) render();
+}
+setInterval(recRoll, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) recRoll(true); });
 function recoveryHtml() {
   const list = recovery();
   let h = recBodyHtml(list); // v1.38
-  h += list.length ? `<div class="group rec-list">${list.map(x => `<div class="rec-row"><span class="rec-n">${esc(L(MUSCLES[x.m]))}</span><span class="rec-bar"><i class="${x.pct < 50 ? 'r1' : x.pct < 85 ? 'r2' : 'r3'}" style="width:${Math.max(4, x.pct)}%"></i></span><span class="rec-v mono">${x.pct} %</span><small>${t('recIn', x.h)}</small></div>`).join('')}</div>` : `<div class="group"><div class="empty">${t('recNone')}</div></div>`;
+  h += list.length ? `<div class="group rec-list">${list.map(x => `<div class="rec-row"><span class="rec-n">${esc(L(MUSCLES[x.m]))}</span><span class="rec-bar"><i class="${x.pct < 40 ? 'r1' : x.pct < 80 ? 'r2' : 'r3'}" style="width:${Math.max(4, x.pct)}%"></i></span><span class="rec-v mono">${x.pct} %</span><small>${recAgo(x)}</small></div>`).join('')}</div>` : `<div class="group"><div class="empty">${t('recNone')}</div></div>`;
   return h + `<p class="foot">${t('recFoot')}</p>`;
 }
 
@@ -5996,7 +6002,7 @@ function coachContext() {
   if (prog) lines.push(`Program "${prog.name}": ` + prog.days.map(d => `${d.name} = ${d.items.filter(x => x.exId).map(x => `${exById(x.exId).name.en} ${x.sets}x${x.min}-${x.max}`).join(', ')}`).join(' | '));
   if (ws.length) lines.push('Last workouts: ' + ws.map(w => `${dayKey(w.start)} ${w.name}: ` + w.exercises.map(e => `${exById(e.exId).name.en} ${E.workSets(e).map(s => `${s.w}x${s.r}`).join(' ')}`).join('; ')).join(' || '));
   const rc = recovery().slice(0, 6);
-  if (rc.length) lines.push('Muscles still recovering: ' + rc.map(x => `${x.m} ${x.pct}%`).join(', '));
+  if (rc.length) lines.push('Hours since each muscle was last trained: ' + rc.map(x => `${x.m} ${x.h} h`).join(', ') + '. (Study: 0% of trained men had regained all their reps after 24 h, 40% after 48 h, 80% after 72 h.)');
   return lines.join('\n');
 }
 // v1.43 : historique. S.aiChats = [{ id, ts, at, title, msgs }], S.aiCur = discussion affichée (null = nouvelle). Jamais exporté.
@@ -6217,15 +6223,15 @@ C.setExPhotos = (d, el) => { S.settings.exPhotos = el.checked; save(); haptic();
 // ================= Récupération sur le corps + séances prêtes =================
 function recBodyHtml(list) {
   const lv = {}; Object.keys(MUSCLES).forEach(m => { lv[m] = 'rv0'; });
-  list.forEach(x => { lv[x.m] = x.pct < 50 ? 'rv1' : x.pct < 85 ? 'rv2' : 'rv3'; });
+  list.forEach(x => { lv[x.m] = x.pct < 40 ? 'rv1' : x.pct < 80 ? 'rv2' : 'rv3'; });
   return `<div class="group rcb"><div class="anat">${['front', 'back'].map(v => `<figure>${bodySvg(v, { lvl: lv, act: 'recTap' })}</figure>`).join('')}</div><div class="legend rcb-lg"><span><i class="lg rv1"></i>${t('rcbTired')}</span><span><i class="lg rv2"></i>${t('rcbMid')}</span><span><i class="lg rv3"></i>${t('rcbAlmost')}</span><span><i class="lg rv0"></i>${t('rcbFresh')}</span></div></div>`;
 }
-A.recTap = d => { const x = recovery().find(r => r.m === d.k); toast(`${L(MUSCLES[d.k]) || d.k} · ${x ? x.pct + ' % · ' + t('recIn', x.h) : t('rcbFresh')}`); };
+A.recTap = d => { const x = recovery().find(r => r.m === d.k); toast(`${L(MUSCLES[d.k]) || d.k} · ${x ? x.pct + ' % · ' + recAgo(x) : t('rcbFresh')}`); };
 function dayReady(day) {
   const ms = [...new Set(day.items.flatMap(x => x.exId ? exById(x.exId).primaryMuscles : []))]; if (!ms.length) return '';
-  const rc = recovery(), pc = ms.map(m => rc.find(r => r.m === m)?.pct ?? 100), avg = Math.round(pc.reduce((a, b) => a + b, 0) / pc.length);
-  if (avg >= 95) return '';
-  return ` · <span class="${avg < 60 ? 'danger' : 'warn'}">${t('rdyPct', avg)}</span>`;
+  // Le muscle travaillé le plus récemment décide ; plus rien d'affiché à partir de 72 h (80 %, le palier le plus haut mesuré)
+  const x = recovery().find(y => ms.includes(y.m)); if (!x || x.pct >= 80) return '';
+  return ` · <span class="${x.pct < 40 ? 'danger' : 'warn'}">${t('rdyPct', x.pct, x.h)}</span>`;
 }
 
 // ================= Ton année (façon « Wrapped ») =================

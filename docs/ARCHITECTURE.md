@@ -46,7 +46,7 @@
 - **Épaules** : delt_ant / lat / post distincts (clipPath `DELT`) ; priorité Épaules = côté + arrière.
 - **Fiche exercice** : toucher un muscle reste sur la fiche ; en séance menu ⋯ → Voir la fiche.
 - **Nommage** : chaque variante est un exercice, précision entre parenthèses, ni doublon ni double parenthèse.
-- **Design** : thème Auto/Clair/Sombre, 11 accents + perso, saisons Tout/Fêtes/Non, halo ; chaleur 7 j : gris 0, rouge 1-5, jaune 6-9, vert 10-20, violet 20+ ; récupération rouge < 50 %, jaune < 85 %, vert clair < 100 %.
+- **Design** : thème Auto/Clair/Sombre, 11 accents + perso, saisons Tout/Fêtes/Non, halo ; chaleur 7 j : gris 0, rouge 1-5, jaune 6-9, vert 10-20, violet 20+ ; récupération rouge 0 %, jaune 40 %, vert clair 80 % (1.74).
 - Versions 1.8-1.11 : notes par série, photos, supersets, partage par code, objectifs, comparaison, bilan ; barre Liquid Glass ; éditeur de programme ; `A.pickColor` (rien enregistré avant OK).
 
 ## Vérification complète (après chaque changement)
@@ -59,7 +59,7 @@
 - Caméra redemandée à chaque lancement (réglage 1.40) ; Open Food Facts rempli par des bénévoles.
 - Avatar : lunettes longues de profil, short gris de dos (tenue dorée). Animations : clamshell simplifiée, écartés à plat et décliné vus du dessus, archer sans rotation du buste, sumo et barre hexagonale dessinés comme le soulevé de terre.
 - Micronutriments estimés ; pas de besoins grossesse/âge. .ics créés une fois ; défis pas mis à jour seuls.
-- Récupération 48/72 h estimée ; forme saisie à la main ; import CSV approximatif.
+- Récupération : % mesuré par palier (1.74) ; forme saisie à la main ; import CSV approximatif.
 - IA : service gratuit (50 demandes/jour OpenRouter sans crédit ; OpenRouter et Groq 18 ans et plus, d'après le texte `aiAge` de l'appli), jamais testée en vrai ; photos pas hors ligne ; niveaux de force adultes ; masse grasse US Navy ; minuteur en pause écran verrouillé.
 - QCM : 3 priorités ou 45 min → séance parfois plus longue ; photo reverse_curl_ez à la barre droite, pushdown_uni en supination ; prix des marques vieillissants ; BK « Gaufrette Fries M » 247 kcal (officiel).
 - Tasty Crousty entièrement estimé (≥ ± 25 %).

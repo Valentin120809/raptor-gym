@@ -6,7 +6,7 @@
 
 ## Pistes après la 1.73
 - Séance vide : jamais testée sur le vrai iPhone.
-- Le % de récupération (Corps → Récupération, « prêt à X % » sur l'accueil, coach IA) reste une estimation non prouvée, dite comme telle : demander à Valentin s'il veut le remplacer par les heures depuis la dernière séance (repères 24 h / 48 h), comme dans la séance vide.
+- Récupération (1.74) : % mesuré partout, heures vivantes ; jamais testé sur le vrai iPhone.
 
 ## Pistes après la 1.71
 - Repos : proposer d'allonger le repos d'un exercice quand les reps chutent beaucoup d'une série à l'autre (plus fiable que le sexe). Repos du QCM endurance (45 à 75 s) laissés tels quels.

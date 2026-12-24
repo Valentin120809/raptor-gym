@@ -59,7 +59,7 @@ try:
         # ---- Accueil ----
         ok(pg.locator('.tiles .tile').count() == 6, 'Accueil : 6 outils (minuteur et coach en plus)')
         ok('Ton année 2026 est prête' in main(), 'carte « Ton année » en décembre')
-        ok(re.search(r'prêt à \d+ %', main()) is not None, 'séance du programme : « prêt à X % » (récupération)')
+        ok(re.search(r'récup\. (0|40) % \(\d+ h\)', main()) is not None, 'séance du programme : « prêt à X % » (récupération)')
         pg.screenshot(path='/tmp/t138_home.png', full_page=True)
         # Ton année
         pg.locator('.sug [data-a="yrOpen"]').click(); pg.wait_for_timeout(600)
