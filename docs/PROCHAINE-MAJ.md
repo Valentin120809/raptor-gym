@@ -4,6 +4,10 @@
 
 **Avant de commencer** : la 1.59 est en ligne (cache v66, prochaine version v67), voir docs/MAJ-1.59.md et worker/README.md ; avant : 1.58 (docs/MAJ-1.58.md), 1.57 (docs/MAJ-1.57.md et docs/COEFFICIENTS.md). Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
 
+## Pistes après la 1.65
+- Titres de l'avatar : noms et seuils choisis sans lui, à ajuster s'il veut. Pas testés sur le vrai iPhone.
+- Widget iPhone : Valentin a dit d'oublier (24 déc.).
+
 ## Pistes après la 1.64
 - 1.64 : sélecteur « Séries prévues / Récupération » en haut de Corps → Semaine, à tester sur iPhone.
 - Jamais testé sur le vrai iPhone : quêtes du jour, défis cochés tout seuls, compléments dans les jauges, % de la semaine.
@@ -74,6 +78,6 @@ Quêtes du jour / de la semaine qui tournent ; chaînes de quêtes avec titre ; 
 - Tasty Crousty : affiner les estimations si Valentin pèse une barquette (Daily / Original).
 - Confirmer que « Archer » = l'exercice qu'il voulait.
 - Marques pour protéine végétale, caséine, électrolytes (prix français fiables à trouver) ; revérifier les prix de js/brands.js tous les quelques mois.
-- Plus de photos d'exercices (46 sans photo).
+- Photos d'exercices : 38 sans photo (aucune photo fidèle dans free-exercise-db).
 - Tester l'IA avec une vraie clé sur l'iPhone (analyse de repas, coach, idées de repas, analyse de séance).
 - Pas / sommeil par raccourci iOS : bloqué (le raccourci ouvre Safari, données séparées de l'appli installée).

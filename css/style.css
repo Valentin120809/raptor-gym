@@ -938,6 +938,11 @@ html.dark .lv-A { color: #34D399; }
 .av-id { text-align: center; margin-top: 10px; }
 .av-name { display: inline-flex; align-items: center; gap: 6px; font-size: 1.3rem; font-weight: 700; }
 .av-name svg { width: 16px; height: 16px; color: var(--label3); }
+.av-title { display: inline-block; margin-top: 6px; font-size: 0.8rem; font-weight: 600; padding: 3px 12px; border-radius: 999px; background: var(--fill); color: var(--label2); }
+.av-title.rk1, .tt-rank.rk1 { background: #8d5a3b; color: #fff; }
+.av-title.rk2, .tt-rank.rk2 { background: #6b7280; color: #fff; }
+.av-title.rk3, .tt-rank.rk3 { background: #e8c24a; color: #2b2100; }
+.tt-rank { font-size: 0.68rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; margin-left: 4px; }
 .av-id > span { display: block; color: var(--label2); font-size: 0.86rem; margin-top: 2px; }
 .av-xp { display: flex; align-items: center; gap: 10px; margin: 10px 8px 2px; }
 .av-xp .mbar-track { flex: 1; margin: 0; height: 10px; border-radius: 5px; }

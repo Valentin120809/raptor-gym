@@ -3581,7 +3581,7 @@ function vAvatar() {
   const g = S.game, st = gameStats(), stage = avStage(), lv = AV.levelOf(totalXp()), next = AV.STAGES[stage + 1];
   h += `<section class="av-top"><div class="av-pills"><span class="gpill acc">${ic.claw}<b>${nf(g.coins, 0)}</b></span><span class="av-pills-r">${g.pep ? `<button class="gpill pep" data-a="avPepInfo">${AV.itemHtml('it_pep', 'pill-ic')}<b>${g.pep}</b></button>` : ''}<button class="gpill" data-a="avSeg" data-k="chests">${ic.chest}<b>${boxN()}</b></button></span></div>`;
   h += `<div class="av-stage-w"><button class="av-stage" data-a="avCheer" aria-label="${t('avCheerLbl')}">${avScene()}</button><button class="av-turn glass" data-a="avTurn" aria-label="${t('avTurn')}">${ic.turn}<span>${t('avTurn')}</span></button></div><div class="av-bubble" id="avBubble" hidden></div>`;
-  h += `<div class="av-id"><button class="av-name" data-a="avRename">${esc(g.name || t('avHeroName'))}${ic.edit}</button><span>${esc(L(AV.stageName(stage, g.sex)))} · ${t('avLvl', lv.lvl)}</span></div>`;
+  h += `<div class="av-id"><button class="av-name" data-a="avRename">${esc(g.name || t('avHeroName'))}${ic.edit}</button><span>${esc(L(AV.stageName(stage, g.sex)))} · ${t('avLvl', lv.lvl)}</span>${titleChip(st)}</div>`;
   h += `<div class="av-xp"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * lv.rest / lv.need)}%"></div></div><span class="mono">${lv.rest} / ${lv.need} XP</span></div></section>`;
   // Parcours : les 5 formes
   h += `<div class="av-path">${AV.STAGES.map((x, i) => `<div class="av-step${i === stage ? ' on' : i < stage ? ' done' : ''}"><span class="av-step-fig">${AV.heroHtml(i, {}, 0.62, { sex: g.sex })}</span><b>${esc(L(AV.stageName(i, g.sex)))}</b><span>${x.n ? tn('avNSess', x.n) : t('avFromStart')}</span></div>`).join('')}</div>`;
@@ -3594,6 +3594,25 @@ function vAvatar() {
   else h += avChests();
   return h;
 }
+// v1.65 : titre choisi sous le nom de l'avatar
+const RANKS = ['', 'rkBronze', 'rkSilver', 'rkGold'];
+function titleChip(st) {
+  const x = AV.TITLES.find(v => v.id === S.game.title), r = x ? AV.titleRank(x, st) : 0;
+  return `<button class="av-title rk${r}" data-a="avTitles">${r ? esc(L(x.name)) + ' · ' + t(RANKS[r]) : t('ttChoose')}</button>`;
+}
+function titlesHtml() {
+  const st = gameStats();
+  const rows = AV.TITLES.map(x => {
+    const r = AV.titleRank(x, st), next = x.tiers[r], on = S.game.title === x.id && r > 0;
+    const v = Math.floor(x.get(st) || 0), num = n => x.id === 'kg' ? kw(n, 0) : nf(n, 0);
+    const goal = next ? `${num(Math.min(v, next))} / ${num(next)} ${esc(L(x.how))}` : `${num(v)} ${esc(L(x.how))}`;
+    const bar = next ? `<div class="q-bar"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * v / next)}%"></div></div></div>` : '';
+    return `<div class="row tt${r ? ' go' : ''}"${r ? ` data-a="avTitle" data-id="${x.id}" role="button" tabindex="0" aria-pressed="${on}"` : ''}><div class="row-main"><div class="row-title">${esc(L(x.name))}${r ? ` <span class="tt-rank rk${r}">${t(RANKS[r])}</span>` : ''}</div><div class="row-sub wrap">${goal}</div>${bar}</div>${on ? `<span class="q-ok">${ic.check}</span>` : ''}</div>`;
+  }).join('');
+  return sheetHead(t('ttTitle'), '', doneBtn()) + `<div class="sheet-body"><div class="group top">${rows}</div><p class="foot">${t('ttFoot')}</p></div>`;
+}
+A.avTitles = () => openSheet(titlesHtml);
+A.avTitle = d => { S.game.title = S.game.title === d.id ? '' : d.id; save(); haptic(); refreshSheet(); render(); };
 function questRow(q, st) {
   const v = qVal(q, st), done = v >= q.goal, cl = qClaimed(q);
   const rw = `<span class="rw">${ic.claw}${q.c}</span><span class="rw">${q.x} XP</span>${q.ch ? `<span class="rw ch box-${q.ch}">${AV.itemHtml(AV.CHEST[q.ch].img, 'rw-ic')}</span>` : ''}${q.bg ? `<span class="rw bgrw"><img class="rw-bg" src="img/av/${q.bg}.png" alt="">${esc(L(AV.ITEM[q.bg].name))}</span>` : ''}`;
@@ -4024,7 +4043,7 @@ function settingsHtml() {
   h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
   h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.64.2' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.65' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 // v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
@@ -4037,7 +4056,7 @@ const SET_PAGES = [
   ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
   ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
-  ['about', 'about', () => ic.info, () => '1.64.2'],
+  ['about', 'about', () => ic.info, () => '1.65'],
 ];
 function vSettings() {
   const html = settingsHtml(), pages = {};

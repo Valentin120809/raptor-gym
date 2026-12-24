@@ -276,6 +276,20 @@ export const QUESTS = [
 export const QUEST = Object.fromEntries(QUESTS.map(q => [q.id, q]));
 // v1.22 : quêtes qui offrent une salle (décor)
 ITEMS.filter(x => x.quest).forEach(x => { if (QUEST[x.quest]) QUEST[x.quest].bg = x.id; else throw new Error('quête inconnue ' + x.quest); });
+// v1.65 : titres à afficher sous le nom, 3 rangs (bronze, argent, or), calculés sur les statistiques
+const TT = (id, fr, en, it, get, tiers, how) => ({ id, name: T3(fr, en, it), get, tiers, how: T3(...how) });
+export const TITLES = [
+  TT('workouts', 'Pilier de salle', 'Gym regular', 'Colonna della palestra', s => s.workouts, [10, 50, 200], ['séances terminées', 'workouts done', 'allenamenti completati']),
+  TT('weeks', 'Flamme continue', 'Unbroken flame', 'Fiamma continua', s => s.weeks, [4, 12, 52], ['semaines d’affilée', 'weeks in a row', 'settimane di fila']),
+  TT('kg', 'Force de la nature', 'Force of nature', 'Forza della natura', s => s.kg, [10000, 100000, 500000], ['soulevés au total', 'lifted in total', 'sollevati in totale']),
+  TT('reps', 'Moteur à reps', 'Rep machine', 'Motore da ripetizioni', s => s.reps, [2000, 15000, 40000], ['reps au total', 'reps in total', 'ripetizioni in totale']),
+  TT('prs', 'Chasse aux records', 'Record hunter', 'Caccia ai record', s => s.prs, [5, 30, 60], ['records battus', 'records beaten', 'record battuti']),
+  TT('ex', 'Touche-à-tout', 'All-rounder', 'Tuttofare', s => s.exN, [10, 25, 50], ['exercices différents', 'different exercises', 'esercizi diversi']),
+  TT('food', 'Carnet nickel', 'Spotless log', 'Diario impeccabile', s => s.nutriDays, [7, 30, 100], ['jours de repas notés', 'days of meals logged', 'giorni di pasti annotati']),
+  TT('dino', 'Meute de dinos', 'Dino pack', 'Branco di dino', s => s.dinoAll, [3, 8, 13], ['dinos dans la collection', 'dinos in the collection', 'dino nella collezione']),
+];
+export const titleRank = (x, st) => x.tiers.filter(n => x.get(st) >= n).length;
+
 // Phrases quand on touche l'avatar : soutien, jamais de pression
 export const CHEERS = [
   T3('Chaque séance compte, même les petites.', 'Every workout counts, even the small ones.', 'Ogni allenamento conta, anche quelli piccoli.'),
