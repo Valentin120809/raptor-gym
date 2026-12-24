@@ -545,3 +545,31 @@ export function altInfo(group, workouts, mode, now = Date.now()) {
   return days >= need ? { next: rot, cur, from, left: 0 } : { next: cur, cur, from, left: need - days };
 }
 export const altNext = (group, workouts, mode, now) => altInfo(group, workouts, mode, now).next;
+
+// ---- Supersets (v1.69) : `x.ss` = relié au suivant ----
+// Déplacer d'un cran : à l'intérieur d'un superset les deux exercices s'échangent ; sinon le superset bouge en bloc
+// (et un exercice seul passe par-dessus un superset entier). Avant, un déplacement ou une suppression pouvait lier deux exercices au hasard.
+const setSs = (x, v) => { if (v || x.ss) x.ss = !!v; };
+export function moveLinked(list, i, dir) {
+  const j = i + dir;
+  if (!list[i] || !list[j]) return list;
+  setSs(list.at(-1), false);
+  const block = k => { let a = k, b = k; while (a > 0 && list[a - 1].ss) a--; while (b < list.length - 1 && list[b].ss) b++; return [a, b]; };
+  const [a, b] = block(i);
+  if (j >= a && j <= b) {
+    const si = list[i].ss, sj = list[j].ss;
+    [list[i], list[j]] = [list[j], list[i]];
+    setSs(list[i], si); setSs(list[j], sj);
+    return list;
+  }
+  const [c, d] = block(j), lo = Math.min(a, c), hi = Math.max(b, d), mid = Math.max(a, c);
+  list.splice(lo, hi - lo + 1, ...list.slice(mid, hi + 1), ...list.slice(lo, mid));
+  return list;
+}
+export function removeLinked(list, i) {
+  if (!list[i]) return list;
+  if (i > 0 && !list[i].ss) setSs(list[i - 1], false); // dernier du superset : le précédent n'est plus relié à personne
+  list.splice(i, 1);
+  if (list.length) setSs(list.at(-1), false);
+  return list;
+}

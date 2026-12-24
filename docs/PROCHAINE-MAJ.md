@@ -4,6 +4,10 @@
 
 **Avant de commencer** : la 1.59 est en ligne (cache v66, prochaine version v67), voir docs/MAJ-1.59.md et worker/README.md ; avant : 1.58 (docs/MAJ-1.58.md), 1.57 (docs/MAJ-1.57.md et docs/COEFFICIENTS.md). Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
 
+## Pistes après la 1.69
+- À vérifier sur le vrai iPhone : défilement vers la série suivante après une coche, zones de toucher, sous-titres sur deux lignes.
+- Pas traité : l'avatar du repos peut encore cacher la coche de la série d'après la suivante ; « L 34 g » peut se couper en fin de ligne dans les recettes.
+
 ## Pistes après la 1.67
 - Carnet : jamais testé sur le vrai iPhone (lecteur plein écran, liens, hors connexion). Suites possibles : lien vers la fiche 48 quand un exercice stagne, fiche 5 pendant le repos, inclure les fiches « lues » dans la sauvegarde.
 - Rien n'est payant et rien ne doit l'être avant le 12 août 2027 (décision de Valentin, encore à réfléchir).

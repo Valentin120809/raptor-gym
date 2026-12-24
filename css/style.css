@@ -1066,7 +1066,7 @@ html.dark .av-step:not(.done):not(.on) .spr.body, html.dark .spr.shadow { filter
 .chest-card:not(.has) .chest-ic .spr { filter: grayscale(1); opacity: .45; }
 .chest-card b { font-size: 0.86rem; line-height: 1.2; }
 .chest-card .chest-n { font-size: 0.75rem; color: var(--label2); font-weight: 600; }
-.chest-card .chest-what { font-size: 0.7rem; color: var(--label3); line-height: 1.3; }
+.chest-card .chest-what { font-size: 0.7rem; color: var(--label2); line-height: 1.3; }
 .chest-card .btn-primary { margin-top: 6px; padding: 7px 14px; }
 .pep-ic .spr { width: 26px; }
 .loot-row { display: flex; justify-content: center; align-items: flex-end; gap: 14px; margin-top: 6px; flex-wrap: wrap; }
@@ -1776,7 +1776,7 @@ html[data-look="clean"] .sec { font-size: .7rem; font-weight: 600; letter-spacin
 html[data-look="clean"] .sec::after { content: ''; flex: 1; height: 1px; background: linear-gradient(to right, color-mix(in srgb, var(--accent) 35%, transparent), transparent); }
 html[data-look="clean"] .sec.flat::after, html[data-look="clean"] .sec-row .sec::after { display: none; }
 html[data-look="clean"] :is(.group, .tile, .stat, .card) { box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 12%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent); }
-html[data-look="clean"] .stat b { font-family: Didot, "Bodoni 72", ui-serif, serif; font-weight: 400; font-size: 1.5em; }
+html[data-look="clean"] .stat b { font-family: Didot, "Bodoni 72", ui-serif, serif; font-weight: 400; font-size: 1.5em; font-size: min(1.5em, calc(170cqw / var(--n, 6))); }
 html[data-look="clean"] .btn-primary { letter-spacing: .06em; font-weight: 600; }
 html[data-look="clean"] .tabbar { box-shadow: 0 12px 34px rgba(226,125,150,.22), inset 0 0 0 1px rgba(255,255,255,.7); }
 html[data-look="clean"] .tabbar button.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
@@ -1982,3 +1982,29 @@ button.row[aria-pressed="true"] .cf-v { color: var(--accent); }
 .carnet-bar { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 16px; }
 .carnet-bar .txt { min-height: 44px; padding: 0 12px 0 0; }
 .carnet-wrap iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
+
+/* ===== v1.69 : finitions ===== */
+/* Sous-titres : deux lignes au lieu de « … » */
+.row-sub { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.32; }
+.row-sub.wrap, .row.wrap-sub .row-sub { display: block; -webkit-line-clamp: none; }
+/* Sous-titre aligné sous le titre, pas sous l'icône */
+.row-main:has(> .row-title > .row-ic) > .row-sub { padding-left: 28px; }
+.set-hub .row-main:has(> .row-title > .row-ic) > .row-sub { padding-left: 40px; margin-top: -4px; }
+.foot + .group { margin-top: 16px; }
+/* Chiffres jamais coupés : la taille suit la longueur (--n) et la largeur de la case */
+.stat { container-type: inline-size; }
+.stat b { font-size: min(1.176rem, calc(170cqw / var(--n, 6))); }
+/* Zones de toucher plus grandes, sans rien changer à l'œil */
+.sug-x, .sug-btn, .ex-name, .rir-chip, .ex-actions .txt, .sd-dose, .wt-lab { position: relative; }
+.sug-x::after, .sug-btn::after, .ex-name::after, .rir-chip::after, .ex-actions .txt::after, .sd-dose::after, .wt-lab::after { content: ''; position: absolute; inset: -8px 0; }
+.sug-x::after { inset: -12px -10px -12px -4px; }
+.ex-name::after { inset: -8px 0 -4px; }
+.rir-chip::after { inset: -4px -6px -8px; }
+.prev { align-self: stretch; }
+@media (max-width: 350px) { .prev { font-size: 0.735rem; letter-spacing: -.02em; } }
+.sug-btn.alt { background: var(--card); }
+/* Interrupteurs dessinés quand le navigateur n'a pas ceux d'iOS (17.4+) */
+html.no-sw input.switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 51px; height: 31px; border-radius: 999px; background: color-mix(in srgb, var(--label) 16%, transparent); transition: background .2s; cursor: pointer; }
+html.no-sw input.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); transition: transform .2s; }
+html.no-sw input.switch:checked { background: var(--green); }
+html.no-sw input.switch:checked::after { transform: translateX(20px); }
