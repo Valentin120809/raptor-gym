@@ -1,5 +1,5 @@
 import { EXERCISES, MUSCLES, EQUIPMENT, FOODS, MUSCLE_INFO, FOOD_CATS, FOCUS, FOOD_BASE_N } from './data.js';
-import { SLOTS, SPLITS, slotLists, defRange, slotRest, autoRest, quizPlan, weeklySlotSets, rirTarget, PRIO } from './splits.js';
+import { SLOTS, SPLITS, slotLists, slotMatch, defRange, slotRest, autoRest, quizPlan, weeklySlotSets, rirTarget, PRIO } from './splits.js';
 import { GEAR, GEAR_KEYS, gearOk, gearLimited, LEGACY_EQ } from './gear.js';
 import { SUPPS, SUPP, suppAdvice, monthCost } from './supps.js';
 import * as AV from './avatar.js';
@@ -16,7 +16,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.71'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.72'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -931,7 +931,7 @@ function quickToggles() {
 }
 A.qSound = () => { S.settings.sound = !S.settings.sound; save(); if (S.settings.sound) { unlockAudio(); beep(); } document.querySelectorAll('.quick').forEach(q => { q.innerHTML = quickToggles(); }); haptic(); };
 A.qVib = () => { S.settings.timerVib = S.settings.timerVib === false; save(); if (S.settings.timerVib) timerBuzz(); document.querySelectorAll('.quick').forEach(q => { q.innerHTML = quickToggles(); }); };
-A.startEmpty = async () => { if (!await canStart()) return; wkMin = false; S.active = { id: uid(), start: Date.now(), name: t('freeWorkout'), notes: '', exercises: [] }; save(); render(); window.scrollTo(0, 0); };
+A.startEmpty = async () => { if (!await canStart()) return; wkMin = false; S.active = { id: uid(), start: Date.now(), name: t('freeWorkout'), notes: '', free: true, exercises: [] }; save(); render(); window.scrollTo(0, 0); };
 A.startDay = async d => {
   if (!await canStart()) return;
   const p = S.programs.find(x => x.id === d.p), day = p?.days.find(x => x.id === d.d);
@@ -941,7 +941,7 @@ A.startDay = async d => {
 };
 function beginDay(p, day) {
   wkMin = false;
-  S.active = { id: uid(), start: Date.now(), name: day.name, programId: p.id, dayId: day.id, notes: '', exercises: day.items.filter(it => it.exId).map(it => { const g = altGroup(it); if (g.length < 2) return mkEx(it.exId, it); const id = E.altNext(g, S.workouts, it.altMode), ex = mkEx(id, { ...altCfg(it, id), ss: it.ss }); ex.alt = g; ex.altCfg = Object.fromEntries(g.map(x => [x, altCfg(it, x)])); return ex; }) };
+  S.active = { id: uid(), start: Date.now(), name: day.name, programId: p.id, dayId: day.id, plan: day.items.filter(it => it.exId).map(it => it.exId), notes: '', exercises: day.items.filter(it => it.exId).map(it => { const g = altGroup(it); if (g.length < 2) return mkEx(it.exId, it); const id = E.altNext(g, S.workouts, it.altMode), ex = mkEx(id, { ...altCfg(it, id), ss: it.ss }); ex.alt = g; ex.altCfg = Object.fromEntries(g.map(x => [x, altCfg(it, x)])); return ex; }) };
   save(); render(); window.scrollTo(0, 0);
 }
 // v1.52 : exercice en alternance (it.alt = 1 ou 2 autres exercices, faits à tour de rôle d'une séance à l'autre)
@@ -977,12 +977,103 @@ function vActive() {
   h += `<div class="pad"><input class="title-input" value="${esc(w.name)}" data-c="wName" aria-label="${t('workoutName')}"></div>`;
   h += `<div class="quick">${quickToggles()}</div>`;
   h += expressBox(w);
-  if (!w.exercises.length) h += `<div class="pad"><div class="hint">${t('emptyWorkoutHint')}</div></div>`;
+  if (!w.exercises.length) h += w.free ? sgHtml(w) : `<div class="pad"><div class="hint">${t('emptyWorkoutHint')}</div></div>`;
   w.exercises.forEach((ex, i) => { h += exCard(ex, i, w); });
+  if (w.exercises.length) h += sgHtml(w); // v1.72
   h += `<div class="pad"><button class="btn-tinted" data-a="addExToWorkout">${ic.plus}<span>${t('addExercise')}</span></button></div>`;
   h += sec(t('workoutNotes')) + `<div class="group"><textarea class="notes" rows="3" placeholder="${t('notesPh')}" data-c="wNotes">${esc(w.notes)}</textarea></div>`;
   return h;
 }
+
+// ================= Séance vide : idées d'exercices (v1.72) =================
+// 1) exercices sautés dans les séances du programme des 7 derniers jours ; 2) muscles prioritaires (settings.prio) ;
+// 3) muscles sous 10 séries pondérées par semaine (repère de Schoenfeld 2017, déjà utilisé pour les splits et GEN_TARGETS).
+const SG_MIN = 10, SG_MAX = 20, SG_TIRED = 50;
+const SG_SLOT = { pecs: 'pec_i', dos: 'lats', delt_lat: 'delt_lat', delt_post: 'delt_post', biceps: 'bi', triceps: 'tri', quads: 'quad_i', ischios: 'ham_curl', fessiers: 'glutes', mollets: 'calves', abdos: 'abs' };
+let sg = { w: null, sel: [], swap: {}, open: false };
+const myPrio = () => (Array.isArray(S.settings.prio) ? S.settings.prio : []).filter(k => PRIO[k]);
+const prioName = k => qzLabel(QZ.find(x => x.k === 'prio').o.find(o => o[0] === k));
+// Séries par semaine et par muscle : programme suivi + ce qui a été fait en plus (sans programme : les 7 derniers jours), + la séance en cours
+function sgVolume(w, since) {
+  const p = followedProgram(), tot = p ? { ...E.programVolume(p, exById, sl => SLOTS[sl]?.m).w } : {};
+  const planned = !!p && Object.keys(tot).length > 0;
+  const own = e => planned && e.from === p.id; // rattrapage : déjà compté dans le programme
+  const list = S.workouts.filter(x => x.start >= since && !(planned && x.programId === p.id)).map(x => ({ ...x, exercises: x.exercises.filter(e => !own(e)) }));
+  list.push({ start: w.start, exercises: w.exercises.filter(e => !own(e)).map(e => ({ exId: e.exId, sets: e.sets.filter(s => s.type !== 'w').map(() => ({ done: true, type: 'n' })) })) });
+  for (const [m, n] of Object.entries(E.muscleVolume(list, exById, 0).w)) tot[m] = (tot[m] || 0) + n;
+  return { tot, planned, any: planned || list.length > 1 };
+}
+// Exercice conseillé pour un muscle : faisable avec son matériel, d'abord ceux qu'il connaît déjà
+function sgPick(m, used) {
+  const slot = SG_SLOT[m], known = new Set([...S.workouts.slice(-40).flatMap(x => x.exercises.map(e => e.exId)), ...activePrograms().flatMap(p => p.days.flatMap(d => d.items.map(i => i.exId)))]);
+  let best = null, bs = -1;
+  for (const e of allEx()) {
+    if (used.has(e.id) || !e.primaryMuscles.includes(m) || E.coefOf(e, m) !== 1 || !canDo(e)) continue;
+    const s = (slotMatch(slot, e) ? 4 : 0) + (known.has(e.id) ? 3 : 0) + (EXERCISES.indexOf(e) >= 0 && EXERCISES.indexOf(e) < BASE_N ? 1 : 0);
+    if (s > bs) { bs = s; best = e; }
+  }
+  return best;
+}
+function sgData(w) {
+  const since = Date.now() - 7 * 864e5, used = new Set(w.exercises.map(e => e.exId));
+  const rec = Object.fromEntries(recovery().map(x => [x.m, x.pct])), pctOf = m => rec[m] ?? 100;
+  const missed = E.missedItems(S.workouts, id => { const p = P(id); return p && !p.off ? p : null; }, exById, since).map(x => {
+    const g = altGroup(x.it); if (g.some(id => used.has(id))) return null;
+    const id = E.altNext(g, S.workouts, x.it.altMode), e = exById(id); if (!e) return null;
+    used.add(id);
+    return { k: 'x:' + id, id, cfg: altCfg(x.it, id), from: x.program.id, sub: t('sgFrom', x.day.name, dStr(x.date, { weekday: 'long' })), pct: Math.min(100, ...e.primaryMuscles.map(pctOf)) };
+  }).filter(Boolean).slice(0, 8);
+  const { tot, planned, any } = sgVolume(w, since);
+  const has = m => w.exercises.some(e => E.coefOf(exById(e.exId), m) === 1); // déjà travaillé directement dans cette séance
+  const mk = (kind, m, sets, name) => {
+    const k = kind + ':' + m, sw = sg.swap[k], e = sw && !used.has(sw) ? exById(sw) : sgPick(m, used); if (!e) return null;
+    used.add(e.id);
+    return { k, id: e.id, m, cfg: { sets }, pct: pctOf(m), sub: name + ' · ' + t(planned ? 'sgPlanned' : 'sgDone7', fmtSets(tot[m] || 0)) };
+  };
+  const prio = myPrio().map(k => [k, PRIO[k].main]).filter(([, m]) => !has(m) && (tot[m] || 0) < SG_MAX).map(([k, m]) => mk('p', m, 3, prioName(k))).filter(Boolean).sort((a, b) => (a.pct < SG_TIRED) - (b.pct < SG_TIRED));
+  const pm = myPrio().map(k => PRIO[k].main);
+  const low = !any ? [] : Object.keys(SG_SLOT).filter(m => !pm.includes(m) && !has(m) && SG_MIN - (tot[m] || 0) >= 1.5 && pctOf(m) >= SG_TIRED)
+    .sort((a, b) => (tot[a] || 0) - (tot[b] || 0)).slice(0, 4).map(m => mk('l', m, Math.min(4, Math.max(2, Math.ceil(SG_MIN - (tot[m] || 0)))), L(MUSCLES[m]))).filter(Boolean);
+  return { missed, prio, low, planned };
+}
+const sgPlan = x => { const e = exById(x.id), r = defRange(e); return `${x.cfg.sets} × ${x.cfg.min ?? r.min}–${x.cfg.max ?? r.max} ${e.timed ? 's' : 'reps'}`; };
+function sgHtml(w) {
+  if (!w.free) return '';
+  if (sg.w !== w.id) sg = { w: w.id, sel: [], swap: {}, open: false };
+  if (w.exercises.length && !sg.open) return `<div class="pad sg-more"><button class="txt acc center" data-a="sgShow">${ic.spark}<span>${t('sgMore')}</span></button></div>`;
+  const d = sgData(w), all = [...d.missed, ...d.prio, ...d.low];
+  sg.sel = sg.sel.filter(k => all.some(x => x.k === k));
+  const line = x => { const on = sg.sel.includes(x.k), tired = x.pct < SG_TIRED;
+    return `<div class="sg-row${on ? ' on' : ''}"><button class="sg-main" data-a="sgToggle" data-k="${esc(x.k)}" aria-pressed="${on}"><span class="qz-box${on ? ' on' : ''}">${on ? ic.check : ''}</span><span class="sg-t"><b>${esc(exName(x.id))}</b><small>${esc(x.sub)}</small><small>${sgPlan(x)}${tired ? ` · <span class="sg-tired">${t('sgTired', x.pct)}</span>` : ''}</small></span></button>${x.m ? `<button class="icon-btn sm" data-a="sgSwap" data-k="${esc(x.k)}" data-m="${x.m}" data-id="${esc(x.id)}" aria-label="${t('swapEx')}">${ic.swap}</button>` : ''}</div>`; };
+  const block = (title, l, foot = '') => l.length ? sec(title) + `<div class="group sg">${l.map(line).join('')}</div>${foot ? `<p class="foot">${foot}</p>` : ''}` : '';
+  let h = '';
+  if (d.missed.length) h += block(t('sgMissed'), d.missed, t('sgMissedFoot'));
+  h += block(t('sgPrio'), d.prio);
+  h += `<div class="pad"><button class="txt acc sg-prio" data-a="prioOpen">${ic.target}<span>${t(myPrio().length ? 'sgPrioEdit' : 'sgPrioSet')}</span></button></div>`;
+  h += block(t('sgLow'), d.low, t(d.planned ? 'sgLowFoot' : 'sgLowFoot7', SG_MIN));
+  if (sg.sel.length) h += `<div class="pad top sg-go"><button class="btn-primary" data-a="sgAdd">${ic.plus}<span>${tn('pkAddN', sg.sel.length)}</span></button></div>`;
+  if (w.exercises.length) h += `<div class="pad sg-more"><button class="txt acc center" data-a="sgShow"><span>${t('sgHide')}</span></button></div>`;
+  return h;
+}
+A.sgShow = () => { sg.open = !sg.open; sg.sel = []; haptic(); render(); };
+A.sgToggle = d => { const i = sg.sel.indexOf(d.k); if (i >= 0) sg.sel.splice(i, 1); else sg.sel.push(d.k); haptic(); render(); };
+A.sgSwap = d => openSlotPicker(SG_SLOT[d.m], d.id, id => {
+  const x = sgData(S.active);
+  if (id !== d.id && (S.active.exercises.some(e => e.exId === id) || [...x.missed, ...x.prio, ...x.low].some(y => y.id === id))) { toast(t('sgDup')); return; }
+  sg.swap[d.k] = id; if (!sg.sel.includes(d.k)) sg.sel.push(d.k); render(); });
+A.sgAdd = () => {
+  const w = S.active; if (!w) return;
+  const d = sgData(w), all = [...d.missed, ...d.prio, ...d.low];
+  sg.sel.forEach(k => { const x = all.find(y => y.k === k); if (x) w.exercises.push({ ...mkEx(x.id, x.cfg), ...(x.from ? { from: x.from } : {}) }); });
+  sg.sel = []; sg.open = false; save(); haptic(); render(); window.scrollTo(0, 0);
+};
+// Muscles prioritaires : repris du questionnaire de programme, modifiables ici et dans Réglages → Programme
+A.prioOpen = () => openSheet(() => sheetHead(t('sgPrio'), '', doneBtn()) + `<div class="sheet-body"><div class="qz-head"><h2 class="qz-q">${t('qzPrio')}</h2><p class="qz-sub">${t('qzPrioSub', 3)}</p></div><div class="qz-opts grid">${QZ.find(x => x.k === 'prio').o.map(o => qzOpt(o, myPrio().includes(o[0]), true, 'prioPick')).join('')}</div><p class="foot">${t('prioFoot')}</p></div>`, { onClose: render });
+A.prioPick = d => {
+  const l = myPrio(), i = l.indexOf(d.v);
+  if (i >= 0) l.splice(i, 1); else if (l.length >= 3) { toast(t('qzMax', 3)); return; } else l.push(d.v);
+  S.settings.prio = l; save(); haptic(); refreshSheet();
+};
 
 // v1.35 : séance express (~30 min) : 2 séries de travail par exercice, 1 échauffement max, repos raccourcis, puis on retire les derniers exercices si besoin
 const EXP_MAX = 30 * 60;
@@ -1276,8 +1367,8 @@ A.finishWorkout = async () => {
   }
   if (done.length) done.at(-1).ss = false;
   const rec = {
-    id: w.id, start: w.start, end: Date.now(), name: w.name, programId: w.programId, dayId: w.dayId, notes: w.notes,
-    exercises: done.map(e => ({ exId: e.exId, notes: e.notes, ...(e.ss ? { ss: true } : {}), sets: e.sets.map(s => ({ w: +s.w || 0, r: +s.r || 0, rpe: s.rpe === '' ? '' : +s.rpe, type: s.type, done: true, ...(s.note ? { note: s.note } : {}) })) })),
+    id: w.id, start: w.start, end: Date.now(), name: w.name, programId: w.programId, dayId: w.dayId, ...(w.plan ? { plan: w.plan } : {}), notes: w.notes,
+    exercises: done.map(e => ({ exId: e.exId, notes: e.notes, ...(e.ss ? { ss: true } : {}), ...(e.from ? { from: e.from } : {}), sets: e.sets.map(s => ({ w: +s.w || 0, r: +s.r || 0, rpe: s.rpe === '' ? '' : +s.rpe, type: s.type, done: true, ...(s.note ? { note: s.note } : {}) })) })),
   };
   // Piment (coffres) : XP doublée pour cette séance (+25 XP de plus)
   let pep = false; if (gameReady() && S.game.pep > 0) { S.game.pep--; S.game.xp += 25; pep = true; }
@@ -1595,6 +1686,7 @@ A.qzNext = () => { qz.step++; qz.anim = true; haptic(); refreshSheet(); qzTop();
 A.qzBack = () => { qz.step = Math.max(0, qz.step - 1); qz.anim = true; refreshSheet(); };
 A.qzRestart = () => { qz = { ...qz, step: 0, a: { prio: [] }, anim: true }; refreshSheet(); };
 A.qzCreate = () => {
+  S.settings.prio = [...qz.a.prio]; // v1.72 : gardé pour les idées de la séance vide
   const plan = quizPlan(qz.a);
   const p = { id: uid(), name: qzName(plan), days: plan.days.map(day => ({ id: uid(), name: L(day.name), items: slotItems(day.items) })) };
   // Depuis l'accueil : on revient à la page de bienvenue (les exercices se choisissent plus tard)
@@ -2139,7 +2231,7 @@ function weekData() {
   // v1.63 : avec un programme, l'avancement = séries validées / séries prévues (changer d'exercice ne le fait plus baisser)
   const planned = wd.p ? wd.p.days.reduce((a, d) => a + d.items.reduce((b, it) => b + (+it.sets || 0), 0), 0) * E.progFreq(wd.p) : 0;
   if (planned) {
-    const ws = E.weekStart(Date.now()), made = S.workouts.filter(w => w.programId === wd.p.id && E.weekStart(w.start) === ws).reduce((a, w) => a + w.exercises.reduce((b, e) => b + E.countSets(e), 0), 0);
+    const ws = E.weekStart(Date.now()), made = S.workouts.filter(w => E.weekStart(w.start) === ws).reduce((a, w) => a + w.exercises.reduce((b, e) => b + (w.programId === wd.p.id || e.from === wd.p.id ? E.countSets(e) : 0), 0), 0); // v1.72 : e.from = exercice manqué rattrapé en séance vide
     wd.pct = Math.min(100, Math.round(100 * made / planned));
   }
   return wd;
@@ -4208,6 +4300,7 @@ function settingsHtml() {
   h += '<!--P:session-->' + sec(t('pushSec')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.bell}</span>${t('pushTitle')}`, sub: pushSub(), a: 'pushOpen', chev: true })}</div>`; // v1.59
   h += '<!--P:session-->' + sec(t('remSec')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.clock}</span>${t('remTitle')}`, sub: remindSub(), a: 'remindOpen', chev: true })}</div><p class="foot">${t('remFoot')}</p>`; // v1.36
   h += '<!--P:program-->' + sec(t('myGear')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.gDb}</span>${t('gearShort')}`, right: esc(gearSummary()), a: 'gearOpen', chev: true })}</div><p class="foot">${t('gearFoot')}</p>`;
+  h += '<!--P:program-->' + sec(t('sgPrio')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.target}</span>${t('prioRow')}`, sub: myPrio().length ? esc(myPrio().map(prioName).join(', ')) : t('prioNone'), a: 'prioOpen', chev: true })}</div><p class="foot">${t('prioFoot')}</p>`; // v1.72
   h += '<!--P:program-->' + sec(t('qzsSec')) + `<div class="group qzs">${qzsRows()}</div><p class="foot">${t('qzsFoot')}</p>`;
   h += '<!--P:session-->' + sec(t('workoutSec')) + `<div class="group"><div class="frow col-f"><span>${t('effortScale')}</span>${seg('setEffort', rirMode() ? 'rir' : 'rpe', [['rir', t('effRir')], ['rpe', t('effRpe')]])}</div><label class="frow"><span>${t('warmupSetting')}</span><input type="checkbox" switch class="switch" data-c="setWarmup"${st.warmup !== false ? ' checked' : ''}></label>
     <label class="frow"><span>${t('xphSet')}</span><input type="checkbox" switch class="switch" data-c="setExPhotos"${st.exPhotos !== false ? ' checked' : ''}></label>

@@ -2018,3 +2018,20 @@ body.noscroll #upd { display: none; }
 .upd-go:disabled { opacity: .5; }
 .upd-x { flex: none; width: 40px; height: 40px; color: var(--label2); }
 @keyframes updIn { from { transform: translate(-50%, -160%); } }
+
+/* v1.72 : idées d'exercices de la séance vide */
+.sg-row { display: flex; align-items: center; gap: 6px; padding-right: 10px; position: relative; }
+.sg-row + .sg-row::before { content: ''; position: absolute; top: 0; left: 52px; right: 0; height: .5px; background: var(--sep); }
+.sg-row.on { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.sg-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 11px 4px 11px 16px; text-align: left; }
+.sg-main:active { opacity: .6; }
+.sg-main .qz-box { flex: none; }
+.sg-t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.sg-t b { font-weight: 600; }
+.sg-t small { color: var(--label2); font-size: 0.8rem; }
+.sg-t .sg-tired { color: var(--red); }
+.sg-prio, .sg-more .txt { display: inline-flex; align-items: center; gap: 6px; }
+.sg-more { text-align: center; }
+.sg-prio svg, .sg-more svg { width: 18px; height: 18px; }
+.sg-go { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); z-index: 5; }
+.sg-go .btn-primary { box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }

@@ -4,6 +4,9 @@
 
 **Avant de commencer** : la 1.59 est en ligne (cache v66, prochaine version v67), voir docs/MAJ-1.59.md et worker/README.md ; avant : 1.58 (docs/MAJ-1.58.md), 1.57 (docs/MAJ-1.57.md et docs/COEFFICIENTS.md). Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
 
+## Pistes après la 1.72
+- Séance vide : jamais testée sur le vrai iPhone. Suites possibles : proposer aussi les séries manquantes d'un exercice commencé, « ne plus proposer » pour un exercice sauté exprès (douleur).
+
 ## Pistes après la 1.71
 - Repos : proposer d'allonger le repos d'un exercice quand les reps chutent beaucoup d'une série à l'autre (plus fiable que le sexe). Repos du QCM endurance (45 à 75 s) laissés tels quels.
 

@@ -13,6 +13,7 @@ L'appli a 4 onglets : **Accueil**, **Corps**, **Nutrition** et **Avatar**. Les r
 
 ## Accueil
 - Démarrer une séance vide, depuis un de tes programmes, ou refaire une séance passée. Une séance en cours est reprise même si tu fermes l'appli. Pendant une séance, « ‹ Accueil » (ou un second toucher sur l'onglet Accueil) te ramène à l'accueil sans la terminer : « Reprendre » te remet au même endroit.
+- **Séance vide** (1.72) : l'appli te propose les exercices sautés dans tes séances des 7 derniers jours, tes muscles prioritaires (3 au plus, aussi dans Réglages → Programme) et les muscles sous 10 séries par semaine. Coche, ajoute, et change l'exercice proposé avec les flèches si besoin.
 - **Ajouter des exercices** : coche-en autant que tu veux (un numéro montre l'ordre), puis « Ajouter N exercices ». Les filtres par muscle et par matériel, et la recherche, gardent ta sélection.
 - Pour chaque série : poids, reps (ou secondes pour le gainage), effort en **RIR** (répétitions en réserve ; le RPE reste possible dans les réglages), type (normale, échauffement, dégressive, échec). Tu peux valider une série sans tout remplir : l'appli te prévient en fin de séance.
 - Les valeurs de ta séance précédente s'affichent à côté ; un toucher les recopie. La note de ta dernière fois s'affiche en haut de l'exercice.

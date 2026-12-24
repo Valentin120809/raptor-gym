@@ -573,3 +573,31 @@ export function removeLinked(list, i) {
   if (list.length) setSs(list.at(-1), false);
   return list;
 }
+
+// ---- Exercices manqués (v1.72) ----
+// Séances faites depuis `since` avec un programme : exercices prévus ce jour-là, pas faits, et pas rattrapés depuis.
+// progOf(id) → programme suivi (null = supprimé ou désactivé). Un exercice ajouté en séance pour le même muscle compte comme
+// un remplacement. w.plan = exercices prévus au début de la séance (évite de réclamer un exercice ajouté au programme après coup).
+export function missedItems(workouts, progOf, exById, since) {
+  const recent = workouts.filter(w => w.start >= since).sort((a, b) => b.start - a.start), out = [], seen = new Set();
+  const did = w => (w.exercises || []).filter(e => countSets(e) > 0).map(e => e.exId);
+  for (const w of recent) {
+    const p = w.programId && progOf(w.programId), day = p && p.days.find(d => d.id === w.dayId);
+    if (!day) continue;
+    const group = it => [it.exId, ...(it.alt || [])];
+    const items = day.items.filter(it => it.exId && (!w.plan || group(it).some(id => w.plan.includes(id))));
+    const planned = new Set(items.flatMap(group)), done = did(w), extra = done.filter(id => !planned.has(id));
+    const later = new Set(workouts.filter(x => x.start > w.start).flatMap(did));
+    for (const it of items) {
+      const g = group(it);
+      if (g.some(id => done.includes(id))) continue;
+      const pm = exById(it.exId)?.primaryMuscles || [];
+      const k = extra.findIndex(id => (exById(id)?.primaryMuscles || []).some(m => pm.includes(m)));
+      if (k >= 0) { extra.splice(k, 1); continue; }
+      if (g.some(id => later.has(id) || seen.has(id))) continue;
+      g.forEach(id => seen.add(id));
+      out.push({ it, day, program: p, date: w.start });
+    }
+  }
+  return out;
+}
