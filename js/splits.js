@@ -86,14 +86,44 @@ export function defRange(e) {
   if (pm.some(m => SMALL.includes(m))) return { sets: 3, min: 12, max: 20, rest: 60 };
   return { sets: 3, min: 10, max: 15, rest: 75 };
 }
-// Repos par défaut d'un créneau encore vide
+// Anciens repos (1.15) : `defRange().rest` et `slotRest` ne servent plus qu'à migrateRest (vieilles sauvegardes). Ne pas les corriger.
 export const slotRest = (slot, min) => { const s = SLOTS[slot]; return min <= 6 ? 150 : s && s.c === 'compound' ? 120 : s && s.max >= 20 ? 60 : 75; };
-// v1.16 : repos adapté à l'exercice (comme la fourchette de reps), rallongé quand on travaille lourd (6 reps ou moins)
-export function autoRest(e, min, slot) {
-  if (!e) return slotRest(slot, min ?? 8);
-  let r = defRange(e).rest;
-  if (!e.timed && min != null && min <= 6) r = Math.max(r, e.category === 'compound' ? 150 : 120);
-  return r;
+
+// ---- v1.71 : repos conseillé, en secondes ----
+// Muscle : plus de 60 s, rien de net à gagner au-delà de 90 s (Singer 2024, méta-analyse). Reps : gros écart entre 1 et
+// 2 min, presque rien entre 2 et 3 min, au squat comme au leg extension (Rosa 2023) → 1:00 réservé aux petits gestes légers.
+// Le palier exact de chaque exercice (masse musculaire, charge, essoufflement) reste un jugement, pas une mesure.
+const R_180 = /^(deadlift|rack_pull|squat|front_squat|good_morning)|^rdl(_smith)?$/;
+const R_150 = /^(leg_press|hack_squat)|^hip_thrust(_smith|_machine)?$/;
+const R_90C = /^(upright_row|kb_swing|push_up_knees|push_up_incline)/; // polyarticulaires légers
+const R_120I = /^(leg_extension|leg_curl|nordic_curl|sissy_squat|glute_bridge_barbell)/; // isolation, mais gros muscles des jambes
+const R_60 = /^(plank$|side_plank|crunch$|crunch_decline|bicycle_crunch|dead_bug|pallof|russian_twist$|band_|face_pull_band|clamshell|side_lying|scap_|serratus|neck_|tibialis_raise$|cable_knee_drive)|rotation/; // gainage, élastique, coiffe, cou
+const R_75M = ['delt_lat', 'delt_post', 'mollets', 'abdos', 'obliques', 'coiffe', 'dentele', 'flechisseurs', 'tibial', 'cou'];
+function restBase(e) {
+  const id = e.id, pm = e.primaryMuscles || [];
+  if (id === 'farmer_walk') return 120;
+  if (R_60.test(id)) return 60;
+  if (e.timed) return 75;
+  if (e.category === 'compound') {
+    if (R_180.test(id)) return 180;
+    if (R_150.test(id)) return id.endsWith('_uni') ? 120 : 150; // une jambe se repose pendant que l'autre travaille
+    if (R_90C.test(id)) return 90;
+    return defRange(e).rest >= 150 ? 150 : 120;
+  }
+  if (R_120I.test(id)) return id.endsWith('_uni') ? 90 : 120;
+  if (/wrist_curl/.test(id) || (pm.length && pm.every(m => R_75M.includes(m)))) return 75;
+  return 90;
+}
+const SLOT_REST = { pec_c: 150, delt_ant_c: 150, quad_c: 180, hinge: 180, glutes: 150, pec_up_c: 120, lats: 120, back_row: 120, quad_i: 120, ham_curl: 120, delt_lat: 75, delt_post: 75, calves: 75, abs: 75 };
+// Femmes : récupération un peu plus rapide entre deux séries, surtout avec un repos court (Ratamess 2012, Mochizuki 2023),
+// mais pas retrouvée partout (étude de 2024 au squat) et jamais testée sur des mois → baisse prudente,
+// aucune sous 75 s, ni en charge très lourde (5 reps ou moins).
+const REST_F = { 180: 150, 150: 120, 120: 105, 90: 75 };
+export function autoRest(e, min, slot, sex) {
+  let r = e ? restBase(e) : SLOT_REST[slot] || 90;
+  const heavy = !(e && e.timed) && min != null && min <= 5;
+  if (heavy) return Math.max(r, (e ? e.category === 'compound' : (SLOTS[slot]?.c === 'compound')) ? 180 : 120);
+  return sex === 'f' ? REST_F[r] || r : r;
 }
 // v1.18 : effort conseillé en RIR (répétitions en réserve) selon l'exercice.
 // Plus près de l'échec = un peu plus de muscle en moyenne (Robinson 2024), aller jusqu'à 0 ne fait pas mieux que 1-2

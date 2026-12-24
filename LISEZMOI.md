@@ -18,7 +18,7 @@ L'appli a 4 onglets : **Accueil**, **Corps**, **Nutrition** et **Avatar**. Les r
 - Les valeurs de ta séance précédente s'affichent à côté ; un toucher les recopie. La note de ta dernière fois s'affiche en haut de l'exercice.
 - Supersets (« ⋯ » → « Lier au suivant »), notes par exercice, par séance et par série, réordonner ou remplacer un exercice.
 - Échauffement proposé automatiquement sur les gros exercices, calculé depuis ta charge de travail.
-- **Repos adapté à chaque exercice** (plus long sur un squat que sur un curl), avec −15 s / +15 s, son et vibration réglables, et une notification à la fin du repos si l'appli est en arrière-plan.
+- **Repos adapté à chaque exercice** (3:00 sur un squat, 1:30 sur un curl, un peu moins pour une femme ; affiché dans la fiche de l'exercice), avec −15 s / +15 s, son et vibration réglables, et une notification à la fin du repos si l'appli est en arrière-plan.
 - L'écran reste allumé pendant la séance (réglable). À la fin : récapitulatif, records, objectifs atteints et XP pour ton avatar. Avec l'assistant IA branché, « Résumé et conseils de l'IA » compare la séance avec les précédentes (résumé, points forts, à améliorer, prochaine séance) ; l'analyse reste aussi dans Historique.
 
 **Surcharge progressive** : une suggestion discrète (+ charge, + 1 rep, garder ou −5 %) selon tes séries précédentes. Rien ne change sans que tu touches « Appliquer ». Pour les exercices assistés, c'est inversé : moins d'assistance = progrès.

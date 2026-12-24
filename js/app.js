@@ -16,7 +16,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.70'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.71'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -627,7 +627,7 @@ const titleBar = (title, extra = '') => `<header class="lt"><h1>${esc(title)}</h
 const sec = s => `<h2 class="sec">${esc(s)}</h2>`;
 const restOptions = v => RESTS.map(r => `<option value="${r}"${+v === r ? ' selected' : ''}>${mmss(r)}</option>`).join('');
 // v1.16 : repos « auto » = adapté à l'exercice ; un nombre = choix manuel ; null = suit le réglage
-const autoRestOf = o => autoRest(o.exId ? exById(o.exId) : null, o.min, o.slot);
+const autoRestOf = o => autoRest(o.exId ? exById(o.exId) : null, o.min, o.slot, mySex()); // v1.71 : selon le sexe aussi
 const restOf = o => o.rest ?? (S.settings.rest === 'auto' ? autoRestOf(o) : S.settings.rest);
 const restAutoLabel = o => S.settings.rest === 'auto' ? t('restAuto', mmss(autoRestOf(o))) : mmss(S.settings.rest) + ' · ' + t('default');
 const restSelect = o => `<option value=""${o.rest == null ? ' selected' : ''}>${restAutoLabel(o)}</option>` + restOptions(o.rest);
@@ -1904,6 +1904,8 @@ A.exDetail = d => {
     }
     const rir = rirTarget(e, null);
     if (rir) h += sec(t('effortSec')) + `<div class="group">${row({ title: `<b class="acc">${rirTxt(rir)}</b>`, sub: t(rir[0] === 2 ? 'rirHeavy' : e.category === 'compound' ? 'rirComp' : 'rirIso'), a: 'rirInfo', data: { id }, chev: true, cls: 'wrap-sub' })}</div>`;
+    const rm = autoRest(e, defRange(e).min), rs = autoRest(e, defRange(e).min, null, mySex()); // v1.71 : repos conseillé (rm = valeur homme)
+    h += sec(t('restSec')) + `<div class="group" id="exRest">${row({ title: `<b class="acc mono">${mmss(rs)}</b>`, sub: t(rm >= 150 ? 'restWhyBig' : rm > 90 ? 'restWhyMid' : rm > 60 ? 'restWhyIso' : 'restWhyLight') + (rs < rm ? ' ' + t('restWhyF') : ''), cls: 'wrap-sub' })}</div>`;
     if (ins.length) h += sec(t('howTo')) + `<div class="group"><ol class="steps">${ins.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>`;
     h += sec(t('tempo')) + `<div class="group">${e.timed || mvh ? '' : tempoAnim(tp)}<div class="row"><div class="row-main"><div class="row-title mono">${tp.join(' – ')}</div><div class="row-sub wrap">${t('tempoExpl', tp[0], tp[1], tp[2], tp[3])}</div></div></div><div class="row"><div class="row-main"><div class="row-title">${t('breathing')}</div><div class="row-sub wrap">${t(e.category === 'compound' ? 'breathCompound' : 'breathIso')}</div></div></div></div>`;
     h += carnetLink(t('cnMuscle', L(MUSCLES[e.primaryMuscles[0]])), CN.ficheOf(e.primaryMuscles[0])); // v1.67
