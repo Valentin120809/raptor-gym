@@ -502,6 +502,65 @@ function dragToClose(wrap) {
     if (dy > 120 || (dy > 40 && v > 0.6)) closeSheet();
   });
 }
+// v1.68 : glisser depuis le bord gauche = page précédente (comme sur iPhone)
+// Le geste appuie sur le bouton « retour » déjà à l'écran ; il ne fait rien sur un formulaire à enregistrer.
+const EDGE = 28;
+const UNSAVED = ['saveEdit', 'recSave', 'prodSave', 'doImport', 'saveCustomEx', 'saveBody', 'ffAdd'].map(a => `[data-a="${a}"]`).join(',');
+function backTarget() {
+  if (document.querySelector('.alert-wrap, .menu-wrap')) return null;
+  const sh = sheets.at(-1);
+  if (sh) {
+    const el = sh.wrap.querySelector('.sheet');
+    if (el.querySelector('.sheet-head [data-a="prodSave"]')) return null;
+    const back = el.querySelector('[data-a$="Back"]');
+    if (back) return { el, btn: back };
+    if (el.querySelector(UNSAVED)) return null;
+    const close = el.querySelector('.sheet-head [data-a="closeSheet"], .cam-x, .yr-x');
+    return close ? { el, btn: close, closes: true } : null;
+  }
+  const m = $('main');
+  const btn = m.querySelector('[data-a="wkHome"], [data-a="setOpen"][data-k=""], [data-a="progMuscle"][data-k=""]');
+  return btn ? { el: m, btn } : null;
+}
+document.addEventListener('touchstart', e => {
+  if (e.touches.length !== 1 || e.touches[0].clientX > EDGE) return;
+  const node = e.target;
+  if (node.closest('input, select, textarea, .cp-drag, .anat-zoom')) return;
+  for (let n = node; n instanceof Element; n = n.parentElement) if (n.scrollLeft > 0) return; // liste qui défile de côté
+  const x0 = e.touches[0].clientX, y0 = e.touches[0].clientY, t0 = performance.now();
+  let tg = null, dx = 0, locked = false;
+  const move = ev => {
+    const x = ev.touches[0].clientX - x0, y = ev.touches[0].clientY - y0;
+    if (!locked) {
+      if (Math.abs(x) < 8 && Math.abs(y) < 8) return;
+      tg = x > Math.abs(y) && ev.touches.length === 1 ? backTarget() : null;
+      if (!tg) { stop(); return; } // geste vertical : on laisse faire
+      locked = true;
+    }
+    ev.stopPropagation(); // pas de fermeture vers le bas en même temps
+    if (ev.cancelable) ev.preventDefault();
+    dx = Math.max(0, x);
+    tg.el.style.transition = 'none'; tg.el.style.transform = `translateX(${dx}px)`;
+  };
+  const stop = () => { node.removeEventListener('touchmove', move); node.removeEventListener('touchend', end); node.removeEventListener('touchcancel', end); };
+  const end = ev => {
+    stop();
+    if (!locked) return;
+    const { el, btn, closes } = tg;
+    const go = ev.type === 'touchend' && (dx > window.innerWidth * 0.35 || (dx > 40 && dx / Math.max(1, performance.now() - t0) > 0.5));
+    el.style.transition = 'transform .2s ease-out';
+    if (!go) { el.style.transform = ''; setTimeout(() => { el.style.transition = ''; }, 220); return; }
+    el.style.transform = 'translateX(100%)';
+    setTimeout(() => {
+      btn.click();
+      // Feuille fermée : elle reste hors écran. Sinon la page précédente revient à sa place.
+      if (!closes) { el.style.transition = 'none'; el.style.transform = ''; requestAnimationFrame(() => { el.style.transition = ''; }); }
+    }, 180);
+  };
+  node.addEventListener('touchmove', move, { passive: false });
+  node.addEventListener('touchend', end);
+  node.addEventListener('touchcancel', end);
+}, { passive: true, capture: true });
 // Clé qui retrouve un champ après un nouveau rendu (id ou attributs data-*)
 const focusKey = n => {
   if (!n || !/^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName)) return null;
@@ -4053,7 +4112,7 @@ function settingsHtml() {
   h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
   h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.67' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div>${carnetSet()}<p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.68' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div>${carnetSet()}<p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 // v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
@@ -4066,7 +4125,7 @@ const SET_PAGES = [
   ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
   ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
-  ['about', 'about', () => ic.info, () => '1.67'],
+  ['about', 'about', () => ic.info, () => '1.68'],
 ];
 // ---- v1.67 : le carnet de muscu, réservé à qui a un code (js/carnet.js) ----
 const carnetRow = (title, sub, n) => row({ title: `<span class="row-ic">${ic.book}</span>${esc(title)}`, sub: esc(sub), a: 'carnetOpen', data: { n }, chev: true });
