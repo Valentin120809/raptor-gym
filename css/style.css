@@ -1976,3 +1976,9 @@ button.row[aria-pressed="true"] .cf-v { color: var(--accent); }
 @keyframes buddySquat { 0%, 100% { transform: none; } 50% { transform: scale(1.05, .93); } }
 @keyframes buddyLift { 0%, 100% { top: 62%; } 50% { top: 45%; } }
 @media (prefers-reduced-motion: reduce) { .buddy-body, .buddy-bar, .buddy .buddy-pet { animation: none; } }
+
+/* v1.67 : lecteur du carnet, plein écran */
+.carnet-wrap { position: fixed; inset: 0; z-index: 400; display: flex; flex-direction: column; background: var(--bg, Canvas); padding-top: env(safe-area-inset-top, 0px); }
+.carnet-bar { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 16px; }
+.carnet-bar .txt { min-height: 44px; padding: 0 12px 0 0; }
+.carnet-wrap iframe { flex: 1; width: 100%; min-height: 0; border: 0; }

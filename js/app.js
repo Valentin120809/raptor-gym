@@ -14,6 +14,7 @@ import * as MC from './micros.js';
 import { RECIPES, SPICES } from './recipes.js';
 import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
+import * as CN from './carnet.js';
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -28,7 +29,7 @@ function profLoad() {
 const PR = profLoad();
 const profSave = () => { try { localStorage.setItem(PKEY, JSON.stringify(PR)); } catch (e) { /* plein */ } };
 const KEY = profKey(PR.cur);
-PH.useDb(profDb(PR.cur));
+PH.useDb(profDb(PR.cur)); CN.useProfile(PR.cur);
 const ACCENTS = [['#0A84FF', 'accGlacier', 'glacier'], ['#5E5CE6', 'accIndigo', 'indigo'], ['#AF52DE', 'accViolet', 'violet'], ['#FF2D55', 'accPink', 'rose'],
   ['#FF3B30', 'accRed', 'rouge'], ['#32ADE6', 'accCyan', 'cyan'], ['#00C7BE', 'accMint', 'menthe'], ['#30D158', 'accGreen', 'vert'],
   ['#00A86B', 'accEmerald', 'emeraude'], ['#A2845E', 'accBrown', 'brun'], ['#8E8E93', 'accGraphite', 'graphite']];
@@ -176,6 +177,7 @@ const ic = {
   bolt: sv('<path d="M13.5 2.5L5 13.5h6.2l-1 8 8.5-11h-6.2z"/>'),
   wave: sv('<path d="M2.5 12c2.4-5 4.8-5 7.1 0s4.8 5 7.2 0 3.2-3.3 4.7-2.2"/>'),
   clock: sv('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),
+  book: sv('<path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5z"/><path d="M12 6.5v13"/>'),
   info: sv('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".9" fill="currentColor"/>'),
   scale: sv('<rect x="3.5" y="4" width="17" height="16.5" rx="4"/><path d="M8 9.5a5 5 0 0 1 8 0l-2.5 2.2"/>'),
   down2: sv('<path d="M12 4v13M6.5 12l5.5 5.5 5.5-5.5M5 20.5h14"/>'),
@@ -717,7 +719,7 @@ function vWorkout() {
   h += `<div class="pad top"><button class="btn-primary" data-a="startEmpty">${ic.play}<span>${t('startEmpty')}</span></button></div>`;
   h += homeCardsCapped() + mchCard(); // v1.37, v1.38 : Ton année ; sous les séances depuis la 1.43 ; v1.51 : 2 rappels visibles, le reste replié
   // v1.18 : l'ancien onglet Exercices et l'anatomie sont rangés ici, avec les outils, en 4 cases
-  h += sec(t('library')) + `<div class="tiles">${tile(ic.exercises, t('exLib'), t('nExShort', allEx().length), 'openLib')}${tile(ic.body, t('anatomy'), t('nMusShort', Object.keys(MUSCLES).length), 'openAnat')}${tile(ic.plates, t('plateCalc'), t('plateCalcSub2'), 'openPlates')}${tile(ic.gauge, t('rmCalc'), t('rmCalcSub2'), 'openRm')}${tile(ic.timer, t('ivTitle'), t('ivTileSub'), 'ivOpen')}${tile(ic.chat, t('coachTitle'), t('coachTileSub'), 'coachOpen')}</div>`;
+  h += sec(t('library')) + `<div class="tiles">${tile(ic.exercises, t('exLib'), t('nExShort', allEx().length), 'openLib')}${tile(ic.body, t('anatomy'), t('nMusShort', Object.keys(MUSCLES).length), 'openAnat')}${tile(ic.plates, t('plateCalc'), t('plateCalcSub2'), 'openPlates')}${tile(ic.gauge, t('rmCalc'), t('rmCalcSub2'), 'openRm')}${tile(ic.timer, t('ivTitle'), t('ivTileSub'), 'ivOpen')}${tile(ic.chat, t('coachTitle'), t('coachTileSub'), 'coachOpen')}</div>` + (CN.isOpen() ? `<div class="group gap">${carnetRow(t('cnTitle'), t('cnSub'), '')}</div>` : ''); // v1.67 : le carnet, si un code l'a ouvert
   const recent = [...S.workouts].sort((a, b) => b.start - a.start).slice(0, 3);
   if (recent.length) {
     h += sec(t('recentWorkouts'));
@@ -1759,6 +1761,7 @@ A.exDetail = d => {
     if (rir) h += sec(t('effortSec')) + `<div class="group">${row({ title: `<b class="acc">${rirTxt(rir)}</b>`, sub: t(rir[0] === 2 ? 'rirHeavy' : e.category === 'compound' ? 'rirComp' : 'rirIso'), a: 'rirInfo', data: { id }, chev: true, cls: 'wrap-sub' })}</div>`;
     if (ins.length) h += sec(t('howTo')) + `<div class="group"><ol class="steps">${ins.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>`;
     h += sec(t('tempo')) + `<div class="group">${e.timed || mvh ? '' : tempoAnim(tp)}<div class="row"><div class="row-main"><div class="row-title mono">${tp.join(' – ')}</div><div class="row-sub wrap">${t('tempoExpl', tp[0], tp[1], tp[2], tp[3])}</div></div></div><div class="row"><div class="row-main"><div class="row-title">${t('breathing')}</div><div class="row-sub wrap">${t(e.category === 'compound' ? 'breathCompound' : 'breathIso')}</div></div></div></div>`;
+    h += carnetLink(t('cnMuscle', L(MUSCLES[e.primaryMuscles[0]])), CN.ficheOf(e.primaryMuscles[0])); // v1.67
     if (mis.length) h += sec(t('mistakes')) + `<div class="group"><ul class="steps">${mis.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>`;
     const vq = encodeURIComponent(e.videoQuery || L(e.name)); // v1.42 : YouTube ou TikTok, au choix
     h += `<div class="pad top vid-row">${[['https://www.youtube.com/results?search_query=', 'videos'], ['https://www.tiktok.com/search?q=', 'videosTt']].map(([u, k]) => `<a class="btn-tinted" href="${u}${vq}" target="_blank" rel="noopener">${ic.video}<span>${t(k)}</span></a>`).join('')}</div>`;
@@ -4050,7 +4053,7 @@ function settingsHtml() {
   h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
   h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.66' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div><p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.67' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div>${carnetSet()}<p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 // v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
@@ -4063,8 +4066,30 @@ const SET_PAGES = [
   ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
   ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
-  ['about', 'about', () => ic.info, () => '1.66'],
+  ['about', 'about', () => ic.info, () => '1.67'],
 ];
+// ---- v1.67 : le carnet de muscu, réservé à qui a un code (js/carnet.js) ----
+const carnetRow = (title, sub, n) => row({ title: `<span class="row-ic">${ic.book}</span>${esc(title)}`, sub: esc(sub), a: 'carnetOpen', data: { n }, chev: true });
+const carnetLink = (title, n) => CN.isOpen() && n ? sec(t('cnTitle')) + `<div class="group">${carnetRow(title, t('cnLinkSub'), n)}</div>` : '';
+const carnetSet = () => CN.isOpen()
+  ? sec(t('cnTitle')) + `<div class="group">${carnetRow(t('cnRead'), t('cnSub'), '')}${row({ title: `<span class="danger">${t('cnLock')}</span>`, a: 'carnetLock' })}</div><p class="foot">${t('cnFootOn')}</p>`
+  : `<div class="group top">${row({ title: `<span class="acc">${t('cnCode')}</span>`, a: 'carnetCode', chev: true })}</div><p class="foot">${t('cnFootOff')}</p>`;
+A.carnetCode = async () => {
+  const c = await askText(t('cnCode'), { placeholder: 'XXXX-XXXX-XXXX-XXXX', msg: t('cnCodeMsg') }); if (!c) return;
+  toast(t('cnCheck'));
+  let r; try { r = await CN.unlock(c); } catch (e) { r = 'old'; }
+  if (r === 'ok') { CN.warm(); render(); haptic(); }
+  toast(t({ ok: 'cnOk', bad: 'cnBad', net: 'cnNet', old: 'cnOld' }[r]));
+};
+A.carnetLock = async () => { if (await ask(t('cnLockQ'), t('cnLockMsg'), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('cnLock'), value: 1, style: 'destructive' }])) { CN.lock(); render(); haptic(); } };
+let cnBusy = false;
+A.carnetOpen = async d => {
+  if (cnBusy) return; cnBusy = true;
+  const dark = document.documentElement.classList.contains('dark');
+  try { await CN.show(d.n, { dark, title: t('cnTitle'), close: t('done') }); haptic(); } catch (e) { toast(t(navigator.onLine ? 'cnOld' : 'cnNet')); }
+  cnBusy = false;
+};
+setTimeout(() => CN.warm(), 5000);
 function vSettings() {
   const html = settingsHtml(), pages = {};
   html.split(/<!--P:(\w+)-->/).forEach((chunk, i, a) => { if (i % 2 === 0 && i > 0) pages[a[i - 1]] = (pages[a[i - 1]] || '') + chunk; });
@@ -4103,7 +4128,7 @@ A.profTap = async d => {
   } else if (v === 'del') {
     const ok = await ask(t('profDelQ', nm), t('profDelMsg'), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('delete'), value: 1, style: 'destructive' }]);
     if (!ok) return;
-    try { localStorage.removeItem(profKey(p.id)); } catch (e) { /* rien */ }
+    try { localStorage.removeItem(profKey(p.id)); } catch (e) { /* rien */ } CN.forget(p.id);
     await PH.dropDb(profDb(p.id));
     PR.list.splice(i, 1); profSave(); render(); haptic(); toast(t('profDeleted'));
   }
