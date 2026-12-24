@@ -1,3 +1,4 @@
+// v1.70 : bandeau « Nouvelle version » et bouton « Mettre à jour » (l'appli lit VERSION ci-dessous)
 // v1.69 : corrections (saisies, supersets, livres, 1 000 g et plus, minuit) et finitions d'affichage
 // v1.68 : glisser depuis le bord gauche pour revenir en arrière
 // v1.67 : carnet de muscu chiffré (carnet/ n'est pas listé : gardé hors connexion seulement chez qui a un code)
@@ -10,7 +11,8 @@
 // v1.38.1 (réponse vide de l'IA) ; v1.38 (IA, photos d'exercices, minuteur, Ton année…)
 // Garde l'appli en cache pour qu'elle marche sans réseau.
 // Stratégie : réponse immédiate depuis le cache, mise à jour en arrière-plan.
-const CACHE = 'raptor-gym-v78';
+const VERSION = '1.70'; // la même que dans js/app.js
+const CACHE = 'raptor-gym-v79';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/carnet.js', 'js/engine.js', 'js/data.js', 'js/i18n.js', 'js/anatomy.js', 'js/content-tr.js', 'js/exercises-more.js', 'js/coefs.js', 'js/muscles-more.js', 'js/photos.js', 'js/foods-more.js', 'js/focus.js', 'js/fastfood.js', 'js/splits.js', 'js/gear.js', 'js/supps.js', 'js/micros.js', 'js/micro-data.js', 'js/foods-ciqual.js', 'js/recipes.js', 'js/exphotos.js', 'js/brands.js', 'js/avatar.js', 'js/wear.js', 'js/rig360.js', 'js/move.js', 'js/scan.js', 'js/zxing.js', 'js/zxing_reader.wasm',
@@ -31,6 +33,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (new URL(req.url).searchParams.has('verif')) return; // recherche de mise à jour : toujours internet, jamais le cache
   e.respondWith(caches.open(CACHE).then(async cache => {
     const cached = await cache.match(req, { ignoreSearch: true });
     const network = fetch(req, { cache: 'no-cache' }).then(res => {
@@ -40,6 +43,9 @@ self.addEventListener('fetch', e => {
     return cached || network;
   }));
 });
+
+// v1.70 : l'appli demande quelle version est vraiment en service avant de se recharger
+self.addEventListener('message', e => { if (e.data && e.data.type === 'version' && e.ports[0]) e.ports[0].postMessage(VERSION); });
 
 // v1.16 (bêta) : toucher la notification de fin de repos rouvre l'appli
 // v1.59 : toucher un rappel du serveur ouvre l'appli au bon endroit (data.url, ex. ./?add=lunch)

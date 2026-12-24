@@ -108,7 +108,7 @@ Réglages → Séance et minuteur → **Notifications**. L'appli peut t'envoyer,
 L'iPhone fige l'icône au moment de l'ajout sur l'écran d'accueil. Pour la remplacer sans rien perdre : Réglages → Icône de l'app → choisis une couleur → « Mettre cette icône sur l'écran d'accueil », puis suis les 5 étapes. La couleur perso ne sert que dans l'appli.
 
 ## Mettre à jour l'appli
-Claude envoie les nouvelles versions sur GitHub. Sur l'iPhone, ouvre l'appli, ferme-la complètement, puis rouvre-la : la nouvelle version s'affiche. Tes données restent.
+Claude envoie les nouvelles versions sur GitHub. Quand il y en a une, un bandeau s'affiche en haut de l'appli : touche « Mettre à jour ». Tu peux aussi vérifier dans Réglages → À propos → « Rechercher une mise à jour ». Tes données et tes notifications restent.
 
 ---
 
@@ -124,7 +124,7 @@ Claude envoie les nouvelles versions sur GitHub. Sur l'iPhone, ouvre l'appli, fe
 Crée un compte GitHub, un dépôt public `raptor-gym`, envoie tous les fichiers (`index.html` à la racine), puis Settings → Pages → branche `main`, dossier `/ (root)`. L'adresse devient `https://TON-PSEUDO.github.io/raptor-gym/`.
 
 ## En cas de problème
-- **L'appli ne se met pas à jour** : ferme-la complètement deux fois (balaye-la vers le haut dans le sélecteur d'apps).
+- **L'appli ne se met pas à jour** : touche « Rechercher une mise à jour » dans Réglages → À propos. Si ça ne suffit pas, ferme-la complètement deux fois (balaye-la vers le haut dans le sélecteur d'apps).
 - **Pas de son à la fin du repos** : coupe le mode silencieux, vérifie le bouton « Son » en haut de la séance.
 - **Le scanner ne s'ouvre pas** : autorise la caméra, ou utilise le bouton « Photo ».
 

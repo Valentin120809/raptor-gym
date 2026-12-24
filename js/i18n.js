@@ -2077,4 +2077,14 @@ export const T = {
   cnLockMsg: ['Il faudra retaper le code pour le rouvrir.', 'You will need the code to open it again.', 'Servirà di nuovo il codice per riaprirlo.'],
   cnFootOn: ['Ouvert sur ce téléphone, pour ce profil seulement. Le code n’est jamais mis dans tes sauvegardes ni dans tes partages.', 'Unlocked on this phone, for this profile only. The code is never included in your backups or shares.', 'Sbloccato su questo telefono, solo per questo profilo. Il codice non è mai incluso nei backup o nelle condivisioni.'],
   cnFootOff: ['Pour ceux qui ont reçu un code.', 'For those who received a code.', 'Per chi ha ricevuto un codice.'],
+  // v1.70 : mise à jour depuis l'appli
+  updTitle: ['Nouvelle version', 'New version', 'Nuova versione'],
+  updMsg: ['La version {0} est en ligne (tu as la {1}).', 'Version {0} is online (you have {1}).', 'La versione {0} è online (hai la {1}).'],
+  updSub: ['Version {0} disponible', 'Version {0} available', 'Versione {0} disponibile'],
+  updGo: ['Mettre à jour', 'Update', 'Aggiorna'],
+  updBusy: ['Mise à jour…', 'Updating…', 'Aggiornamento…'],
+  updSearch: ['Rechercher une mise à jour', 'Check for updates', 'Cerca aggiornamenti'],
+  updNone: ['Ton appli est à jour', 'Your app is up to date', 'L’app è aggiornata'],
+  updNet: ['Pas de connexion', 'No connection', 'Nessuna connessione'],
+  updFail: ['Pas encore prête, réessaie', 'Not ready yet, try again', 'Non ancora pronta, riprova'],
 };

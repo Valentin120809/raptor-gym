@@ -16,6 +16,8 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
+const VERSION = '1.70'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
 // Le 1er profil (p0) garde l'ancienne clé et l'ancienne base de photos : rien ne bouge pour qui n'utilise pas les profils.
@@ -740,13 +742,60 @@ function render(anim) {
   updateWakeLock();
   renderTabbar(); applyHalo(); // v1.37 : halo de couleur
   $('timer').innerHTML = '';
-  renderTimer();
+  renderTimer(); updBar();
   if (tab === 'progress' && progSel) requestAnimationFrame(zoomProg);
   if (tab === 'avatar' && gameReady() && !sheets.length) setTimeout(checkLevel, 300);
 }
 function renderAll() { applyTheme(); render(); sheets.forEach((_, i) => refreshSheet(i)); }
 
 const A = {}, C = {}, I = {};
+// ---- v1.70 : bandeau « Nouvelle version » avec un bouton pour mettre à jour ----
+// sw.js en ligne donne la version. Ne jamais désinscrire le service worker : cela couperait les notifications.
+let updNew = null, updHide = '', updBusy = false, updLast = 0;
+const updNewer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
+async function updCheck() { // true : nouvelle version, false : à jour, null : pas de réseau
+  try {
+    const r = await fetch('./sw.js?verif=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return null;
+    const s = await r.text(), v = s.match(/const VERSION = '([\d.]+)'/)?.[1];
+    if (!v) return null;
+    updLast = Date.now();
+    if (!updNewer(v, VERSION)) return false;
+    if (updNew?.v !== v) { updNew = { v }; updBar(); if (tab === 'settings' && !sheets.length) render(); }
+    navigator.serviceWorker?.getRegistration().then(g => g?.update()).catch(() => {}); // prête d'avance
+    return true;
+  } catch (e) { return null; }
+}
+function updBar() {
+  let el = $('upd');
+  if (!updNew || updHide === updNew.v || S.active) { el?.remove(); return; } // jamais pendant une séance
+  if (!el) { el = document.createElement('div'); el.id = 'upd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  const key = [updNew.v, updBusy, S.settings.lang].join(); if (el.dataset.key === key) return; el.dataset.key = key;
+  el.innerHTML = `<p><b>${t('updTitle')}</b><span>${updBusy ? t('updBusy') : t('updMsg', updNew.v, VERSION)}</span></p><button class="upd-go" data-a="updGo"${updBusy ? ' disabled' : ''}>${t('updGo')}</button>${updBusy ? '' : `<button class="upd-x" data-a="updLater" aria-label="${t('later')}">✕</button>`}`;
+}
+const updRow = () => row({ title: `<span class="acc">${updNew ? t('updGo') : t('updSearch')}</span>`, sub: updNew ? t('updMsg', updNew.v, VERSION) : '', a: updNew ? 'updGo' : 'updSearch' });
+A.updLater = () => { updHide = updNew?.v || ''; updBar(); };
+A.updSearch = async () => { const r = await updCheck(); if (!r) toast(t(r === false ? 'updNone' : 'updNet')); };
+A.updGo = async () => {
+  if (updBusy || !updNew) return;
+  updBusy = true; updHide = ''; updBar(); if (S.active) toast(t('updBusy'));
+  // On attend que la nouvelle version soit entièrement téléchargée et en service : c'est le service worker actif qui donne la sienne
+  // (le cache, lui, existe dès le début du téléchargement, même s'il échoue ensuite).
+  const ready = async () => {
+    const w = (await navigator.serviceWorker.getRegistration())?.active;
+    if (w?.state !== 'activated') return false;
+    const v = await new Promise(res => { const ch = new MessageChannel(); ch.port1.onmessage = e => res(e.data); setTimeout(res, 1000); w.postMessage({ type: 'version' }, [ch.port2]); });
+    return !!v && !updNewer(updNew.v, v);
+  };
+  let ok = false;
+  try {
+    for (let i = 0; i < 80 && !(ok = await ready()); i++) {
+      if (i % 20 === 0) navigator.serviceWorker.getRegistration().then(g => g ? g.update() : navigator.serviceWorker.register('./sw.js')).catch(() => {});
+      await new Promise(r => setTimeout(r, 500));
+    }
+  } catch (e) { ok = !('serviceWorker' in navigator); }
+  if (ok) { save(); location.reload(); return; }
+  updBusy = false; updBar(); toast(t('updFail'));
+};
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]');
   if (!el || el.disabled) return;
@@ -4166,7 +4215,7 @@ function settingsHtml() {
   h += '<!--P:device-->' + sec(t('camSec')) + `<div class="group"><div class="frow col-f"><span>${t('camSet')}</span>${seg('setCamMode', camIos() ? 'ios' : 'live', [['live', t('camLive')], ['ios', t('camIos')]])}</div></div><p class="foot">${t('camSetFoot')}</p>`;
   h += '<!--P:ai-->' + aiSettingsHtml(); // v1.38
   h += '<!--P:data-->' + sec(t('data')) + `<div class="group">${row({ title: `<span class="acc">${t('export')}</span>`, sub: S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp'), a: 'exportData' })}<label class="row"><div class="row-main"><div class="row-title acc">${t('import')}</div></div><input type="file" accept="application/json,.json" data-c="importFile" hidden></label><label class="row"><div class="row-main"><div class="row-title acc">${t('impRow')}</div><div class="row-sub">${t('impRowSub')}</div></div><input type="file" accept=".csv,text/csv,text/comma-separated-values" data-c="importCsv" hidden></label></div><p class="foot">${t('dataFoot', S.workouts.length)}</p><p class="foot">${t('backupFoot')}</p>`;
-  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: '1.69' })}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div>${carnetSet()}<p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
+  h += '<!--P:about-->' + sec(t('about')) + `<div class="group">${row({ title: 'Raptor Gym', right: VERSION })}${updRow()}${row({ title: `<span class="acc">${t('seeWelcome')}</span>`, a: 'welcomeSee' })}</div>${carnetSet()}<p class="foot">${t('aboutFoot')}</p><p class="foot">${t('credits')}</p>`;
   return h;
 }
 // v1.51 : Réglages rangés en grandes rubriques (une page par rubrique) au lieu d'une seule page de 9 000 px
@@ -4179,7 +4228,7 @@ const SET_PAGES = [
   ['device', 'setPgDevice', () => ic.screen, () => ({ fr: 'Français', en: 'English', it: 'Italiano' })[S.settings.lang]],
   ['ai', 'setPgAi', () => ic.ai, () => t('setSubAi')],
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
-  ['about', 'about', () => ic.info, () => '1.69'],
+  ['about', 'about', () => ic.info, () => updNew ? t('updSub', updNew.v) : VERSION],
 ];
 // ---- v1.67 : le carnet de muscu, réservé à qui a un code (js/carnet.js) ----
 const carnetRow = (title, sub, n) => row({ title: `<span class="row-ic">${ic.book}</span>${esc(title)}`, sub: esc(sub), a: 'carnetOpen', data: { n }, chev: true });
@@ -6412,6 +6461,8 @@ try { const n = sessionStorage.getItem('rgProf'); if (n) { sessionStorage.remove
 if (!S.welcomeSeen && !S.active) setTimeout(A.welcomeOpen, 350);
 // Séance en cours au lancement : elle s'ouvrira au lancement suivant
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
+setTimeout(() => updCheck(), 1500);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - updLast > 60000) updCheck(); });
 // v1.59 : notifications : compteur de repas du jour, remise à jour discrète des rappels, ouverture depuis une notification (?add=…)
 { const day = dayKey(Date.now()); pushLogN = { day, n: ((S.nutri.log || {})[day] || []).filter(x => !x.sup).length }; }
 if (pushActive()) setTimeout(() => pushSync(false).catch(() => {}), 2500);
