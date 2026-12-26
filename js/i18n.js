@@ -1282,6 +1282,8 @@ export const T = {
   petNext: ['Prochaine évolution au niveau {1}, dans {0} séances.', 'Next evolution at level {1}, in {0} workouts.', 'Prossima evoluzione al livello {1}, tra {0} sedute.'],
   petNext1: ['Prochaine évolution au niveau {1}, dès la prochaine séance.', 'Next evolution at level {1}, after your next workout.', 'Prossima evoluzione al livello {1}, dalla prossima seduta.'],
   petMax: ['Il a atteint sa forme ultime.', 'It reached its ultimate form.', 'Ha raggiunto la forma suprema.'],
+  petNameQ: ['Surnom du dino', 'Dino’s nickname', 'Soprannome del dino'],
+  petNameMsg: ['20 caractères maximum. Vide = nom de l’espèce.', '20 characters at most. Empty = species name.', 'Massimo 20 caratteri. Vuoto = nome della specie.'],
   petPick: ['Choisir comme compagnon', 'Make it my companion', 'Scegli come compagno'],
   petOff: ['Ne plus l’emmener', 'Leave it at home', 'Non portarlo più'],
   petPicked: ['{0} t’accompagne : il gagne de l’XP à chaque séance.', '{0} is with you: it earns XP every workout.', '{0} ti accompagna: guadagna XP a ogni seduta.'],

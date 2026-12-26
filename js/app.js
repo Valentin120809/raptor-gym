@@ -16,7 +16,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.78'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.79'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -3759,10 +3759,12 @@ const petId = () => gameReady() && AV.DINO[S.game.pet] ? S.game.pet : '';
 const petSess = id => S.workouts.filter(w => w.pet === id);
 const petXp = id => petSess(id).reduce((a, w) => a + (+w.petX || 25), 0);
 const petLv = id => AV.dinoLevel(petXp(id) + (S.game.petAdd?.[id] || 0));
+// v1.79 : surnom du dino (g.petNm[id], 20 caractères), sinon le nom de l'espèce. À échapper avec esc() dans du HTML
+const petName = id => S.game?.petNm?.[id] || L(AV.DINO[id].name);
 const petBar = l => `<div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * l.rest / l.need)}%"></div></div>`;
 // Récompenses (20 griffes par niveau, coffre en bois puis en argent à chaque évolution) + bloc de fin de séance
 function petAfter(rec, a) {
-  const g = S.game, id = rec.pet, b = petLv(id), nm = esc(L(AV.DINO[id].name)); g.petLvl ||= {};
+  const g = S.game, id = rec.pet, b = petLv(id), nm = esc(petName(id)); g.petLvl ||= {};
   const seen = g.petLvl[id] || 1, up = b.lvl > a.lvl, evo = b.form > a.form;
   let got = '';
   if (b.lvl > seen) {
@@ -3976,17 +3978,24 @@ function avQuests(st) {
   const done = Object.keys(S.game.claimed).length;
   return h + `<p class="foot">${tn('avDoneN', done)} ${t('avQuestFoot')}</p>`;
 }
-const petLine = id => { const l = petLv(id); return `<button class="pet-line" data-a="avDino" data-id="${id}"><span class="pet-line-pic">${AV.dinoHtml(id, 0.45, '', l.form)}</span><span class="pet-line-main"><span class="pet-line-t"><b>${esc(L(AV.DINO[id].name))}</b> · ${t('avLvl', l.lvl)}</span>${petBar(l)}</span>${ic.chev}</button>`; };
+const petLine = id => { const l = petLv(id); return `<button class="pet-line" data-a="avDino" data-id="${id}"><span class="pet-line-pic">${AV.dinoHtml(id, 0.45, '', l.form)}</span><span class="pet-line-main"><span class="pet-line-t"><b>${esc(petName(id))}</b> · ${t('avLvl', l.lvl)}</span>${petBar(l)}</span>${ic.chev}</button>`; };
 // Fiche d'un dino gagné : niveau, 3 formes, séances ensemble, compagnon ou non
 function petSheet(id) {
   const x = AV.DINO[id], g = S.game, l = petLv(id), n = petSess(id).length, on = g.pet === id, nx = AV.DINO_FORMS[l.form + 1];
   const forms = AV.DINO_FORMS.map((f, i) => `<div class="pet-form${i === l.form ? ' on' : ''}"><span class="pet-form-pic">${AV.dinoHtml(id, 0.8, i > l.form ? 'shadow' : '', i)}</span><b>${esc(L(f.name))}</b><span>${t('avLvlLock', f.lvl)}</span></div>`).join('');
-  return sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="av-up"><div class="hatch pet-big" style="--rar:${AV.RAR_COL[x.rar]}">${AV.dinoHtml(id, 2.1, '', l.form)}</div><p class="qz-step" style="color:${AV.RAR_COL[x.rar]}">${t('rar_' + x.rar)}</p><h2 class="qz-q">${esc(L(x.name))}</h2><p class="qz-sub">${esc(L(AV.DINO_FORMS[l.form].name))} · ${t('avLvl', l.lvl)}</p><div class="av-xp pet-xp">${petBar(l)}<span class="mono">${l.rest} / ${l.need} XP</span></div></div><div class="pet-forms">${forms}</div><p class="foot center">${n ? tn('petSess', n) : t('petSess0')} ${nx ? tn('petNext', Math.ceil((AV.dinoXpAt(nx.lvl) - AV.dinoXpAt(l.lvl) - l.rest) / 25), nx.lvl) : t('petMax')}</p><div class="pad top"><button class="${on ? 'btn-tinted' : 'btn-primary'}" data-a="petPick" data-id="${id}">${t(on ? 'petOff' : 'petPick')}</button></div></div>`;
+  return sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="av-up"><div class="hatch pet-big" style="--rar:${AV.RAR_COL[x.rar]}">${AV.dinoHtml(id, 2.1, '', l.form)}</div><p class="qz-step" style="color:${AV.RAR_COL[x.rar]}">${t('rar_' + x.rar)}</p><h2 class="qz-q pet-nm"><button class="av-name" data-a="petRename" data-id="${id}" aria-label="${esc(t('petNameQ') + ' : ' + petName(id))}">${esc(petName(id))}${ic.edit}</button></h2><p class="qz-sub">${g.petNm?.[id] ? esc(L(x.name)) + ' · ' : ''}${esc(L(AV.DINO_FORMS[l.form].name))} · ${t('avLvl', l.lvl)}</p><div class="av-xp pet-xp">${petBar(l)}<span class="mono">${l.rest} / ${l.need} XP</span></div></div><div class="pet-forms">${forms}</div><p class="foot center">${n ? tn('petSess', n) : t('petSess0')} ${nx ? tn('petNext', Math.ceil((AV.dinoXpAt(nx.lvl) - AV.dinoXpAt(l.lvl) - l.rest) / 25), nx.lvl) : t('petMax')}</p><div class="pad top"><button class="${on ? 'btn-tinted' : 'btn-primary'}" data-a="petPick" data-id="${id}">${t(on ? 'petOff' : 'petPick')}</button></div></div>`;
 }
 A.petPick = d => {
   const g = S.game; if (!g.dinos.includes(d.id)) return;
   const on = g.pet === d.id; g.pet = on ? '' : d.id; save(); haptic(); closeSheet(); render();
-  if (!on) toast(t('petPicked', L(AV.DINO[d.id].name)));
+  if (!on) toast(t('petPicked', petName(d.id)));
+};
+A.petRename = async d => {
+  const g = S.game; if (!g.dinos.includes(d.id)) return;
+  const v = await askText(t('petNameQ'), { value: g.petNm?.[d.id] || '', placeholder: L(AV.DINO[d.id].name), msg: t('petNameMsg') }); if (v == null) return;
+  g.petNm ||= {}; const n = [...v].slice(0, 20).join('').trim();
+  if (n) g.petNm[d.id] = n; else delete g.petNm[d.id];
+  save(); haptic(); refreshSheet(); render();
 };
 function avDinos(st) {
   const g = S.game;
@@ -3995,7 +4004,7 @@ function avDinos(st) {
     const own = g.dinos.includes(d.id), ready = !own && d.get(st) >= d.goal, v = Math.min(d.goal, Math.floor(d.get(st) || 0));
     const l = own && petLv(d.id), pic = own ? AV.dinoHtml(d.id, 1, '', l.form) : ready ? AV.itemHtml('egg', 'wob') : AV.dinoHtml(d.id, 1, 'shadow');
     const foot = own ? `<div class="q-bar">${petBar(l)}<span>${t('avLvlLock', l.lvl)}</span></div>${g.pet === d.id ? `<span class="it-tag on">${t('avPet')}</span>` : ''}` : ready ? `<span class="btn-mini">${t('avHatch')}</span>` : `<div class="q-bar"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * v / d.goal)}%"></div></div></div>`;
-    return `<button class="dino-card${own ? ' own' : ''}${ready ? ' ready' : ''}${g.pet === d.id ? ' on' : ''}" style="--rar:${AV.RAR_COL[d.rar]}" data-a="avDino" data-id="${d.id}"><span class="dino-pic">${pic}</span><b>${own || ready ? esc(L(d.name)) : '???'}</b><span class="it-rar">${t('rar_' + d.rar)}</span>${own ? '' : `<span class="dino-how">${esc(L(d.how))}</span>`}${foot}</button>`;
+    return `<button class="dino-card${own ? ' own' : ''}${ready ? ' ready' : ''}${g.pet === d.id ? ' on' : ''}" style="--rar:${AV.RAR_COL[d.rar]}" data-a="avDino" data-id="${d.id}"><span class="dino-pic">${pic}</span><b>${own ? esc(petName(d.id)) : ready ? esc(L(d.name)) : '???'}</b><span class="it-rar">${t('rar_' + d.rar)}</span>${own ? '' : `<span class="dino-how">${esc(L(d.how))}</span>`}${foot}</button>`;
   }).join('');
   return h + `</div><p class="foot">${t('avDinoFoot')}</p>` + avUnlocks();
 }

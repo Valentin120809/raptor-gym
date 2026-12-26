@@ -1,3 +1,4 @@
+// v1.79 : surnom pour chaque dino
 // v1.78 : évolutions des dinos plus longues (8 et 30 séances)
 // v1.77 : niveaux et évolutions des dinos (36 dessins de plus)
 // v1.70 : bandeau « Nouvelle version » et bouton « Mettre à jour » (l'appli lit VERSION ci-dessous)
@@ -13,8 +14,8 @@
 // v1.38.1 (réponse vide de l'IA) ; v1.38 (IA, photos d'exercices, minuteur, Ton année…)
 // Garde l'appli en cache pour qu'elle marche sans réseau.
 // Stratégie : réponse immédiate depuis le cache, mise à jour en arrière-plan.
-const VERSION = '1.78'; // la même que dans js/app.js
-const CACHE = 'raptor-gym-v87';
+const VERSION = '1.79'; // la même que dans js/app.js
+const CACHE = 'raptor-gym-v88';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/carnet.js', 'js/engine.js', 'js/data.js', 'js/i18n.js', 'js/anatomy.js', 'js/content-tr.js', 'js/exercises-more.js', 'js/coefs.js', 'js/muscles-more.js', 'js/photos.js', 'js/foods-more.js', 'js/focus.js', 'js/fastfood.js', 'js/splits.js', 'js/gear.js', 'js/supps.js', 'js/micros.js', 'js/micro-data.js', 'js/foods-ciqual.js', 'js/recipes.js', 'js/exphotos.js', 'js/brands.js', 'js/avatar.js', 'js/wear.js', 'js/rig360.js', 'js/move.js', 'js/scan.js', 'js/zxing.js', 'js/zxing_reader.wasm',

@@ -2050,6 +2050,8 @@ body.noscroll #upd { display: none; }
 .pet-line-t { display: block; font-size: .84rem; color: var(--label2); margin-bottom: 5px; }
 .pet-line-t b { color: var(--label); font-weight: 600; }
 .pet-line .mbar-track { margin: 0; }
+.pet-nm .av-name { font: inherit; max-width: 100%; }
+.pet-nm .av-name, .dino-card b, .pet-line-t b, .pet-gain b, .pet-evo b { overflow-wrap: anywhere; }
 .pet-line > svg { width: 14px; height: 14px; color: var(--label3); flex: none; }
 .dino-card.own .q-bar { margin-top: 6px; }
 .dino-card .it-tag { margin-top: 6px; }
