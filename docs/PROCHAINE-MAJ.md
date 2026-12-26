@@ -2,12 +2,10 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.79 est en ligne (cache v88, prochaine version v89), voir docs/MAJ-1.79.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.80 est en ligne (cache v89, prochaine version v90), voir docs/MAJ-1.80.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
 
-## En cours : boss du mois (futur 1.80, cache v89)
-- Code, textes, styles et test prêts sur la branche `boss-du-mois` (pas en ligne). Il ne manque que les 12 images `img/av/boss_<id>.png` (Gemini via Chrome, tournées vers la gauche, ~95 à 120 px de large, `dev/dino_extract.py`). Chrome s'est déconnecté le 26 déc. pendant la 1re planche.
-- Tant que les images manquent, ne pas fusionner : elles sont listées dans sw.js, et un fichier absent empêche l'installation de la mise à jour.
-- Ensuite : `python3 dev/t180.py`, regarder les 12 dessins dans l'appli, ajuster `BOSS` au besoin, fusionner sur main.
+## Pistes après la 1.80
+- Boss du mois : en ligne le 27 déc. 2026, jamais testé sur iPhone. Choix faits par Claude, à ajuster selon le ressenti de Valentin : 80 % des séances attendues, dégâts 100 / 120 / 150, +50 pour un record, coffre en or. Idées : titre pour 12 boss vaincus, quête « battre le boss ».
 
 ## Décidé : pas de « repos plus long quand les reps chutent » (26 déc. 2026)
 Demandé seulement si une source solide le justifie. Ce n'est pas le cas :
