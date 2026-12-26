@@ -4,9 +4,20 @@
 
 **Avant de commencer** : la 1.79 est en ligne (cache v88, prochaine version v89), voir docs/MAJ-1.79.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
 
+## En cours : boss du mois (futur 1.80, cache v89)
+- Code, textes, styles et test prêts sur la branche `boss-du-mois` (pas en ligne). Il ne manque que les 12 images `img/av/boss_<id>.png` (Gemini via Chrome, tournées vers la gauche, ~95 à 120 px de large, `dev/dino_extract.py`). Chrome s'est déconnecté le 26 déc. pendant la 1re planche.
+- Tant que les images manquent, ne pas fusionner : elles sont listées dans sw.js, et un fichier absent empêche l'installation de la mise à jour.
+- Ensuite : `python3 dev/t180.py`, regarder les 12 dessins dans l'appli, ajuster `BOSS` au besoin, fusionner sur main.
+
+## Décidé : pas de « repos plus long quand les reps chutent » (26 déc. 2026)
+Demandé seulement si une source solide le justifie. Ce n'est pas le cas :
+- Prouvé : un repos plus long fait garder plus de reps (ex. couché 1 min contre 2 à 5 min, PMID 24045632 ; 1 min contre 3 min, PMID 18076244). Déjà pris en compte dans les repos conseillés de la 1.71.
+- Pas prouvé : que ça fasse plus de muscle au-delà de 90 s (Singer 2024, 9 études, doi 10.3389/fspor.2024.1429789 : rien de net). Souza-Junior 2011 (PMC3215636) : repos réduit de 2 min à 30 s, moins de volume, mais mêmes gains (sujets sous créatine).
+- Aucune étude trouvée ne teste la règle « les reps chutent, donc allonger », ni ne donne un seuil. Repos choisi librement (3,7 min) contre 2 à 3 min : pas plus de reps (IJES 15(8), résumé de congrès).
+- À rouvrir seulement si une étude teste cette règle.
+
 ## Pistes après la 1.77
 - Dinos : rythme réglé par Valentin en 1.78 (8 et 30 séances) ; récompenses choisies par Claude ; jamais testés sur iPhone.
-- Proposé, pas fait : boss du mois à battre avec son dino, allonger le repos conseillé quand les reps chutent beaucoup.
 
 ## Pistes après la 1.76
 - Récupération : barème choisi (dose / 5, 24 à 96 h) à ajuster selon le ressenti de Valentin ; jamais testé sur iPhone.
@@ -19,7 +30,7 @@
 - Récupération (1.74) : % mesuré partout, heures vivantes ; jamais testé sur le vrai iPhone.
 
 ## Pistes après la 1.71
-- Repos : proposer d'allonger le repos d'un exercice quand les reps chutent beaucoup d'une série à l'autre (plus fiable que le sexe). Repos du QCM endurance (45 à 75 s) laissés tels quels.
+- Repos du QCM endurance (45 à 75 s) laissés tels quels.
 
 ## Pistes après la 1.70
 - Bouton « Mettre à jour » : à vérifier sur le vrai iPhone à la prochaine version (bandeau, rechargement, notifications toujours actives).
