@@ -2,14 +2,17 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.59 est en ligne (cache v66, prochaine version v67), voir docs/MAJ-1.59.md et worker/README.md ; avant : 1.58 (docs/MAJ-1.58.md), 1.57 (docs/MAJ-1.57.md et docs/COEFFICIENTS.md). Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.77 est en ligne (cache v86, prochaine version v87), voir docs/MAJ-1.77.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+
+## Pistes après la 1.77
+- Dinos : rythme des évolutions (5 et 20 séances) et récompenses choisis par Claude, à ajuster selon Valentin ; jamais testés sur iPhone.
+- Proposé, pas fait : surnom pour chaque dino, boss du mois à battre avec son dino, allonger le repos conseillé quand les reps chutent beaucoup.
 
 ## Pistes après la 1.76
 - Récupération : barème choisi (dose / 5, 24 à 96 h) à ajuster selon le ressenti de Valentin ; jamais testé sur iPhone.
 
 ## Pistes après la 1.75
 - À vérifier sur iPhone : texte de la suggestion, durées du repos après échauffement.
-- Vu en passant : « Appliquer » met la charge la plus lourde sur toutes les séries, dégressives comprises.
 
 ## Pistes après la 1.73
 - Séance vide : jamais testée sur le vrai iPhone.
@@ -30,7 +33,7 @@
 - Rien n'est payant et rien ne doit l'être avant le 12 août 2027 (décision de Valentin, encore à réfléchir).
 
 ## Pistes après la 1.66
-- Avatar pendant le repos : pas testé sur le vrai iPhone. Proposé aussi : records sur l'accueil, « semaine 2 / 5 » dans la carte de séance pour une alternance.
+- Avatar pendant le repos : pas testé sur le vrai iPhone. Proposé aussi : records sur l'accueil.
 
 ## Pistes après la 1.65
 - Titres de l'avatar : noms et seuils choisis sans lui, à ajuster s'il veut. Pas testés sur le vrai iPhone.
@@ -63,7 +66,6 @@
 ## Pistes après la 1.55
 - Alternance par semaines : jamais testée sur le vrai iPhone. Choix faits sans lui : 4 / 5 / 6 semaines proposées + autre durée (1 à 12) ; bloc compté depuis la 1re séance faite avec l'exercice en cours ; un changement à la main démarre un nouveau bloc. Codes Arnold x1 régénérés avec des blocs de 5 semaines (il peut changer).
 - Arnold x2 : seules 3 fourchettes différaient du principal d'après le PDF (tractions 6–10, Arnold press 8–12, abduction 2 × 12–20) ; fentes bulgares (6–10 en x2, 8–12 en x1) et relevés de jambes à revérifier avec lui.
-- Idée : afficher dans la carte de séance « semaine 2 / 5 » pour une alternance par semaines.
 
 ## Pistes après la 1.54
 - Aliments Ciqual : noms italiens = noms anglais (traduire les plus courants si un ami italien s'en sert) ; portions par unité (« 1 yaourt ») pour les plus courants ; les montrer à l'IA par recherche locale plutôt que la liste entière.

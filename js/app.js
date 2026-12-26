@@ -16,7 +16,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.76'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.77'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -941,9 +941,11 @@ A.startDay = async d => {
 };
 function beginDay(p, day) {
   wkMin = false;
-  S.active = { id: uid(), start: Date.now(), name: day.name, programId: p.id, dayId: day.id, plan: day.items.filter(it => it.exId).map(it => it.exId), planN: Object.fromEntries(day.items.filter(it => it.exId).map(it => [it.exId, Math.max(+it.sets || 0, ...Object.values(it.altSet || {}).map(c => +c.sets || 0))])), notes: '', exercises: day.items.filter(it => it.exId).map(it => { const g = altGroup(it); if (g.length < 2) return mkEx(it.exId, it); const id = E.altNext(g, S.workouts, it.altMode), ex = mkEx(id, { ...altCfg(it, id), ss: it.ss }); ex.alt = g; ex.altCfg = Object.fromEntries(g.map(x => [x, altCfg(it, x)])); return ex; }) };
+  S.active = { id: uid(), start: Date.now(), name: day.name, programId: p.id, dayId: day.id, plan: day.items.filter(it => it.exId).map(it => it.exId), planN: Object.fromEntries(day.items.filter(it => it.exId).map(it => [it.exId, Math.max(+it.sets || 0, ...Object.values(it.altSet || {}).map(c => +c.sets || 0))])), notes: '', exercises: day.items.filter(it => it.exId).map(it => { const g = altGroup(it); if (g.length < 2) return mkEx(it.exId, it); const id = E.altNext(g, S.workouts, it.altMode), ex = mkEx(id, { ...altCfg(it, id), ss: it.ss }); ex.alt = g; ex.altCfg = Object.fromEntries(g.map(x => [x, altCfg(it, x)])); ex.altW = altWeek(g, it.altMode); return ex; }) };
   save(); render(); window.scrollTo(0, 0);
 }
+// v1.77 : « semaine 2 / 5 » dans la carte de séance, pour une alternance toutes les N semaines
+const altWeek = (g, mode) => { const n = E.altWeeks(mode); if (!n) return null; const inf = E.altInfo(g, S.workouts, mode); return { k: inf.left ? Math.min(n, n - Math.ceil(inf.left / 7) + 1) : 1, n }; };
 // v1.52 : exercice en alternance (it.alt = 1 ou 2 autres exercices, faits à tour de rôle d'une séance à l'autre)
 const altGroup = it => it?.exId ? [it.exId, ...(it.alt || []).filter(x => x && x !== it.exId)] : [];
 // v1.55 : chaque exercice de l'alternance a ses propres séries, fourchette, incrément et repos (it.altSet[id]) ;
@@ -1164,7 +1166,7 @@ function exCard(ex, i, w) {
   let h = `<section class="card ex-card${ssCls(si)}">`;
   h += ssTag(si);
   h += `<div class="ex-head"><button class="ex-name" data-a="exDetail" data-id="${ex.exId}">${esc(exName(ex.exId))}</button><button class="icon-btn sm" data-a="exMenu" data-i="${i}" aria-label="${t('more')}">${ic.more}</button></div>`;
-  if (ex.alt?.length > 1) h += `<button class="alt-tag" data-a="exAlt" data-i="${i}">${ic.swap}<span>${t('altTag', ex.alt.filter(x => x !== ex.exId).map(exName).join(', '))}</span></button>`;
+  if (ex.alt?.length > 1) h += `<button class="alt-tag" data-a="exAlt" data-i="${i}">${ic.swap}<span>${t('altTag', ex.alt.filter(x => x !== ex.exId).map(exName).join(', '))}${ex.altW ? ' · ' + t('altWk', ex.altW.k, ex.altW.n) : ''}</span></button>`;
   const rir = rirTarget(exById(ex.exId), ex.min);
   if (ex.prog || rir) h += `<div class="ex-target">${ex.prog ? `<span>${t(exById(ex.exId).timed ? 'targetSec' : 'target', ex.min, ex.max)}</span>` : ''}${rir ? `<button class="rir-chip" data-a="rirInfo" data-id="${ex.exId}">${rirTxt(rir)}${ic.info}</button>` : ''}</div>`;
   const ln = E.lastNote(S.workouts, ex.exId);
@@ -1353,7 +1355,7 @@ async function altSwap(i, id) {
   }
   const c = ex.altCfg?.[id]; // v1.55 : réglages prévus pour cet exercice dans le programme
   const n = mkEx(id, c ? { ...c, ss: ex.ss } : { sets: ex.sets.filter(s => s.type !== 'w').length || ex.sets.length, min: ex.min, max: ex.max, inc: ex.inc, rest: ex.rest, ss: ex.ss });
-  n.alt = ex.alt; n.altCfg = ex.altCfg; n.notes = ex.notes; n.prog = ex.prog;
+  n.alt = ex.alt; n.altCfg = ex.altCfg; if (ex.altW) n.altW = { k: 1, n: ex.altW.n }; n.notes = ex.notes; n.prog = ex.prog;
   list[i] = n; save(); render(); haptic(); toast(t('altSwapped', exName(id)));
 }
 A.addExToWorkout = () => openPicker(ids => { ids.forEach(id => S.active.exercises.push(mkEx(id, null))); save(); render(); setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50); }, { multi: true });
@@ -1396,9 +1398,12 @@ A.finishWorkout = async () => {
   };
   // Piment (coffres) : XP doublée pour cette séance (+25 XP de plus)
   let pep = false; if (gameReady() && S.game.pep > 0) { S.game.pep--; S.game.xp += 25; pep = true; }
-  S.workouts.push(rec); S.active = null; S.timer = null; liveStop(); save(); render(); haptic(); pushSyncSoon();
+  // v1.77 : le dino compagnon gagne la même XP que l'avatar (gardée dans la séance : la supprimer retire aussi son XP)
+  const pet0 = petId() ? petLv(petId()) : null;
+  if (pet0) { rec.pet = petId(); rec.petX = pep ? 50 : 25; }
+  S.workouts.push(rec); const petGain = pet0 ? petAfter(rec, pet0) : ''; S.active = null; S.timer = null; liveStop(); save(); render(); haptic(); pushSyncSoon();
   const nSets = rec.exercises.reduce((a, e) => a + e.sets.length, 0);
-  openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="done-hero">${doneHeroHtml(rec, pep)}<h2>${t('wellDone')}</h2><p>${esc(rec.name)}</p></div>
+  openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="done-hero">${doneHeroHtml(rec, pep)}<h2>${t('wellDone')}</h2><p>${esc(rec.name)}</p></div>${petGain}
     <div class="stats">${stat(dur(rec.end - rec.start), t('duration'))}${stat(kw(E.volume(rec), 0), t('volume'))}${stat(nSets, t('sets'))}</div>
     ${goals.length ? sec(t('goalReached')) + `<div class="group">${goals.map(x => row({ title: `<span class="pr">${ic.target}</span>${esc(exName(x.exId))}`, right: kw(x.g) })).join('')}</div>` : ''}
     ${prs.length ? sec(t('newRecords')) + `<div class="group">${prs.map(p => row({ title: `<span class="pr">${ic.trophy}</span>${esc(exName(p.exId))}`, right: kw(p.e1rm) })).join('')}</div><p class="foot">${t('e1rmNote')}</p>` : ''}${wsBox(rec)}${doneFeatsHtml(rec)}</div>`);
@@ -1474,7 +1479,7 @@ function renderTimer() {
 function buddyHtml() {
   if (!gameReady() || S.settings.restBuddy === false) return '';
   const g = S.game;
-  return `<div class="buddy" aria-hidden="true"><div class="buddy-body">${AV.heroHtml(avStage(), g.eq, 0.75, { sex: g.sex })}<i class="buddy-bar"></i></div>${g.pet ? AV.dinoHtml(g.pet, 0.55, 'buddy-pet') : ''}</div>`;
+  return `<div class="buddy" aria-hidden="true"><div class="buddy-body">${AV.heroHtml(avStage(), g.eq, 0.75, { sex: g.sex })}<i class="buddy-bar"></i></div>${g.pet ? AV.dinoHtml(g.pet, 0.55, 'buddy-pet', petLv(g.pet).form) : ''}</div>`;
 }
 function updateTimer() {
   if (!S.timer) return;
@@ -3746,6 +3751,24 @@ function gameFix() {
   // v1.22 : salles des quêtes déjà réussies avant la mise à jour
   AV.ITEMS.filter(x => x.quest && g.claimed?.[x.quest] && !g.owned.includes(x.id)).forEach(x => g.owned.push(x.id));
 }
+// v1.77 : niveaux des dinos. L'XP vient des séances finies avec le dino en compagnon (w.pet, w.petX) ;
+// chaque dino garde la sienne, les séances d'avant la 1.77 ne comptent pas. g.petLvl = dernier niveau déjà récompensé.
+const petId = () => gameReady() && AV.DINO[S.game.pet] ? S.game.pet : '';
+const petSess = id => S.workouts.filter(w => w.pet === id);
+const petLv = id => AV.dinoLevel(petSess(id).reduce((a, w) => a + (+w.petX || 25), 0));
+const petBar = l => `<div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * l.rest / l.need)}%"></div></div>`;
+// Récompenses (20 griffes par niveau, coffre en bois puis en argent à chaque évolution) + bloc de fin de séance
+function petAfter(rec, a) {
+  const g = S.game, id = rec.pet, b = petLv(id), nm = esc(L(AV.DINO[id].name)); g.petLvl ||= {};
+  const seen = g.petLvl[id] || 1, up = b.lvl > a.lvl, evo = b.form > a.form;
+  let got = '';
+  if (b.lvl > seen) {
+    const c = 20 * (b.lvl - seen); g.coins += c; got = t('avLevelGift', c); g.petLvl[id] = b.lvl;
+    for (let f = 1; f <= b.form; f++) if (AV.DINO_FORMS[f].lvl > seen) { addBox(f === 1 ? 'w' : 's'); got += ' ' + t('avGotChest') + '.'; }
+  }
+  if (evo) return `<div class="pet-evo" style="--rar:${AV.RAR_COL[AV.DINO[id].rar]}"><p class="qz-step">${t('petEvo')}</p><div class="pet-evo-pic">${AV.dinoHtml(id, 1.7, 'old', a.form)}${AV.dinoHtml(id, 1.7, 'new', b.form)}</div><b>${t(b.form > 1 ? 'petEvoMax' : 'petEvoTo', nm)}</b><span>${t('avLvl', b.lvl)} · ${got}</span></div>`;
+  return `<div class="pet-gain"><span class="pet-gain-pic">${AV.dinoHtml(id, 0.62, '', b.form)}</span><div class="pet-gain-main"><b>${t(up ? 'petUp' : 'petGain', nm, up ? b.lvl : rec.petX)}</b><div class="q-bar">${petBar(b)}<span class="mono">${b.rest} / ${b.need} XP</span></div>${got ? `<span class="pet-got">${got}</span>` : ''}</div></div>`;
+}
 const boxN = () => { const b = S.game?.box || {}; return (b.w || 0) + (b.s || 0) + (b.g || 0); };
 const addBox = (type, n = 1) => { if (type) S.game.box[type] = (S.game.box[type] || 0) + n; };
 const avSex = () => S.game?.sex === 'f' ? 'f' : 'm';
@@ -3777,7 +3800,7 @@ function gameStats() {
   return {
     workouts: ws.length, sets: ws.reduce((a, w) => a + cs(w), 0), kg: ws.reduce((a, w) => a + E.volume(w), 0), prs: prCount(), weeks: E.weekStreak(ws), nutriDays: days.length,
     reps, exN: allEx.size, bestWeek: Math.max(0, ...Object.values(perWeek)), bodyN: S.body.length,
-    day, feats: g.featN || 0, pullFeats: g.pullN || 0, dinos: dn.filter(id => id !== 'gold').length, dinoAll: dn.length, babies: AV.BABIES.filter(id => dn.includes(id)).length,
+    day, feats: g.featN || 0, pullFeats: g.pullN || 0, dinos: dn.filter(id => id !== 'gold').length, dinoAll: dn.length, evo: dn.reduce((a, id) => a + petLv(id).form, 0), babies: AV.BABIES.filter(id => dn.includes(id)).length,
     has: { program: S.programs.length > 0, gear: gearSet(), macros: !!S.nutri.targets, supps: !!S.suppA, body: S.body.length > 0, photo: PHOTOS.length > 0, food: days.length > 0,
       mySupps: (S.nutri.mySupps || []).length > 0, scan: Object.keys(S.nutri.scanned || {}).length > 0, fromProg: ws.some(w => w.programId), named: !!g.name },
     wk: { sessions: tw.length, sets: tw.reduce((a, w) => a + cs(w), 0), ring: weekData().pct, nutri: days.filter(([k]) => E.weekStart(keyToTs(k)) === wk).length,
@@ -3856,7 +3879,7 @@ function checkLevel() {
 const avStage = () => AV.stageOf(S.workouts.length);
 // v1.26 : rotation 360° de l'avatar sur 8 directions (glisser le doigt sur la scène, ou bouton = un tour complet)
 let avDir = 0;
-const avScene = (o = {}) => AV.sceneHtml(S.game, avStage(), { aura: avOpen('aura'), dir: avDir, turn: true, ...o });
+const avScene = (o = {}) => AV.sceneHtml(S.game, avStage(), { aura: avOpen('aura'), dir: avDir, turn: true, petForm: S.game.pet ? petLv(S.game.pet).form : 0, ...o });
 let avPickSex = 'm';
 let avSeg = 'quests', avSlot = 'head';
 function vAvatar() {
@@ -3871,7 +3894,7 @@ function vAvatar() {
   h += `<section class="av-top"><div class="av-pills"><span class="gpill acc">${ic.claw}<b>${nf(g.coins, 0)}</b></span><span class="av-pills-r">${g.pep ? `<button class="gpill pep" data-a="avPepInfo">${AV.itemHtml('it_pep', 'pill-ic')}<b>${g.pep}</b></button>` : ''}<button class="gpill" data-a="avSeg" data-k="chests">${ic.chest}<b>${boxN()}</b></button></span></div>`;
   h += `<div class="av-stage-w"><button class="av-stage" data-a="avCheer" aria-label="${t('avCheerLbl')}">${avScene()}</button><button class="av-turn glass" data-a="avTurn" aria-label="${t('avTurn')}">${ic.turn}<span>${t('avTurn')}</span></button></div><div class="av-bubble" id="avBubble" hidden></div>`;
   h += `<div class="av-id"><button class="av-name" data-a="avRename">${esc(g.name || t('avHeroName'))}${ic.edit}</button><span>${esc(L(AV.stageName(stage, g.sex)))} · ${t('avLvl', lv.lvl)}</span>${titleChip(st)}</div>`;
-  h += `<div class="av-xp"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * lv.rest / lv.need)}%"></div></div><span class="mono">${lv.rest} / ${lv.need} XP</span></div></section>`;
+  h += `<div class="av-xp"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * lv.rest / lv.need)}%"></div></div><span class="mono">${lv.rest} / ${lv.need} XP</span></div>${petId() ? petLine(g.pet) : ''}</section>`;
   // Parcours : les 5 formes
   h += `<div class="av-path">${AV.STAGES.map((x, i) => `<div class="av-step${i === stage ? ' on' : i < stage ? ' done' : ''}"><span class="av-step-fig">${AV.heroHtml(i, {}, 0.62, { sex: g.sex })}</span><b>${esc(L(AV.stageName(i, g.sex)))}</b><span>${x.n ? tn('avNSess', x.n) : t('avFromStart')}</span></div>`).join('')}</div>`;
   h += `<p class="foot center">${next ? tn('avNext', next.n - st.workouts, esc(L(AV.stageName(stage + 1, g.sex)))) : t('avMax')}</p>`;
@@ -3932,7 +3955,7 @@ A.questGo = d => {
     st_name: () => A.avRename(),
     d_food: () => questTab('nutrition', () => A.addFood()), d_prot: () => questTab('nutrition', () => A.addFood()),
     d_water: () => questTab('nutrition'), d_supps: () => questTab('nutrition'),
-    q_dino: () => { avSeg = 'dinos'; render(); window.scrollTo(0, 0); },
+    q_dino: () => { avSeg = 'dinos'; render(); window.scrollTo(0, 0); }, q_evo: () => { avSeg = 'dinos'; render(); window.scrollTo(0, 0); },
   }[k] || W)();
 };
 function avQuests(st) {
@@ -3950,13 +3973,25 @@ function avQuests(st) {
   const done = Object.keys(S.game.claimed).length;
   return h + `<p class="foot">${tn('avDoneN', done)} ${t('avQuestFoot')}</p>`;
 }
+const petLine = id => { const l = petLv(id); return `<button class="pet-line" data-a="avDino" data-id="${id}"><span class="pet-line-pic">${AV.dinoHtml(id, 0.45, '', l.form)}</span><span class="pet-line-main"><span class="pet-line-t"><b>${esc(L(AV.DINO[id].name))}</b> · ${t('avLvl', l.lvl)}</span>${petBar(l)}</span>${ic.chev}</button>`; };
+// Fiche d'un dino gagné : niveau, 3 formes, séances ensemble, compagnon ou non
+function petSheet(id) {
+  const x = AV.DINO[id], g = S.game, l = petLv(id), n = petSess(id).length, on = g.pet === id, nx = AV.DINO_FORMS[l.form + 1];
+  const forms = AV.DINO_FORMS.map((f, i) => `<div class="pet-form${i === l.form ? ' on' : ''}"><span class="pet-form-pic">${AV.dinoHtml(id, 0.8, i > l.form ? 'shadow' : '', i)}</span><b>${esc(L(f.name))}</b><span>${t('avLvlLock', f.lvl)}</span></div>`).join('');
+  return sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="av-up"><div class="hatch pet-big" style="--rar:${AV.RAR_COL[x.rar]}">${AV.dinoHtml(id, 2.1, '', l.form)}</div><p class="qz-step" style="color:${AV.RAR_COL[x.rar]}">${t('rar_' + x.rar)}</p><h2 class="qz-q">${esc(L(x.name))}</h2><p class="qz-sub">${esc(L(AV.DINO_FORMS[l.form].name))} · ${t('avLvl', l.lvl)}</p><div class="av-xp pet-xp">${petBar(l)}<span class="mono">${l.rest} / ${l.need} XP</span></div></div><div class="pet-forms">${forms}</div><p class="foot center">${n ? tn('petSess', n) : t('petSess0')} ${nx ? t('petNext', nx.lvl) : t('petMax')}</p><div class="pad top"><button class="${on ? 'btn-tinted' : 'btn-primary'}" data-a="petPick" data-id="${id}">${t(on ? 'petOff' : 'petPick')}</button></div></div>`;
+}
+A.petPick = d => {
+  const g = S.game; if (!g.dinos.includes(d.id)) return;
+  const on = g.pet === d.id; g.pet = on ? '' : d.id; save(); haptic(); closeSheet(); render();
+  if (!on) toast(t('petPicked', L(AV.DINO[d.id].name)));
+};
 function avDinos(st) {
   const g = S.game;
   let h = sec(t('avDinoN', g.dinos.length, AV.DINOS.length)) + `<div class="dino-grid">`;
   h += AV.DINOS.map(d => {
     const own = g.dinos.includes(d.id), ready = !own && d.get(st) >= d.goal, v = Math.min(d.goal, Math.floor(d.get(st) || 0));
-    const pic = own ? AV.dinoHtml(d.id, 1) : ready ? AV.itemHtml('egg', 'wob') : AV.dinoHtml(d.id, 1, 'shadow');
-    const foot = own ? (g.pet === d.id ? `<span class="it-tag on">${t('avPet')}</span>` : '') : ready ? `<span class="btn-mini">${t('avHatch')}</span>` : `<div class="q-bar"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * v / d.goal)}%"></div></div></div>`;
+    const l = own && petLv(d.id), pic = own ? AV.dinoHtml(d.id, 1, '', l.form) : ready ? AV.itemHtml('egg', 'wob') : AV.dinoHtml(d.id, 1, 'shadow');
+    const foot = own ? `<div class="q-bar">${petBar(l)}<span>${t('avLvlLock', l.lvl)}</span></div>${g.pet === d.id ? `<span class="it-tag on">${t('avPet')}</span>` : ''}` : ready ? `<span class="btn-mini">${t('avHatch')}</span>` : `<div class="q-bar"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * v / d.goal)}%"></div></div></div>`;
     return `<button class="dino-card${own ? ' own' : ''}${ready ? ' ready' : ''}${g.pet === d.id ? ' on' : ''}" style="--rar:${AV.RAR_COL[d.rar]}" data-a="avDino" data-id="${d.id}"><span class="dino-pic">${pic}</span><b>${own || ready ? esc(L(d.name)) : '???'}</b><span class="it-rar">${t('rar_' + d.rar)}</span>${own ? '' : `<span class="dino-how">${esc(L(d.how))}</span>`}${foot}</button>`;
   }).join('');
   return h + `</div><p class="foot">${t('avDinoFoot')}</p>` + avUnlocks();
@@ -4057,7 +4092,7 @@ A.avFeat = d => {
 };
 A.avDino = d => {
   const g = S.game, x = AV.DINO[d.id], st = gameStats();
-  if (g.dinos.includes(x.id)) { g.pet = g.pet === x.id ? '' : x.id; save(); haptic(); render(); return; }
+  if (g.dinos.includes(x.id)) { haptic(); openSheet(() => petSheet(x.id), { cls: 'av-sheet' }); return; } // v1.77 : fiche du dino
   if (x.get(st) < x.goal) { toast(L(x.how)); return; }
   g.dinos.push(x.id); if (!g.pet || g.dinos.length === 1) g.pet = x.id; save(); haptic(); render();
   openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="av-up"><div class="hatch" id="hatchBox" style="--rar:${AV.RAR_COL[x.rar]}">${AV.itemHtml('egg_hatch', 'shake')}</div><p class="qz-step" style="color:${AV.RAR_COL[x.rar]}">${t('rar_' + x.rar)}</p><h2 class="qz-q">${t('avHatched', esc(L(x.name)))}</h2><p class="qz-sub">${t('avHatchedSub')}</p></div></div>`, { cls: 'av-sheet' });
@@ -4096,7 +4131,7 @@ A.avWear = d => { const x = AV.ITEM[d.id]; S.game.eq[x.slot] = x.id; save(); clo
 function doneHeroHtml(rec, pep = false) {
   if (!gameReady()) return `<div class="done-ic">${ic.check}</div>`;
   const g = S.game, party = avOpen('victory');
-  return `<div class="done-av${party ? ' party' : ''}">${AV.heroHtml(avStage(), g.eq, 1.3, { aura: avOpen('aura'), sex: avSex() })}${party && g.pet ? AV.dinoHtml(g.pet, 1.05, 'pet') : ''}</div><span class="done-xp">${pep ? t('avXpGainPep') : t('avXpGain')}</span>`;
+  return `<div class="done-av${party ? ' party' : ''}">${AV.heroHtml(avStage(), g.eq, 1.3, { aura: avOpen('aura'), sex: avSex() })}${party && g.pet ? AV.dinoHtml(g.pet, 1.05, 'pet', petLv(g.pet).form) : ''}</div><span class="done-xp">${pep ? t('avXpGainPep') : t('avXpGain')}</span>`;
 }
 function doneFeatsHtml(rec) {
   if (!gameReady()) return '';

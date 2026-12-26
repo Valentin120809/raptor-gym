@@ -49,15 +49,16 @@ export function suggest(sessions, { min = 8, max = 12, inc = 2.5, assist = false
   const last = sessions[0].sets;
   const weight = Math.max(0, ...last.map(s => num(s.w) || 0));
   const reps = last.map(s => num(s.r));
+  const ws = last.map(s => num(s.w) || 0); // charge de chaque série (v1.77 : dégressif gardé par planSets)
   const rpe = avgRpe(last);
   const prevRpe = sessions[1] ? avgRpe(sessions[1].sets) : null;
 
   const tooHardTwice = rpe != null && prevRpe != null && rpe >= 9.5 && prevRpe >= 9.5;
   if (reps.some(r => r < min) || tooHardTwice) {
-    return { kind: 'hold', weight, reps, deload: dl(weight) };
+    return { kind: 'hold', weight, reps, ws, deload: dl(weight) };
   }
   if (reps.every(r => r >= max) && (rpe == null || rpe <= 8.5)) {
-    return { kind: 'load', weight: assist ? Math.max(0, weight - inc) : weight + inc, reps: reps.map(() => min) };
+    return { kind: 'load', weight: assist ? Math.max(0, weight - inc) : weight + inc, reps: reps.map(() => min), ws };
   }
   if (rpe == null || rpe <= 9) {
     // v1.75 : +1 rep sur UNE seule série (la plus faible sous le haut de la fourchette, la dernière à égalité)
@@ -66,9 +67,9 @@ export function suggest(sessions, { min = 8, max = 12, inc = 2.5, assist = false
     let set = -1;
     out.forEach((r, i) => { if (r < max && (set < 0 || r <= out[set])) set = i; });
     if (set >= 0) out[set]++;
-    return { kind: 'reps', weight, reps: out, set };
+    return { kind: 'reps', weight, reps: out, set, ws };
   }
-  return { kind: 'hold', weight, reps, deload: dl(weight) };
+  return { kind: 'hold', weight, reps, ws, deload: dl(weight) };
 }
 
 // v1.25 : stagnation. Les n dernières séances d'un exercice (les plus récentes en premier) ne battent pas
@@ -86,15 +87,21 @@ export function lightWeek(sessions, { inc = 2.5, assist = false } = {}) {
   if (!sessions || !sessions.length) return null;
   const last = sessions[0].sets, w = Math.max(0, ...last.map(s => num(s.w) || 0));
   const step = Math.min(inc, 2.5) || 2.5;
-  return { kind: 'light', weight: roundTo(assist ? w * 1.1 : w * 0.9, step), reps: last.map(s => num(s.r) || 0), drop: last.length > 2 ? 1 : 0 };
+  return { kind: 'light', weight: roundTo(assist ? w * 1.1 : w * 0.9, step), reps: last.map(s => num(s.r) || 0), ws: last.map(s => num(s.w) || 0), drop: last.length > 2 ? 1 : 0 };
 }
 
 // Transforme une suggestion en valeurs pour n séries
+// v1.77 : séries à charges différentes (80 / 75 / 70 kg) : chaque série garde son écart avec la plus lourde
 export function planSets(sug, n, useDeload = false) {
-  const out = [];
+  const out = [], top = useDeload ? sug.deload : sug.weight, ws = sug.ws || [], max = Math.max(0, ...ws);
+  const wOf = i => {
+    const w = ws[Math.min(i, ws.length - 1)];
+    if (!(w > 0) || w === max) return top;
+    return sug.kind === 'light' || useDeload ? roundTo(w * top / max, 0.5) : Math.max(0, roundTo(w + top - max, 0.25));
+  };
   for (let i = 0; i < n; i++) {
     const r = sug.reps[Math.min(i, sug.reps.length - 1)];
-    out.push({ w: useDeload ? sug.deload : sug.weight, r });
+    out.push({ w: wOf(i), r });
   }
   return out;
 }

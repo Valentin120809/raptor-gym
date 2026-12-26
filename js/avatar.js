@@ -1,3 +1,4 @@
+// v1.77 : les dinos compagnons gagnent des niveaux et évoluent (3 formes chacun)
 // v1.21 : l'avatar existe en version masculine et féminine (même progression, seul le dessin change),
 // coffres en bois / argent / or, piments (XP doublée à la prochaine séance), plus de dinos, d'objets et de quêtes.
 // v1.20 : « Mon perso » en pixel art (dessins générés avec Gemini, recadrés dans img/av/).
@@ -183,6 +184,20 @@ export const DINOS = [
 export const BABIES = ['braptor', 'btrex', 'btrice'];
 export const DINO = Object.fromEntries(DINOS.map(d => [d.id, d]));
 
+// ---- Niveaux des dinos (v1.77) : le compagnon choisi gagne la même XP que l'avatar à chaque séance finie avec lui ----
+// Courbe plus courte que celle de l'avatar : niveau 3 après 5 séances ensemble, niveau 6 après 20 (25 XP par séance)
+export const DINO_FORMS = [
+  { lvl: 1, name: T3('Forme de base', 'Base form', 'Forma base') },
+  { lvl: 3, name: T3('Évolué', 'Evolved', 'Evoluto') },
+  { lvl: 6, name: T3('Forme ultime', 'Ultimate form', 'Forma suprema') },
+];
+export const dinoXpFor = lvl => 50 + 25 * (lvl - 1);
+export function dinoLevel(xp) {
+  let lvl = 1, rest = Math.max(0, +xp || 0);
+  while (rest >= dinoXpFor(lvl)) { rest -= dinoXpFor(lvl); lvl++; }
+  return { lvl, rest, need: dinoXpFor(lvl), form: DINO_FORMS.reduce((k, f, i) => lvl >= f.lvl ? i : k, 0) };
+}
+
 // ---- Dessin (HTML + sprites en pixel art, agrandis sans flou) ----
 const spr = (src, st, cls = '') => `<img class="spr${cls ? ' ' + cls : ''}" src="img/av/${src}.png" alt="" draggable="false" style="${st}">`;
 const px = v => `${Math.round(v * 10) / 10}px`;
@@ -209,15 +224,16 @@ export function heroHtml(stage, eq = {}, u = 2, { aura = false, sex = 'm', view 
   };
   return `<div class="rig${aura ? ' aura' : ''}" style="width:${px(r.w * uu)};height:${px(r.h * uu)}"><div class="spin${dirMirror(d) ? ' mir' : ''}" style="transform-origin:${px(r.ncx * uu)} 50%">${turn ? [0, 1, 2, 3, 4].map(cv).join('') : cv(vis)}</div>${floor}</div>`;
 }
-// Largeur affichée (en pixels « du gars ») : les bébés restent petits
-const DINO_W = { raptor: 68, blue: 69, trex: 66, trice: 73, ptero: 82, stego: 81, anky: 72, spino: 90, brachio: 73, gold: 75, braptor: 46, btrex: 42, btrice: 48, mraptor: 66, para: 66, pachy: 62, dilo: 64, diplo: 80 };
-export const dinoHtml = (id, u = 2, cls = '') => spr('dino_' + id, `height:auto;width:${px((DINO_W[id] || 70) * u)}`, 'dino' + (cls ? ' ' + cls : ''));
+// Largeur affichée (en pixels « du gars ») des 3 formes (v1.77) : les bébés restent plus petits que les adultes
+const DINO_W = { raptor: [68, 80, 83], blue: [69, 83, 88], trex: [66, 85, 90], trice: [74, 92, 98], ptero: [88, 92, 98], stego: [81, 90, 97], anky: [72, 72, 79], spino: [90, 92, 98], brachio: [73, 92, 98], gold: [75, 92, 98], braptor: [46, 61, 68], btrex: [42, 59, 62], btrice: [48, 75, 86], mraptor: [66, 81, 87], para: [66, 92, 98], pachy: [62, 90, 93], dilo: [64, 91, 96], diplo: [80, 92, 98] };
+// form = 0, 1 ou 2 : fichiers dino_<id>.png, dino_<id>_2.png, dino_<id>_3.png (évolutions dessinées par Gemini)
+export const dinoHtml = (id, u = 2, cls = '', form = 0) => spr('dino_' + id + (form ? '_' + (form + 1) : ''), `height:auto;width:${px((DINO_W[id]?.[form] || 70) * u)}`, 'dino' + (cls ? ' ' + cls : ''));
 const fitSvg = x => `<svg class="it fit-ic" viewBox="0 0 40 44" aria-hidden="true"><path d="M12 3h4c1 3 7 3 8 0h4l1 5c0 4 3 5 3 9v10H8V17c0-4 3-5 3-9z" fill="${x.top || '#3A5FCD'}" stroke="rgba(0,0,0,.35)" stroke-width="1.4"/><path d="M8 28h24v8l-3 6h-7l-2-5-2 5h-7l-3-6z" fill="${x.bot || '#232228'}" stroke="rgba(0,0,0,.35)" stroke-width="1.4"/></svg>`;
 export const itemHtml = (id, cls = '') => ITEM[id]?.slot === 'fit' ? fitSvg(ITEM[id]).replace('class="it fit-ic"', `class="it fit-ic ${cls}"`) : spr(id, '', 'it ' + cls);
 // Scène complète : décor + personnage + dino compagnon
-export function sceneHtml(g, stage, { u = 2.2, aura = false, cls = '', view = 0, dir = null, turn = false } = {}) {
+export function sceneHtml(g, stage, { u = 2.2, aura = false, cls = '', view = 0, dir = null, turn = false, petForm = 0 } = {}) {
   const bg = g.eq?.bg || 'bg_gym', d = dir == null ? viewOf(view) : dir, back = [3, 4, 5].includes(((d % 8) + 8) % 8);
-  return `<div class="av-scene ${cls}" style="background-image:url(img/av/${bg}.png)"><div class="av-ground">${heroHtml(stage, g.eq, u, { aura, sex: g.sex, dir: d, turn })}${g.pet ? dinoHtml(g.pet, u * 0.8, 'pet' + (back ? ' back' : '')) : ''}</div></div>`;
+  return `<div class="av-scene ${cls}" style="background-image:url(img/av/${bg}.png)"><div class="av-ground${g.pet && petForm ? ' evo' : ''}">${heroHtml(stage, g.eq, u, { aura, sex: g.sex, dir: d, turn })}${g.pet ? dinoHtml(g.pet, u * 0.8, 'pet' + (back ? ' back' : ''), petForm) : ''}</div></div>`;
 }
 
 // ---- Quêtes ----
@@ -251,6 +267,7 @@ export const QUESTS = [
   ...MIL('long', 'q_ex', [[10, 40, 30], [25, 100, 60, 'w'], [50, 200, 120, 's']], s => s.exN, g => [`${g} exercices différents essayés`, `${g} different exercises tried`, `${g} esercizi diversi provati`]),
   ...MIL('long', 'q_weeks', [[2, 50, 30], [4, 90, 60], [8, 160, 100, 'w'], [12, 220, 140], [26, 400, 260, 's'], [52, 800, 500, 'g']], s => s.weeks, g => [`${g} semaines d’affilée avec au moins une séance`, `${g} weeks in a row with at least one workout`, `${g} settimane di fila con almeno un allenamento`]),
   ...MIL('long', 'q_dino', [[3, 50, 30], [8, 150, 90, 'w'], [13, 300, 200, 's']], s => s.dinoAll, g => [`${g} dinos dans ta collection`, `${g} dinos in your collection`, `${g} dino nella tua collezione`]),
+  ...MIL('long', 'q_evo', [[1, 60, 40, 'w'], [4, 150, 90, 's'], [10, 300, 200, 'g']], s => s.evo, g => g === 1 ? ['Faire évoluer un dino', 'Evolve a dino', 'Fai evolvere un dino'] : [`${g} évolutions de dinos`, `${g} dino evolutions`, `${g} evoluzioni di dino`]),
   ...MIL('long', 'q_food', [[7, 50, 30], [30, 120, 80, 'w'], [100, 300, 200, 's']], s => s.nutriDays, g => [`${g} jours de repas notés`, `${g} days of meals logged`, `${g} giorni di pasti annotati`]),
   ...MIL('long', 'q_body', [[4, 40, 30], [12, 90, 60, 'w'], [30, 180, 120]], s => s.bodyN, g => [`Noter ton poids ${g} fois`, `Log your weight ${g} times`, `Annota il tuo peso ${g} volte`]),
   // v1.63 : quêtes du jour (3 tirées chaque jour parmi celles qui te concernent)
@@ -287,6 +304,7 @@ export const TITLES = [
   TT('ex', 'Touche-à-tout', 'All-rounder', 'Tuttofare', s => s.exN, [10, 25, 50], ['exercices différents', 'different exercises', 'esercizi diversi']),
   TT('food', 'Carnet nickel', 'Spotless log', 'Diario impeccabile', s => s.nutriDays, [7, 30, 100], ['jours de repas notés', 'days of meals logged', 'giorni di pasti annotati']),
   TT('dino', 'Meute de dinos', 'Dino pack', 'Branco di dino', s => s.dinoAll, [3, 8, 13], ['dinos dans la collection', 'dinos in the collection', 'dino nella collezione']),
+  TT('evo', 'Dresseur de dinos', 'Dino trainer', 'Addestratore di dino', s => s.evo, [1, 4, 10], ['évolutions de dinos', 'dino evolutions', 'evoluzioni di dino']),
 ];
 export const titleRank = (x, st) => x.tiers.filter(n => x.get(st) >= n).length;
 

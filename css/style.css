@@ -2040,3 +2040,46 @@ body.noscroll #upd { display: none; }
 .sg-go .btn-primary { box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
 .sg-row .icon-btn { flex: none; }
 .sg-row .sg-x { color: var(--label2); }
+
+/* ================= v1.77 : niveaux et évolutions des dinos ================= */
+.pet-line { display: flex; align-items: center; gap: 10px; width: calc(100% - 16px); margin: 10px 8px 4px; padding: 8px 12px; border-radius: 16px; background: var(--fill); text-align: left; }
+.pet-line:active { transform: scale(.98); }
+.pet-line-pic { width: 46px; height: 38px; display: grid; place-items: center; flex: none; }
+.pet-line-pic .spr, .pet-gain-pic .spr { max-width: 46px; max-height: 38px; object-fit: contain; }
+.pet-line-main { flex: 1; min-width: 0; }
+.pet-line-t { display: block; font-size: .84rem; color: var(--label2); margin-bottom: 5px; }
+.pet-line-t b { color: var(--label); font-weight: 600; }
+.pet-line .mbar-track { margin: 0; }
+.pet-line > svg { width: 14px; height: 14px; color: var(--label3); flex: none; }
+.dino-card.own .q-bar { margin-top: 6px; }
+.dino-card .it-tag { margin-top: 6px; }
+.pet-big { height: 200px; align-items: end; }
+.hatch.pet-big > .spr.dino { max-width: 100%; max-height: 200px; object-fit: contain; }
+.pet-xp { margin: 12px 24px 0; }
+.pet-forms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 16px; }
+.pet-form { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 10px 4px 8px; border-radius: 18px; background: var(--card); text-align: center; border: 2px solid transparent; }
+.pet-form.on { border-color: var(--accent); }
+.pet-form-pic { height: 78px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 4px; }
+.pet-form-pic .spr { max-width: 100%; max-height: 78px; object-fit: contain; object-position: 50% 100%; }
+.pet-form b { font-size: .76rem; font-weight: 600; }
+.pet-form span:last-child { font-size: .7rem; color: var(--label2); }
+.pet-gain { display: flex; align-items: center; gap: 12px; margin: 0 16px 14px; padding: 10px 14px; border-radius: 18px; background: var(--card); }
+.pet-gain-pic { width: 60px; height: 52px; display: grid; place-items: center; flex: none; }
+.pet-gain-pic .spr { max-width: 60px; max-height: 52px; }
+.pet-gain-main { flex: 1; min-width: 0; text-align: left; }
+.pet-gain-main b { font-size: .92rem; font-weight: 600; }
+.pet-got { display: block; margin-top: 4px; font-size: .78rem; color: var(--label2); }
+.pet-evo { margin: 0 16px 14px; padding: 14px 14px 16px; border-radius: 22px; text-align: center; background: color-mix(in srgb, var(--rar) 14%, var(--card)); }
+.pet-evo b { display: block; font-size: 1.05rem; font-weight: 700; }
+.pet-evo > span { display: block; margin-top: 3px; font-size: .82rem; color: var(--label2); }
+.pet-evo-pic { position: relative; display: grid; place-items: end center; margin: 10px 0; }
+.pet-evo-pic .spr { grid-area: 1 / 1; max-width: 100%; max-height: 170px; object-fit: contain; object-position: 50% 100%; }
+.pet-evo-pic .old { animation: evoOld 2.4s .5s both; }
+.pet-evo-pic .new { animation: evoNew 2.4s .5s both; filter: drop-shadow(0 8px 22px var(--rar)); }
+@keyframes evoOld { 0% { opacity: 1; filter: none; } 20% { filter: brightness(0) invert(1); } 30% { opacity: 1; } 38% { opacity: 0; } 46% { opacity: 1; } 54% { opacity: 0; } 60% { opacity: 1; filter: brightness(0) invert(1); } 66%, 100% { opacity: 0; } }
+@keyframes evoNew { 0%, 30% { opacity: 0; filter: brightness(0) invert(1); } 38% { opacity: 1; } 46% { opacity: 0; } 54% { opacity: 1; } 60% { opacity: 0; } 66% { opacity: 1; transform: scale(1); filter: brightness(0) invert(1); } 80% { transform: scale(1.08); } 100% { opacity: 1; transform: none; filter: drop-shadow(0 8px 22px var(--rar)); } }
+@media (prefers-reduced-motion: reduce) { .pet-evo-pic .old { animation: none; opacity: 0; } .pet-evo-pic .new { animation: none; } }
+html[data-look] :is(.pet-gain, .pet-evo, .pet-form, .pet-line) { border-radius: var(--lr, 18px); }
+.av-ground .pet { min-width: 0; position: relative; z-index: 2; }
+.av-ground.evo { padding-left: 0; gap: 0; } /* dino évolué : plus grand, il passe un peu devant l'avatar */
+.av-ground.evo .pet { margin-left: -26px; }
