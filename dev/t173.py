@@ -71,7 +71,7 @@ try:
         near = lambda h: {'id': 'n', 'start': now - (h + 1) * 36e5, 'end': now - h * 36e5, 'name': 'Libre', 'notes': '', 'exercises': [done('leg_curl', 3), done('leg_curl', 1)]}
         isc = lambda h: (lambda x: (x['settings'].update(sgNo={'ex': [], 'm': ['delt_post', 'abdos', 'mollets', 'triceps', 'pecs', 'dos', 'delt_lat', 'biceps', 'quads', 'fessiers']}), 'l:ischios' in keys(page(x)))[1])(state([A, near(h)]))
         ok(not isc(30) and isc(50), 'muscle travaillé il y a 30 h : laissé de côté ; 50 h : proposé')
-        pg = page(state([A, near(30)], ['ischios'])); tx = pg.locator('.sg-main[data-k="p:ischios"]').inner_text(); ok('travaillé il y a 30 h (0 %)' in tx, 'priorité : heures et % mesuré')
+        pg = page(state([A, near(30)], ['ischios'])); tx = pg.locator('.sg-main[data-k="p:ischios"]').inner_text(); ok('travaillé il y a 30 h (' in tx, 'priorité : heures et %')
         # 1.73 : ne plus proposer
         pg = page(state([A])); pick = lambda k, i: (pg.locator(f'[data-a="sgHideEx"][data-k="{k}"]').click(), pg.wait_for_timeout(400), pg.locator('.alert-btns button').nth(i).click(), pg.wait_for_timeout(500))
         n0 = pg.locator('.sg-main[data-k="l:mollets"] b').inner_text(); pg.locator('[data-a="sgHideEx"][data-k="l:mollets"]').click(); pg.wait_for_timeout(400); shot(pg, 'never'); pg.locator('.alert-btns button').nth(1).click(); pg.wait_for_timeout(500)

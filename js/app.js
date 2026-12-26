@@ -16,7 +16,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.75'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.76'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -1019,7 +1019,7 @@ function sgPick(m, used) {
 }
 function sgData(w) {
   const since = Date.now() - 7 * 864e5, used = new Set(w.exercises.map(e => e.exId));
-  const wk = Object.fromEntries(recovery().filter(x => x.pct < 80).map(x => [x.m, x.h])), no = sgNo();
+  const wk = Object.fromEntries(recovery().filter(x => x.hard != null && x.hard < 72).map(x => [x.m, x.hard])), no = sgNo();
   const missed = E.missedItems(S.workouts, id => { const p = P(id); return p && !p.off ? p : null; }, exById, since).map(x => {
     const g = altGroup(x.it); if (g.some(id => used.has(id)) || used.has(x.id)) return null;
     const id = x.id || E.altNext(g, S.workouts, x.it.altMode), e = exById(id); if (!e || no.ex.includes(id)) return null;
@@ -1047,9 +1047,10 @@ function sgHtml(w) {
   if (sg.w !== w.id) sg = { w: w.id, sel: [], swap: {}, open: false };
   if (w.exercises.length && !sg.open) return `<div class="pad sg-more"><button class="txt acc center" data-a="sgShow">${ic.spark}<span>${t('sgMore')}</span></button></div>`;
   const d = sgData(w), all = [...d.missed, ...d.prio, ...d.low];
+  const rp = recovery(), pctAt = h => rp.find(y => y.hard === h)?.pct ?? 100;
   sg.sel = sg.sel.filter(k => all.some(x => x.k === k));
   const line = x => { const on = sg.sel.includes(x.k), seen = x.h != null;
-    return `<div class="sg-row${on ? ' on' : ''}"><button class="sg-main" data-a="sgToggle" data-k="${esc(x.k)}" aria-pressed="${on}"><span class="qz-box${on ? ' on' : ''}">${on ? ic.check : ''}</span><span class="sg-t"><b>${esc(exName(x.id))}</b><small>${esc(x.sub)}</small><small>${sgPlan(x)}${seen ? ` · <span class="${x.h < SG_REST ? 'sg-tired' : ''}">${t('sgTired', x.h, recPct(x.h))}</span>` : ''}</small></span></button>${x.m ? `<button class="icon-btn sm" data-a="sgSwap" data-k="${esc(x.k)}" data-m="${x.m}" data-id="${esc(x.id)}" aria-label="${t('swapEx')}">${ic.swap}</button>` : ''}<button class="icon-btn sm sg-x" data-a="sgHideEx" data-k="${esc(x.k)}" data-id="${esc(x.id)}" aria-label="${t('sgNever')}">${ic.x}</button></div>`; };
+    return `<div class="sg-row${on ? ' on' : ''}"><button class="sg-main" data-a="sgToggle" data-k="${esc(x.k)}" aria-pressed="${on}"><span class="qz-box${on ? ' on' : ''}">${on ? ic.check : ''}</span><span class="sg-t"><b>${esc(exName(x.id))}</b><small>${esc(x.sub)}</small><small>${sgPlan(x)}${seen ? ` · <span class="${x.h < SG_REST ? 'sg-tired' : ''}">${t('sgTired', x.h, x.m ? rp.find(y => y.m === x.m)?.pct ?? 100 : pctAt(x.h))}</span>` : ''}</small></span></button>${x.m ? `<button class="icon-btn sm" data-a="sgSwap" data-k="${esc(x.k)}" data-m="${x.m}" data-id="${esc(x.id)}" aria-label="${t('swapEx')}">${ic.swap}</button>` : ''}<button class="icon-btn sm sg-x" data-a="sgHideEx" data-k="${esc(x.k)}" data-id="${esc(x.id)}" aria-label="${t('sgNever')}">${ic.x}</button></div>`; };
   const block = (title, l, foot = '') => l.length ? sec(title) + `<div class="group sg">${l.map(line).join('')}</div>${foot ? `<p class="foot">${foot}</p>` : ''}` : '';
   let h = '';
   if (d.missed.length) h += block(t('sgMissed'), d.missed, t('sgMissedFoot'));
@@ -5457,26 +5458,50 @@ A.formSave = () => {
 };
 C.setForm = (d, el) => { S.settings.form = el.checked; save(); haptic(); };
 
-// ---------- Récupération par muscle (v1.74) : heures depuis la dernière séance + pourcentage mesuré ----------
-// RCV = part des pratiquants qui avaient retrouvé toutes leurs reps après ce délai : 0 % à 24 h, 40 % à 48 h, 80 % à 72 h et à 96 h
-// (McLester 2003, 10 hommes entraînés, 8 exercices, 3 séries à l'échec ; chiffres repris par Bishop 2008, J Strength Cond Res).
-// Rien n'a été mesuré entre ces délais : on garde le dernier palier atteint, sans interpoler (avant 24 h : 0).
-const RCV = [[0, 0], [24, 0], [48, 40], [72, 80]], RCV_END = 96;
-const recPct = h => RCV.filter(x => h >= x[0]).at(-1)[1];
-const recNext = h => RCV.find(x => x[0] > h && x[1] > recPct(h)) || null;
-// Une séance compte pour un muscle à partir de 2 séries pondérées. h = heures entières depuis la fin de la dernière.
+// ---------- Récupération par muscle (v1.76) : ESTIMATION d'après les séries vraiment faites ----------
+// Dose d'un muscle dans une séance = somme des séries × coefficient de l'exercice (1 cible, 0,5 ou 0,25 en aide) × effort noté.
+// Plus la dose est grosse, plus le muscle part bas et met longtemps à revenir. Aucune étude ne donne cette formule : seuls les repères
+// le sont (McLester 2003 : 3 séries à l'échec, la plupart revenus à 72 h ; Soares 2015 : 8 séries en aide fatiguent environ 2 fois moins
+// que 8 séries directes ; Morán-Navarro 2017 : loin de l'échec, on récupère plus vite).
+const RC_MAX = 96, RC_OK = 80;
+const RC_T = [[0.5, 24], [1.5, 48], [3, 72], [6, 96]]; // dose → heures pour revenir à 100 %
+const recT = d => { if (d <= RC_T[0][0]) return RC_T[0][1]; for (let i = 1; i < RC_T.length; i++) { const [a, x] = RC_T[i - 1], [b, y] = RC_T[i]; if (d <= b) return x + (y - x) * (d - a) / (b - a); } return RC_MAX; };
+// Sans RPE / RIR noté : série supposée proche de l'échec
+const recEffort = s => { if (s.type === 'f' || s.rpe === '' || s.rpe == null) return 1; const r = +s.rpe; return r >= 9 ? 1 : r >= 8 ? 0.85 : r >= 7 ? 0.7 : 0.5; };
 function recovery(now = Date.now()) {
-  const ago = {};
+  const by = {};
   S.workouts.forEach(w => {
-    const h = Math.max(0, (now - (w.end || w.start)) / 36e5); if (h >= RCV_END) return;
-    for (const [m, v] of Object.entries(E.muscleVolume([w], exById, 0).w)) if (v >= 2) ago[m] = Math.min(ago[m] ?? RCV_END, h);
+    const h = Math.max(0, (now - (w.end || w.start)) / 36e5); if (h >= RC_MAX) return;
+    const dose = {};
+    w.exercises.forEach(e => {
+      const ex = exById(e.exId), sets = (e.sets || []).filter(s => s.done && s.type !== 'w'); if (!sets.length) return;
+      const eff = sets.reduce((a, s) => a + recEffort(s), 0);
+      for (const m of Object.keys(MUSCLES)) {
+        const c = E.coefOf(ex, m); if (!c) continue;
+        const d = dose[m] ||= { d: 0, src: {} }; d.d += c * eff;
+        const u = d.src[e.exId] ||= { id: e.exId, d: 0, n: 0, c }; u.d += c * eff; u.n += sets.length;
+      }
+    });
+    for (const [m, d] of Object.entries(dose)) {
+      if (d.d < 0.5) continue;
+      const x = by[m] ||= { m, ses: [], src: [] };
+      x.ses.push({ h, f: Math.min(1, d.d / 5), T: recT(d.d), d: d.d }); x.src.push(...Object.values(d.src));
+    }
   });
-  return Object.entries(ago).map(([m, x]) => { const h = Math.floor(x), n = recNext(h); return { m, h, pct: recPct(h), next: n ? { pct: n[1], h: n[0] - h } : null }; }).sort((a, b) => a.h - b.h);
+  return Object.values(by).map(({ m, ses, src }) => {
+    const fat = k => Math.min(1, ses.reduce((a, s) => a + s.f * Math.max(0, 1 - (s.h + k) / s.T), 0));
+    const pct = Math.round(100 * (1 - fat(0)));
+    let wait = 0; while (wait < RC_MAX && 100 * (1 - fat(wait)) < RC_OK) wait++;
+    const hard = ses.filter(s => s.d >= 2).map(s => Math.floor(s.h)); // séance « sérieuse » pour ce muscle (séance vide)
+    return { m, pct, wait, h: Math.floor(Math.min(...ses.map(s => s.h))), hard: hard.length ? Math.min(...hard) : null, sets: ses.reduce((a, s) => a + s.d, 0), src: src.sort((a, b) => b.d - a.d) };
+  }).filter(x => x.pct < 100).sort((a, b) => a.pct - b.pct || b.wait - a.wait);
 }
-const recAgo = x => t('recAgo', x.h) + (x.next ? ' · ' + t('recNext', x.next.pct, x.next.h) : '');
+const recCls = p => p < 40 ? 1 : p < RC_OK ? 2 : 3;
+const recWhen = x => x.wait ? t('recWait', x.wait) : t('recReady');
+const recWhy = x => t('recAgo', x.h) + ' · ' + x.src.slice(0, 2).map(u => `${exName(u.id)} ${u.n} × ${nf(u.c, 2)}`).join(', ') + (x.src.length > 2 ? '…' : '');
 // Les heures avancent toutes seules : vérifié chaque minute et au retour dans l'appli ; on redessine seulement si une heure a changé
 let recSig = '', recMin = 0;
-const rcvKey = () => S.workouts.length ? recovery().map(x => x.m + x.h).join() : '';
+const rcvKey = () => S.workouts.length ? recovery().map(x => x.m + x.h + '.' + x.pct + '.' + x.wait).join() : '';
 function recRoll(force) {
   const m = Math.floor(Date.now() / 60000); if ((!force && m === recMin) || document.hidden) return;
   recMin = m;
@@ -5490,7 +5515,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) recR
 function recoveryHtml() {
   const list = recovery();
   let h = recBodyHtml(list); // v1.38
-  h += list.length ? `<div class="group rec-list">${list.map(x => `<div class="rec-row"><span class="rec-n">${esc(L(MUSCLES[x.m]))}</span><span class="rec-bar"><i class="${x.pct < 40 ? 'r1' : x.pct < 80 ? 'r2' : 'r3'}" style="width:${Math.max(4, x.pct)}%"></i></span><span class="rec-v mono">${x.pct} %</span><small>${recAgo(x)}</small></div>`).join('')}</div>` : `<div class="group"><div class="empty">${t('recNone')}</div></div>`;
+  h = `<p class="foot rec-how">${t('recHow')}</p>` + h;
+  h += list.length ? `<div class="group rec-list">${list.map(x => `<div class="rec-row"><span class="rec-n">${esc(L(MUSCLES[x.m]))}</span><span class="rec-bar"><i class="r${recCls(x.pct)}" style="width:${Math.max(4, x.pct)}%"></i></span><span class="rec-v mono">${x.pct} %</span><b class="rec-w r${recCls(x.pct)}">${recWhen(x)}</b><small>${esc(recWhy(x))}</small></div>`).join('')}</div>` : `<div class="group"><div class="empty">${t('recNone')}</div></div>`;
   return h + `<p class="foot">${t('recFoot')}</p>`;
 }
 
@@ -6002,8 +6028,8 @@ function coachContext() {
   if (tg) lines.push(`Daily targets: ${Math.round(tg.kcal)} kcal, P ${tg.p} g, C ${tg.c} g, F ${tg.f} g.`);
   if (prog) lines.push(`Program "${prog.name}": ` + prog.days.map(d => `${d.name} = ${d.items.filter(x => x.exId).map(x => `${exById(x.exId).name.en} ${x.sets}x${x.min}-${x.max}`).join(', ')}`).join(' | '));
   if (ws.length) lines.push('Last workouts: ' + ws.map(w => `${dayKey(w.start)} ${w.name}: ` + w.exercises.map(e => `${exById(e.exId).name.en} ${E.workSets(e).map(s => `${s.w}x${s.r}`).join(' ')}`).join('; ')).join(' || '));
-  const rc = recovery().slice(0, 6);
-  if (rc.length) lines.push('Hours since each muscle was last trained: ' + rc.map(x => `${x.m} ${x.h} h`).join(', ') + '. (Study: 0% of trained men had regained all their reps after 24 h, 40% after 48 h, 80% after 72 h.)');
+  const rc = recovery().slice(0, 8);
+  if (rc.length) lines.push('Estimated muscle recovery (rough estimate from sets done, not a measurement): ' + rc.map(x => `${x.m} ${x.pct}% (trained ${x.h} h ago, ready in ${x.wait} h)`).join(', ') + '.');
   return lines.join('\n');
 }
 // v1.43 : historique. S.aiChats = [{ id, ts, at, title, msgs }], S.aiCur = discussion affichée (null = nouvelle). Jamais exporté.
@@ -6224,15 +6250,16 @@ C.setExPhotos = (d, el) => { S.settings.exPhotos = el.checked; save(); haptic();
 // ================= Récupération sur le corps + séances prêtes =================
 function recBodyHtml(list) {
   const lv = {}; Object.keys(MUSCLES).forEach(m => { lv[m] = 'rv0'; });
-  list.forEach(x => { lv[x.m] = x.pct < 40 ? 'rv1' : x.pct < 80 ? 'rv2' : 'rv3'; });
+  list.forEach(x => { lv[x.m] = 'rv' + recCls(x.pct); });
   return `<div class="group rcb"><div class="anat">${['front', 'back'].map(v => `<figure>${bodySvg(v, { lvl: lv, act: 'recTap' })}</figure>`).join('')}</div><div class="legend rcb-lg"><span><i class="lg rv1"></i>${t('rcbTired')}</span><span><i class="lg rv2"></i>${t('rcbMid')}</span><span><i class="lg rv3"></i>${t('rcbAlmost')}</span><span><i class="lg rv0"></i>${t('rcbFresh')}</span></div></div>`;
 }
-A.recTap = d => { const x = recovery().find(r => r.m === d.k); toast(`${L(MUSCLES[d.k]) || d.k} · ${x ? x.pct + ' % · ' + recAgo(x) : t('rcbFresh')}`); };
+A.recTap = d => { const x = recovery().find(r => r.m === d.k); toast(`${L(MUSCLES[d.k]) || d.k} · ${x ? x.pct + ' % · ' + recWhen(x) : t('rcbFresh')}`); };
 function dayReady(day) {
-  const ms = [...new Set(day.items.flatMap(x => x.exId ? exById(x.exId).primaryMuscles : []))]; if (!ms.length) return '';
-  // Le muscle travaillé le plus récemment décide ; plus rien d'affiché à partir de 72 h (80 %, le palier le plus haut mesuré)
-  const x = recovery().find(y => ms.includes(y.m)); if (!x || x.pct >= 80) return '';
-  return ` · <span class="${x.pct < 40 ? 'danger' : 'warn'}">${t('rdyPct', x.pct, x.h)}</span>`;
+  // Seuls comptent les muscles que la séance travaille directement (coefficient 1) : le plus long à revenir décide
+  const ms = new Set(day.items.flatMap(x => x.exId ? exById(x.exId).primaryMuscles.filter(m => E.coefOf(exById(x.exId), m) === 1) : []));
+  const list = recovery(); if (!ms.size || !list.length) return '';
+  const x = list.filter(y => ms.has(y.m) && y.wait).sort((a, b) => b.wait - a.wait)[0];
+  return x ? ` · <span class="${x.pct < 40 ? 'danger' : 'warn'}">${esc(t('rdyWait', x.wait, L(MUSCLES[x.m])))}</span>` : ` · <span class="rdy-ok">${t('rdyOk')}</span>`;
 }
 
 // ================= Ton année (façon « Wrapped ») =================

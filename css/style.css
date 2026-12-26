@@ -1430,7 +1430,7 @@ html:not(.dark) #halo { opacity: .7; }
 
 /* Récupération */
 .rec-list { padding: 4px 0; }
-.rec-row { display: grid; grid-template-columns: 1fr 90px 44px; grid-template-rows: auto auto; align-items: center; column-gap: 10px; padding: 8px 16px; }
+.rec-row { display: grid; grid-template-columns: 1fr 90px 44px; grid-template-rows: auto auto auto; align-items: center; column-gap: 10px; padding: 8px 16px; }
 .rec-row + .rec-row { border-top: .5px solid var(--sep); }
 .rec-n { font-size: .95rem; }
 .rec-bar { height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; }
@@ -1438,6 +1438,9 @@ html:not(.dark) #halo { opacity: .7; }
 .rec-bar i.r1 { background: var(--red); } .rec-bar i.r2 { background: #FFCC00; } .rec-bar i.r3 { background: var(--green); }
 .rec-v { text-align: right; font-size: .85rem; color: var(--label2); }
 .rec-row small { grid-column: 1 / -1; font-size: .74rem; color: var(--label2); }
+.rec-w { grid-column: 1 / -1; font-size: .8rem; font-weight: 600; margin-top: 2px; }
+.rec-w.r1 { color: var(--red); } .rec-w.r2 { color: var(--label); } .rec-w.r3, .rdy-ok { color: var(--green); }
+.rec-how { margin-bottom: 10px; }
 
 /* Tuiles de stats (statistiques, régularité, import) */
 .stat-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 16px; }
