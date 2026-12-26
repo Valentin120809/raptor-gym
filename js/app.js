@@ -16,7 +16,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.74'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.75'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -1141,7 +1141,7 @@ function warmupFor(ex) {
   const sets = E.warmupSets(work, e.equipment);
   return sets.length ? Object.assign(sets, { work }) : null;
 }
-const sugOpts = ex => ({ ...ex, assist: !!exById(ex.exId).assist });
+const sugOpts = ex => ({ ...ex, assist: !!exById(ex.exId).assist, count: ex.sets.filter(s => s.type !== 'w').length });
 // Pas de 1RM ni de records de charge pour les exercices assistés ou chronométrés
 const noRecords = id => { const e = exById(id); return !!(e.assist || e.timed); };
 // v1.54 : supersets bien visibles. ssInfo(liste, i) → { g: 'A', pos: 1, n: 2, first, last } ou null (exercices reliés par .ss au suivant)
@@ -1193,7 +1193,7 @@ function exCard(ex, i, w) {
 function sugBadge(s, i) {
   let txt, icon;
   if (s.kind === 'load') { txt = t('sugLoad', nf(s.weight), s.reps[0]); icon = ic.up; }
-  else if (s.kind === 'reps') { txt = t('sugReps', nf(s.weight)); icon = ic.plus; }
+  else if (s.kind === 'reps') { txt = s.set < 0 ? t('sugSame', nf(s.weight)) : t('sugReps', nf(s.weight), s.set + 1); icon = ic.plus; }
   else if (s.kind === 'light') { txt = t('sugLight', nf(s.weight)); icon = ic.pause; }
   else { txt = t('sugHold', nf(s.weight), nf(s.deload)); icon = ic.pause; }
   return `<div class="sug"><span class="sug-ic">${icon}</span><span class="sug-txt">${txt}</span><button class="sug-btn" data-a="applySug" data-i="${i}">${s.kind === 'hold' ? t('keep') : t('apply')}</button>${s.kind === 'hold' ? `<button class="sug-btn alt" data-a="applySug" data-i="${i}" data-deload="1">${s.deload > s.weight ? '+5 %' : '−5 %'}</button>` : ''}<button class="sug-x" data-a="dismissSug" data-i="${i}" aria-label="${t('ignore')}">${ic.x}</button></div>`;
@@ -1240,7 +1240,8 @@ A.toggleSet = d => {
     // v1.17 : on peut valider sans reps ni poids (oubli) ; prévenu à la fin de la séance
     if (s.w === '' && !needW(ex.exId)) s.w = 0;
     s.done = true; haptic();
-    if (!ex.ss) startTimer(s.type === 'w' ? Math.min(60, restOf(ex)) : restOf(ex), ex.exId);
+    // v1.75 : 1 min entre deux échauffements, jusqu'à 2 min avant la 1re série de travail (protocole NSCA)
+    if (!ex.ss) startTimer(s.type === 'w' ? Math.min(ex.sets[j + 1]?.type === 'w' ? 60 : 120, restOf(ex)) : restOf(ex), ex.exId);
     save(); renderCard(i, String(j)); showNext(i, j); return;
   } else s.done = false;
   save(); renderCard(i);

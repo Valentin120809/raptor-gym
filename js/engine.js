@@ -43,7 +43,7 @@ function avgRpe(sets) {
 
 // Double progression. Renvoie null s'il n'y a pas d'historique.
 // kind : 'load' (+charge), 'reps' (+1 rep), 'hold' (maintenir, ou -5 %)
-export function suggest(sessions, { min = 8, max = 12, inc = 2.5, assist = false } = {}) {
+export function suggest(sessions, { min = 8, max = 12, inc = 2.5, assist = false, count = 0 } = {}) {
   const dl = w => roundTo(Math.max(0, w * (assist ? 1.05 : 0.95)), 0.5);
   if (!sessions || !sessions.length) return null;
   const last = sessions[0].sets;
@@ -60,7 +60,13 @@ export function suggest(sessions, { min = 8, max = 12, inc = 2.5, assist = false
     return { kind: 'load', weight: assist ? Math.max(0, weight - inc) : weight + inc, reps: reps.map(() => min) };
   }
   if (rpe == null || rpe <= 9) {
-    return { kind: 'reps', weight, reps: reps.map(r => (r < max ? r + 1 : r)) };
+    // v1.75 : +1 rep sur UNE seule série (la plus faible sous le haut de la fourchette, la dernière à égalité)
+    const n = count || reps.length;
+    const out = Array.from({ length: n }, (_, i) => reps[Math.min(i, reps.length - 1)]);
+    let set = -1;
+    out.forEach((r, i) => { if (r < max && (set < 0 || r <= out[set])) set = i; });
+    if (set >= 0) out[set]++;
+    return { kind: 'reps', weight, reps: out, set };
   }
   return { kind: 'hold', weight, reps, deload: dl(weight) };
 }
