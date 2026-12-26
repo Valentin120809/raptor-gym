@@ -2,7 +2,7 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.79 est en ligne (cache v88, prochaine version v89), voir docs/MAJ-1.79.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.80 est en ligne (cache v89, prochaine version v90), voir docs/MAJ-1.80.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
 
 ## En cours : boss du mois (futur 1.80, cache v89)
 - Code, textes, styles et test prêts sur la branche `boss-du-mois` (pas en ligne). Il ne manque que les 12 images `img/av/boss_<id>.png` (Gemini via Chrome, tournées vers la gauche, ~95 à 120 px de large, `dev/dino_extract.py`). Chrome s'est déconnecté le 26 déc. pendant la 1re planche.

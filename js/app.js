@@ -16,7 +16,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.79'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.80'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -1400,8 +1400,10 @@ A.finishWorkout = async () => {
   let pep = false; if (gameReady() && S.game.pep > 0) { S.game.pep--; S.game.xp += 25; pep = true; }
   // v1.77 : le dino compagnon gagne la même XP que l'avatar (gardée dans la séance : la supprimer retire aussi son XP)
   const pet0 = petId() ? petLv(petId()) : null;
+  const boss0 = pet0 ? bossNow() : null, bossOn = boss0 && !boss0.won;
   if (pet0) { rec.pet = petId(); rec.petX = pep ? 50 : 25; }
-  S.workouts.push(rec); const petGain = pet0 ? petAfter(rec, pet0) : ''; S.active = null; S.timer = null; liveStop(); save(); render(); haptic(); pushSyncSoon();
+  if (bossOn) { rec.bk = boss0.k; rec.bd = AV.BOSS_DMG[pet0.form] + (prs.length ? AV.BOSS_CRIT : 0); } // v1.80 : coup porté au boss du mois
+  S.workouts.push(rec); const petGain = (pet0 ? petAfter(rec, pet0) : '') + (bossOn ? bossAfter(rec, boss0, prs.length) : ''); S.active = null; S.timer = null; liveStop(); save(); render(); haptic(); pushSyncSoon();
   const nSets = rec.exercises.reduce((a, e) => a + e.sets.length, 0);
   openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="done-hero">${doneHeroHtml(rec, pep)}<h2>${t('wellDone')}</h2><p>${esc(rec.name)}</p></div>${petGain}
     <div class="stats">${stat(dur(rec.end - rec.start), t('duration'))}${stat(kw(E.volume(rec), 0), t('volume'))}${stat(nSets, t('sets'))}</div>
@@ -3774,6 +3776,45 @@ function petAfter(rec, a) {
   if (evo) return `<div class="pet-evo" style="--rar:${AV.RAR_COL[AV.DINO[id].rar]}"><p class="qz-step">${t('petEvo')}</p><div class="pet-evo-pic">${AV.dinoHtml(id, 1.7, 'old', a.form)}${AV.dinoHtml(id, 1.7, 'new', b.form)}</div><b>${t(b.form > 1 ? 'petEvoMax' : 'petEvoTo', nm)}</b><span>${t('avLvl', b.lvl)} · ${got}</span></div>`;
   return `<div class="pet-gain"><span class="pet-gain-pic">${AV.dinoHtml(id, 0.62, '', b.form)}</span><div class="pet-gain-main"><b>${t(up ? 'petUp' : 'petGain', nm, up ? b.lvl : rec.petX)}</b><div class="q-bar">${petBar(b)}<span class="mono">${b.rest} / ${b.need} XP</span></div>${got ? `<span class="pet-got">${got}</span>` : ''}</div></div>`;
 }
+// v1.80 : boss du mois. g.boss = { k: 'AAAA-MM', hp } (PV fixés à son arrivée), g.bossWon = { k: date } ; chaque séance finie avec
+// un compagnon le frappe (w.bk = mois, w.bd = dégâts) : supprimer la séance lui rend ses PV, mais un boss vaincu le reste.
+const monthEnd = (d = new Date()) => +new Date(d.getFullYear(), d.getMonth() + 1, 1);
+const bossNextT = () => t('bossNext', dStr(monthEnd(), { day: 'numeric', month: 'long' }).replace(/^1 /, S.settings.lang === 'en' ? '1 ' : S.settings.lang === 'it' ? '1º ' : '1er '));
+const bossDays = () => Math.ceil((monthEnd() - Date.now()) / 864e5);
+function bossNow() {
+  if (!gameReady()) return null;
+  const g = S.game, k = dayKey(Date.now()).slice(0, 7);
+  if (g.boss?.k !== k) {
+    const now = Date.now(), first = Math.min(now, ...S.workouts.map(w => w.start)), weeks = Math.min(28, (now - first) / 864e5) / 7;
+    const pace = weeks < 2 ? 3 : S.workouts.filter(w => w.start > now - 28 * 864e5).length / weeks; // moins de 2 semaines d'historique : 3 par semaine
+    g.boss = { k, hp: AV.bossHp(pace, (monthEnd() - now) / 864e5) }; save();
+  }
+  const hits = S.workouts.filter(w => w.bk === k), won = !!g.bossWon?.[k], hp = g.boss.hp;
+  return { ...AV.BOSSES[+k.slice(5) - 1], k, hp, hits, won, left: won ? 0 : Math.max(0, hp - hits.reduce((a, w) => a + (+w.bd || 0), 0)) };
+}
+const bossPv = b => t('bossPv', nf(b.left, 0), nf(b.hp, 0));
+const bossBar = (b, from) => `<div class="boss-bar"><div style="width:${100 * b.left / b.hp}%${from != null ? `;--from:${100 * from / b.hp}%` : ''}"${from != null ? ' class="hit"' : ''}></div></div>`;
+// Fin de séance : le coup porté au boss (a = état avant la séance), coffre en or s'il tombe
+function bossAfter(rec, a, crit) {
+  const g = S.game, b = bossNow(), nm = esc(L(b.name));
+  const ko = b.left <= 0; if (ko) { (g.bossWon ||= {})[b.k] = Date.now(); addBox('g'); }
+  return `<div class="boss-hit${ko ? ' ko' : ''}"><span class="boss-pic">${AV.bossHtml(b.id, ko ? 150 : 84, ko ? 'fall' : 'shake')}</span><div class="boss-main"><b>${ko ? t('bossKo', nm) : t('bossHit', esc(petName(rec.pet)), nf(rec.bd, 0))}</b>${bossBar(b, a.left)}<span>${ko ? `${AV.itemHtml(AV.CHEST.g.img, 'rw-ic')} ${t('bossLoot')}` : `${bossPv(b)}${crit ? ' · ' + t('bossCrit') : ''}`}</span></div></div>`;
+}
+function bossCard() {
+  const b = bossNow();
+  return `<button class="boss-card${b.won ? ' won' : ''}" data-a="bossOpen"><span class="boss-pic">${AV.bossHtml(b.id, 92)}</span><span class="boss-main"><small>${t('bossTitle')} · ${b.won ? t('bossWon') : tn('bossLeft', bossDays())}</small><b>${esc(L(b.name))}</b>${b.won ? `<span>${bossNextT()}</span>` : bossBar(b) + `<span>${petId() ? bossPv(b) : t('bossNoPet')}</span>`}</span>${ic.chev}</button>`;
+}
+function bossSheet() {
+  const b = bossNow(), id = petId(), form = id ? petLv(id).form : 0, dmg = AV.BOSS_DMG[form], won = new Set(Object.keys(S.game.bossWon || {}).map(k => +k.slice(5) - 1)), cur = +b.k.slice(5) - 1;
+  const fight = id && !b.won ? `<span class="boss-foe">${AV.dinoHtml(id, 1.1, '', form)}</span>` : '';
+  const state = b.won ? bossNextT() : id ? tn('bossNeed', Math.ceil(b.left / dmg), esc(petName(id)), dmg) : t('bossNoPet');
+  const hits = [...b.hits].reverse().map(w => row({ title: esc(w.name), sub: `${dStr(w.start)}${AV.DINO[w.pet] ? ' · ' + esc(petName(w.pet)) : ''}`, right: `−${nf(w.bd, 0)}` })).join('');
+  const all = AV.BOSSES.map((x, i) => `<div class="it-card${won.has(i) || i === cur ? '' : ' locked'}"><span class="it-prev">${AV.bossHtml(x.id, 74, won.has(i) || i === cur ? '' : 'shadow')}</span><b>${won.has(i) || i === cur ? esc(L(x.name)) : '???'}</b><span class="it-rar">${dStr(+new Date(2024, i, 1), { month: 'long' })}</span>${won.has(i) ? `<span class="it-tag on">${t('bossWon')}</span>` : ''}</div>`).join('');
+  return sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="av-up"><div class="boss-duel">${fight}${AV.bossHtml(b.id, fight ? 178 : 220, b.won ? 'beaten' : '')}</div><p class="qz-step">${t('bossTitle')} · ${b.won ? t('bossWon') : tn('bossLeft', bossDays())}</p><h2 class="qz-q">${esc(L(b.name))}</h2><p class="qz-sub">${esc(L(b.sub))}</p><div class="boss-big">${bossBar(b)}<span class="mono">${bossPv(b)}</span></div></div><p class="foot center">${state}</p>`
+    + sec(t('bossRules')) + `<div class="group">${row({ title: t('bossR1'), right: `−${AV.BOSS_DMG[0]}` })}${row({ title: t('bossR2'), right: `−${AV.BOSS_DMG[1]}` })}${row({ title: t('bossR3'), right: `−${AV.BOSS_DMG[2]}` })}${row({ title: t('bossR4'), right: `−${AV.BOSS_CRIT}` })}${row({ title: t('bossR5'), right: `<span class="rw ch box-g">${AV.itemHtml(AV.CHEST.g.img, 'rw-ic')}</span>` })}</div><p class="foot">${t('bossFoot')}</p>`
+    + (hits ? sec(t('bossHits')) + `<div class="group">${hits}</div>` : '') + sec(t('bossAll', won.size, AV.BOSSES.length)) + `<div class="it-grid">${all}</div></div>`;
+}
+A.bossOpen = () => { haptic(); openSheet(bossSheet, { cls: 'av-sheet' }); };
 const boxN = () => { const b = S.game?.box || {}; return (b.w || 0) + (b.s || 0) + (b.g || 0); };
 const addBox = (type, n = 1) => { if (type) S.game.box[type] = (S.game.box[type] || 0) + n; };
 const avSex = () => S.game?.sex === 'f' ? 'f' : 'm';
@@ -3899,7 +3940,7 @@ function vAvatar() {
   h += `<section class="av-top"><div class="av-pills"><span class="gpill acc">${ic.claw}<b>${nf(g.coins, 0)}</b></span><span class="av-pills-r">${g.pep ? `<button class="gpill pep" data-a="avPepInfo">${AV.itemHtml('it_pep', 'pill-ic')}<b>${g.pep}</b></button>` : ''}<button class="gpill" data-a="avSeg" data-k="chests">${ic.chest}<b>${boxN()}</b></button></span></div>`;
   h += `<div class="av-stage-w"><button class="av-stage" data-a="avCheer" aria-label="${t('avCheerLbl')}">${avScene()}</button><button class="av-turn glass" data-a="avTurn" aria-label="${t('avTurn')}">${ic.turn}<span>${t('avTurn')}</span></button></div><div class="av-bubble" id="avBubble" hidden></div>`;
   h += `<div class="av-id"><button class="av-name" data-a="avRename">${esc(g.name || t('avHeroName'))}${ic.edit}</button><span>${esc(L(AV.stageName(stage, g.sex)))} · ${t('avLvl', lv.lvl)}</span>${titleChip(st)}</div>`;
-  h += `<div class="av-xp"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * lv.rest / lv.need)}%"></div></div><span class="mono">${lv.rest} / ${lv.need} XP</span></div>${petId() ? petLine(g.pet) : ''}</section>`;
+  h += `<div class="av-xp"><div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * lv.rest / lv.need)}%"></div></div><span class="mono">${lv.rest} / ${lv.need} XP</span></div>${petId() ? petLine(g.pet) : ''}</section>${bossCard()}`;
   // Parcours : les 5 formes
   h += `<div class="av-path">${AV.STAGES.map((x, i) => `<div class="av-step${i === stage ? ' on' : i < stage ? ' done' : ''}"><span class="av-step-fig">${AV.heroHtml(i, {}, 0.62, { sex: g.sex })}</span><b>${esc(L(AV.stageName(i, g.sex)))}</b><span>${x.n ? tn('avNSess', x.n) : t('avFromStart')}</span></div>`).join('')}</div>`;
   h += `<p class="foot center">${next ? tn('avNext', next.n - st.workouts, esc(L(AV.stageName(stage + 1, g.sex)))) : t('avMax')}</p>`;

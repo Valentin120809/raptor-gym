@@ -205,6 +205,28 @@ export function dinoCatchUp(xp) {
   return Math.max(0, Math.round(dinoXpAt(o.lvl) + o.rest / o.need * dinoXpFor(o.lvl)) - xp);
 }
 
+// ---- Boss du mois (v1.80) : un par mois civil, janvier à décembre, toujours le même mois ; images boss_<id>.png (tournées vers la gauche) ----
+const B = (id, fr, en, it, sub) => ({ id, name: T3(fr, en, it), sub });
+export const BOSSES = [
+  B('mammoth', 'Mammouth des glaces', 'Ice mammoth', 'Mammut dei ghiacci', T3('Ses défenses gèlent tout ce qu’elles touchent.', 'Its tusks freeze whatever they touch.', 'Le sue zanne congelano tutto.')),
+  B('smilo', 'Smilodon balafré', 'Scarred smilodon', 'Smilodonte sfregiato', T3('Trente ans de combats, aucune défaite.', 'Thirty years of fights, not one defeat.', 'Trent’anni di lotte, nessuna sconfitta.')),
+  B('boa', 'Titanoboa', 'Titanoboa', 'Titanoboa', T3('Il serre plus fort que toi au soulevé de terre.', 'It grips harder than you do on deadlifts.', 'Stringe più forte di te nello stacco.')),
+  B('ptera', 'Ptérosaure des tempêtes', 'Storm pterosaur', 'Pterosauro delle tempeste', T3('Un battement d’ailes et les haltères s’envolent.', 'One wingbeat and the dumbbells fly away.', 'Un battito d’ali e i manubri volano via.')),
+  B('iron', 'Golem de fonte', 'Cast iron golem', 'Golem di ghisa', T3('Fait de tous les disques jamais rangés.', 'Made of every plate nobody put back.', 'Fatto di tutti i dischi mai rimessi a posto.')),
+  B('mosa', 'Mosasaure des abysses', 'Abyssal mosasaur', 'Mosasauro degli abissi', T3('Il remonte des profondeurs une fois par an.', 'It rises from the deep once a year.', 'Risale dagli abissi una volta l’anno.')),
+  B('lava', 'T-Rex de lave', 'Lava T-Rex', 'T-Rex di lava', T3('Même son échauffement brûle.', 'Even its warm-up burns.', 'Brucia perfino il suo riscaldamento.')),
+  B('scorp', 'Scorpion géant', 'Giant scorpion', 'Scorpione gigante', T3('Deux pinces, un dard, zéro jour de repos.', 'Two claws, one sting, zero rest days.', 'Due chele, un pungiglione, zero riposo.')),
+  B('giga', 'Giganotosaure', 'Giganotosaurus', 'Giganotosauro', T3('Il regarde les T-Rex de haut.', 'It looks down on T-Rexes.', 'Guarda i T-Rex dall’alto.')),
+  B('bones', 'Dino squelette', 'Skeleton dino', 'Dino scheletro', T3('Plus de muscles, mais toujours affamé.', 'No muscles left, but still hungry.', 'Niente muscoli, ma sempre affamato.')),
+  B('bear', 'Ours des cavernes', 'Cave bear', 'Orso delle caverne', T3('Tu l’as réveillé pendant sa prise de masse.', 'You woke it up during its bulk.', 'L’hai svegliato durante la sua massa.')),
+  B('yeti', 'Yéti des sommets', 'Summit yeti', 'Yeti delle vette', T3('Il s’entraîne dehors, en décembre, sans gants.', 'It trains outside, in December, without gloves.', 'Si allena fuori, a dicembre, senza guanti.')),
+];
+export const BOSS_DMG = [100, 120, 150]; // dégâts d'une séance selon la forme du dino compagnon
+export const BOSS_CRIT = 50;             // en plus si un record est battu dans la séance
+// PV fixés à l'arrivée du boss : 80 % des séances que l'on ferait d'ici la fin du mois au rythme des 4 dernières semaines (perWeek)
+export const bossHp = (perWeek, daysLeft) => 100 * Math.max(1, Math.round(Math.min(6, Math.max(1, perWeek)) * daysLeft / 7 * 0.8));
+export const bossHtml = (id, w = 120, cls = '') => spr('boss_' + id, `height:auto;width:${px(w)}`, 'boss' + (cls ? ' ' + cls : ''));
+
 // ---- Dessin (HTML + sprites en pixel art, agrandis sans flou) ----
 const spr = (src, st, cls = '') => `<img class="spr${cls ? ' ' + cls : ''}" src="img/av/${src}.png" alt="" draggable="false" style="${st}">`;
 const px = v => `${Math.round(v * 10) / 10}px`;
