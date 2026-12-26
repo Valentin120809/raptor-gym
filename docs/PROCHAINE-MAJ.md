@@ -2,10 +2,10 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.77 est en ligne (cache v86, prochaine version v87), voir docs/MAJ-1.77.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.78 est en ligne (cache v87, prochaine version v88), voir docs/MAJ-1.78.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
 
 ## Pistes après la 1.77
-- Dinos : rythme des évolutions (5 et 20 séances) et récompenses choisis par Claude, à ajuster selon Valentin ; jamais testés sur iPhone.
+- Dinos : rythme réglé par Valentin en 1.78 (8 et 30 séances) ; récompenses choisies par Claude ; jamais testés sur iPhone.
 - Proposé, pas fait : surnom pour chaque dino, boss du mois à battre avec son dino, allonger le repos conseillé quand les reps chutent beaucoup.
 
 ## Pistes après la 1.76

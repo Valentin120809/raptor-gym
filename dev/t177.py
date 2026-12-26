@@ -10,7 +10,7 @@ now = 1781600000000; D = 864e5
 ws = lambda *l: [{'w': w, 'r': r, 'rpe': '', 'type': 'n', 'done': True} for w, r in l]
 def wk(i, ago, ex='bench_press', sets=None, **o): return {'id': str(i), 'start': now - ago * D - 36e5, 'end': now - ago * D, 'name': 's', 'notes': '', 'exercises': [{'exId': ex, 'notes': '', 'sets': sets or ws((40, 10))}], **o}
 def state(workouts, game=None, lang='fr', **o):
-    g = {'v': 2, 'name': '', 'sex': 'm', 'eq': {'bg': 'bg_gym'}, 'owned': ['bg_gym'], 'coins': 100, 'xp': 0, 'chests': 0, 'box': {'w': 0, 's': 0, 'g': 0}, 'pep': 0, 'claimed': {}, 'wk': {'ws': 0, 'ids': []}, 'lvlSeen': 99, 'dinos': ['raptor', 'trex'], 'pet': 'raptor', 'feats': {}, 'featN': 0, 'pullN': 0, **(game or {})}
+    g = {'v': 2, 'name': '', 'sex': 'm', 'petV': 2, 'eq': {'bg': 'bg_gym'}, 'owned': ['bg_gym'], 'coins': 100, 'xp': 0, 'chests': 0, 'box': {'w': 0, 's': 0, 'g': 0}, 'pep': 0, 'claimed': {}, 'wk': {'ws': 0, 'ids': []}, 'lvlSeen': 99, 'dinos': ['raptor', 'trex'], 'pet': 'raptor', 'feats': {}, 'featN': 0, 'pullN': 0, **(game or {})}
     return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True}, 'nutri': {'log': {}}, 'workouts': workouts, 'programs': [], 'game': g, **o}
 act = lambda: {'id': 'a1', 'start': now - 36e5, 'name': 'Séance', 'notes': '', 'exercises': [{'exId': 'bench_press', 'notes': '', 'rest': None, 'min': 8, 'max': 12, 'inc': 2.5, 'prog': True, 'ss': False, 'sets': ws((40, 10))}]}
 try:
@@ -41,20 +41,20 @@ try:
         pg = finish(state(old)); g = S(pg)
         ok(g['workouts'][-1].get('pet') == 'raptor' and g['workouts'][-1]['petX'] == 25, 'séance : +25 XP au compagnon')
         ok('Raptor : +25 XP' in pg.locator('.pet-gain').inner_text(), 'fin de séance : gain affiché'); shot(pg, 'gain')
-        # 3. piment : 50 XP, niveau 2, 20 griffes
-        pg = finish(state(old, {'pep': 1})); g = S(pg)
+        # 3. piment : 50 XP ; avec 2 séances avant, niveau 2, 20 griffes
+        pg = finish(state(old + [wk(90 + i, 5 - i, pet='raptor', petX=25) for i in range(2)], {'pep': 1})); g = S(pg)
         ok(g['workouts'][-1]['petX'] == 50 and g['game']['petLvl']['raptor'] == 2 and g['game']['coins'] == 120, 'piment : 50 XP, niveau 2, +20 griffes')
         ok('niveau 2' in pg.locator('.pet-gain').inner_text(), 'niveau annoncé')
-        # 4. 5e séance ensemble : évolution
-        four = old + [wk(100 + i, 5 - i, pet='raptor', petX=25) for i in range(4)]
+        # 4. 8e séance ensemble (1.78) : évolution
+        four = old + [wk(100 + i, 9 - i, pet='raptor', petX=25) for i in range(7)]
         pg = finish(state(four, {'petLvl': {'raptor': 2}})); g = S(pg)
-        ok(pg.locator('.pet-evo').count() == 1 and 'dino_raptor_2.png' in pg.locator('.pet-evo .new').get_attribute('src'), '5e séance : évolution')
+        ok(pg.locator('.pet-evo').count() == 1 and 'dino_raptor_2.png' in pg.locator('.pet-evo .new').get_attribute('src'), '8e séance : évolution')
         ok(g['game']['box']['w'] == 1 and g['game']['coins'] == 120, 'évolution : coffre en bois'); pg.clock.run_for(4000)
         if shots: pg.wait_for_timeout(3000)
         shot(pg, 'evo')
-        # 5. 20e séance : forme ultime ; sans compagnon : rien ; changer garde le niveau
-        nt = [wk(200 + i, 40 - i, pet='raptor', petX=25) for i in range(19)]
-        pg = finish(state(nt, {'petLvl': {'raptor': 5}})); ok('dino_raptor_3.png' in pg.locator('.pet-evo .new').get_attribute('src') and S(pg)['game']['box']['s'] == 1, '20e séance : forme ultime, coffre en argent')
+        # 5. 30e séance : forme ultime ; sans compagnon : rien ; changer garde le niveau
+        nt = [wk(200 + i, 40 - i, pet='raptor', petX=25) for i in range(29)]
+        pg = finish(state(nt, {'petLvl': {'raptor': 5}})); ok('dino_raptor_3.png' in pg.locator('.pet-evo .new').get_attribute('src') and S(pg)['game']['box']['s'] == 1, '30e séance : forme ultime, coffre en argent')
         pg = finish(state(old, {'pet': ''})); ok('pet' not in S(pg)['workouts'][-1] and pg.locator('.pet-gain').count() == 0, 'sans compagnon : aucun gain')
         full = nt + [wk(300, 1, pet='raptor', petX=25), wk(301, 0.5, pet='trex', petX=25)]
         pg = page(state(full)); avatar(pg, 'dinos')
@@ -67,7 +67,7 @@ try:
         # 6. toutes les formes dans la scène, sans débordement
         for w in (320, 393):
             for d in ('ptero', 'spino', 'brachio', 'diplo'):
-                l = [wk(400 + i, 40 - i, pet=d, petX=25) for i in range(20)] + [wk(500 + i, 60 - i) for i in range(60)]
+                l = [wk(400 + i, 40 - i, pet=d, petX=25) for i in range(30)] + [wk(500 + i, 60 - i) for i in range(60)]
                 pg = page(state(l, {'dinos': [d], 'pet': d}), w); avatar(pg)
                 q = pg.evaluate("(() => { const s = document.querySelector('.av-scene').getBoundingClientRect(), p = document.querySelector('.av-ground .pet').getBoundingClientRect(), r = document.querySelector('.av-ground .rig').getBoundingClientRect(); return [s.right - p.right, r.left - s.left, document.documentElement.scrollWidth - innerWidth]; })()")
                 ok(q[0] > -14 and q[1] > -6 and q[2] <= 0, f'{d} {w}px : marges {[round(x) for x in q]}'); shot(pg, f'scene_{d}_{w}')

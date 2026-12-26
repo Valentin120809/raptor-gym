@@ -185,17 +185,24 @@ export const BABIES = ['braptor', 'btrex', 'btrice'];
 export const DINO = Object.fromEntries(DINOS.map(d => [d.id, d]));
 
 // ---- Niveaux des dinos (v1.77) : le compagnon choisi gagne la même XP que l'avatar à chaque séance finie avec lui ----
-// Courbe plus courte que celle de l'avatar : niveau 3 après 5 séances ensemble, niveau 6 après 20 (25 XP par séance)
+// v1.78 : niveau 3 après 8 séances ensemble, niveau 6 après 30 (25 XP par séance ; 5 et 20 en 1.77, courbe gardée pour la reprise)
 export const DINO_FORMS = [
   { lvl: 1, name: T3('Forme de base', 'Base form', 'Forma base') },
   { lvl: 3, name: T3('Évolué', 'Evolved', 'Evoluto') },
   { lvl: 6, name: T3('Forme ultime', 'Ultimate form', 'Forma suprema') },
 ];
-export const dinoXpFor = lvl => 50 + 25 * (lvl - 1);
-export function dinoLevel(xp) {
+export const dinoXpFor = lvl => 80 + 35 * (lvl - 1);
+const dinoXpFor177 = lvl => 50 + 25 * (lvl - 1);
+export function dinoLevel(xp, need = dinoXpFor) {
   let lvl = 1, rest = Math.max(0, +xp || 0);
-  while (rest >= dinoXpFor(lvl)) { rest -= dinoXpFor(lvl); lvl++; }
-  return { lvl, rest, need: dinoXpFor(lvl), form: DINO_FORMS.reduce((k, f, i) => lvl >= f.lvl ? i : k, 0) };
+  while (rest >= need(lvl)) { rest -= need(lvl); lvl++; }
+  return { lvl, rest, need: need(lvl), form: DINO_FORMS.reduce((k, f, i) => lvl >= f.lvl ? i : k, 0) };
+}
+export const dinoXpAt = lvl => { let x = 0; for (let l = 1; l < lvl; l++) x += dinoXpFor(l); return x; }; // XP totale pour atteindre un niveau
+// XP offerte pour qu'un dino de la 1.77 garde son niveau et sa part de barre avec la nouvelle courbe
+export function dinoCatchUp(xp) {
+  const o = dinoLevel(xp, dinoXpFor177);
+  return Math.max(0, Math.round(dinoXpAt(o.lvl) + o.rest / o.need * dinoXpFor(o.lvl)) - xp);
 }
 
 // ---- Dessin (HTML + sprites en pixel art, agrandis sans flou) ----

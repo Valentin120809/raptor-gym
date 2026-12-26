@@ -16,7 +16,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.77'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.78'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -3750,12 +3750,15 @@ function gameFix() {
   if (g.chests > 0) { g.box.s += g.chests; g.chests = 0; }
   // v1.22 : salles des quêtes déjà réussies avant la mise à jour
   AV.ITEMS.filter(x => x.quest && g.claimed?.[x.quest] && !g.owned.includes(x.id)).forEach(x => g.owned.push(x.id));
+  // v1.78 : évolutions plus longues ; un dino déjà monté en 1.77 garde son niveau et sa forme (XP offerte une seule fois)
+  if (g.petV !== 2) { g.petV = 2; g.petAdd = {}; g.dinos?.forEach(id => { const x = AV.dinoCatchUp(petXp(id)); if (x) g.petAdd[id] = x; }); }
 }
 // v1.77 : niveaux des dinos. L'XP vient des séances finies avec le dino en compagnon (w.pet, w.petX) ;
 // chaque dino garde la sienne, les séances d'avant la 1.77 ne comptent pas. g.petLvl = dernier niveau déjà récompensé.
 const petId = () => gameReady() && AV.DINO[S.game.pet] ? S.game.pet : '';
 const petSess = id => S.workouts.filter(w => w.pet === id);
-const petLv = id => AV.dinoLevel(petSess(id).reduce((a, w) => a + (+w.petX || 25), 0));
+const petXp = id => petSess(id).reduce((a, w) => a + (+w.petX || 25), 0);
+const petLv = id => AV.dinoLevel(petXp(id) + (S.game.petAdd?.[id] || 0));
 const petBar = l => `<div class="mbar-track"><div class="mbar-fill kc" style="width:${Math.round(100 * l.rest / l.need)}%"></div></div>`;
 // Récompenses (20 griffes par niveau, coffre en bois puis en argent à chaque évolution) + bloc de fin de séance
 function petAfter(rec, a) {
@@ -3978,7 +3981,7 @@ const petLine = id => { const l = petLv(id); return `<button class="pet-line" da
 function petSheet(id) {
   const x = AV.DINO[id], g = S.game, l = petLv(id), n = petSess(id).length, on = g.pet === id, nx = AV.DINO_FORMS[l.form + 1];
   const forms = AV.DINO_FORMS.map((f, i) => `<div class="pet-form${i === l.form ? ' on' : ''}"><span class="pet-form-pic">${AV.dinoHtml(id, 0.8, i > l.form ? 'shadow' : '', i)}</span><b>${esc(L(f.name))}</b><span>${t('avLvlLock', f.lvl)}</span></div>`).join('');
-  return sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="av-up"><div class="hatch pet-big" style="--rar:${AV.RAR_COL[x.rar]}">${AV.dinoHtml(id, 2.1, '', l.form)}</div><p class="qz-step" style="color:${AV.RAR_COL[x.rar]}">${t('rar_' + x.rar)}</p><h2 class="qz-q">${esc(L(x.name))}</h2><p class="qz-sub">${esc(L(AV.DINO_FORMS[l.form].name))} · ${t('avLvl', l.lvl)}</p><div class="av-xp pet-xp">${petBar(l)}<span class="mono">${l.rest} / ${l.need} XP</span></div></div><div class="pet-forms">${forms}</div><p class="foot center">${n ? tn('petSess', n) : t('petSess0')} ${nx ? t('petNext', nx.lvl) : t('petMax')}</p><div class="pad top"><button class="${on ? 'btn-tinted' : 'btn-primary'}" data-a="petPick" data-id="${id}">${t(on ? 'petOff' : 'petPick')}</button></div></div>`;
+  return sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="av-up"><div class="hatch pet-big" style="--rar:${AV.RAR_COL[x.rar]}">${AV.dinoHtml(id, 2.1, '', l.form)}</div><p class="qz-step" style="color:${AV.RAR_COL[x.rar]}">${t('rar_' + x.rar)}</p><h2 class="qz-q">${esc(L(x.name))}</h2><p class="qz-sub">${esc(L(AV.DINO_FORMS[l.form].name))} · ${t('avLvl', l.lvl)}</p><div class="av-xp pet-xp">${petBar(l)}<span class="mono">${l.rest} / ${l.need} XP</span></div></div><div class="pet-forms">${forms}</div><p class="foot center">${n ? tn('petSess', n) : t('petSess0')} ${nx ? tn('petNext', Math.ceil((AV.dinoXpAt(nx.lvl) - AV.dinoXpAt(l.lvl) - l.rest) / 25), nx.lvl) : t('petMax')}</p><div class="pad top"><button class="${on ? 'btn-tinted' : 'btn-primary'}" data-a="petPick" data-id="${id}">${t(on ? 'petOff' : 'petPick')}</button></div></div>`;
 }
 A.petPick = d => {
   const g = S.game; if (!g.dinos.includes(d.id)) return;
