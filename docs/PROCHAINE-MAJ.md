@@ -2,11 +2,14 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.88 est en ligne (cache v97, prochaine version v98), voir docs/MAJ-1.88.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.89 est en ligne (cache v98, prochaine version v99), voir docs/MAJ-1.89.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+
+## Pistes après la 1.89
+- À vérifier sur iPhone : animations, pastilles de l'Accueil. Critères de la série nutrition choisis par Claude.
 
 ## Pistes après la 1.88
 - À vérifier sur le vrai iPhone : fluidité des sélecteurs de Corps, glisser la pastille au doigt, bulle de la barre d'onglets.
-- Flamme : règle choisie par Claude (semaine finie sans le compte = éteinte). Suite possible : une pause pour vacances, maladie ou blessure.
+- Flamme : règle choisie par Claude (semaine finie sans le compte = éteinte). Pause faite en 1.89.
 
 ## Pistes après la 1.87
 - Couleurs des rangs : laissées comme en 1.86, à décider avec Valentin (« pour les rangs c'est autre chose »).

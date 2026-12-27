@@ -17,7 +17,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.88'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.89'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -827,7 +827,7 @@ async function canStart() {
 }
 function vWorkout() {
   if (S.active && !wkMin) return vActive();
-  let h = titleBar(t('tabWorkout'), S.workouts.length || S.programs.length ? flamePill(true) : '') + (S.active ? resumeCard() : '') + (seasonBanner() || seasonHello()); // v1.37 : bandeau de saison
+  let h = titleBar(t('tabWorkout'), homePills()) + (S.active ? resumeCard() : '') + (seasonBanner() || seasonHello()); // v1.37 : bandeau de saison
   h += sec(t('fromProgram'));
   // Programmes (v1.15 : l'ancien onglet Programmes est rangé ici)
   // v1.54 : programmes actifs (p.off = désactivé) ; les désactivés sont rangés dans une liste repliée sous les autres
@@ -2396,23 +2396,102 @@ function flameGoalOf(wk) {
   const id = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
   return id ? planN(P(id)) : 1;
 }
-const flameNow = () => E.flame(S.workouts, flameGoalOf, Date.now());
+// ---------- v1.89 : pause (vacances, maladie, blessure), flamme nutrition, animations ----------
+const PZ = { vac: ['🌴', 'pzVac'], sick: ['🤒', 'pzSick'], inj: ['🩹', 'pzInj'] };
+const pausedDay = (nut = false) => { const l = (S.pauses || []).filter(p => !nut || p.n).map(p => [E.dayNum(p.from), p.to == null ? Infinity : E.dayNum(p.to)]); return d => l.some(([a, b]) => d >= a && d < b); };
+const curPause = (nut = false) => { const d = E.dayNum(Date.now()); return (S.pauses || []).find(p => (!nut || p.n) && d >= E.dayNum(p.from) && (p.to == null || d < E.dayNum(p.to))) || null; };
+const flameNow = () => E.flame(S.workouts, flameGoalOf, Date.now(), pausedDay());
 function flameNote() { // un programme agrandi en cours de semaine ne casse pas la flamme : on garde le plus petit objectif
   if (!S.workouts.length) return;
   const k = E.weekStart(Date.now()), g = flameGoal(), o = S.wkGoals?.[k], v = o && !S.settings.wkGoal ? Math.min(o, g) : g;
   if (v !== o) { (S.wkGoals = S.wkGoals || {})[k] = v; save(); }
 }
-const flamePill = (mini = false) => { const f = flameNow(), g = flameGoal(), n = weekWs().length; return `<button class="gpill fl${f.cur ? ' lit' : ''}${n >= g ? ' full' : ''}${mini ? ' mini' : ''}" data-a="flameOpen" aria-label="${esc(t('flTitle') + ' : ' + tn('flDays', f.cur) + ', ' + t('flWeek', n, g))}">${ic.flame}<b>${f.cur}</b>${mini ? `<span class="fl-w">${n}/${g}</span>` : tn('flPill', f.cur)}</button>`; };
-A.flameOpen = () => openSheet(() => {
-  const f = flameNow(), g = flameGoal(), n = weekWs().length, left = Math.max(0, g - n), man = S.settings.wkGoal;
-  let h = sheetHead(t('flTitle'), '', doneBtn()) + '<div class="sheet-body">';
-  h += `<div class="fl-hero${f.cur ? ' lit' : ''}">${ic.flame}<b>${f.cur}</b><span>${tn('flDays', f.cur)}</span><div class="fl-dots">${Array.from({ length: Math.max(g, n) }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div><small>${t('flWeek', n, g)} · ${left ? tn('flLeft', left) : t('flOk')}</small></div>`;
-  h += `<div class="stats two"><div class="stat"><b>${f.best}</b><span>${t('flBest')}</span></div><div class="stat"><b>${E.weekStreak(S.workouts)}</b><span>${t('regWeeks')}</span></div></div>`;
-  h += sec(t('flGoal')) + `<div class="group"><div class="frow col-f"><div class="seg sm">${[0, 1, 2, 3, 4, 5, 6, 7].map(k => `<button class="${(man || 0) === k ? 'on' : ''}" data-a="flameGoal" data-k="${k}">${k || t('flAuto')}</button>`).join('')}</div></div></div><p class="foot">${man ? t('flGoalMan') : followedProgram() ? t('flGoalAuto', followedProgram().name, planN(followedProgram())) : t('flGoalNone')}</p>`;
+// Nutrition : un jour compte si au moins 2 aliments sont notés (compléments à part), ou, au choix, si les protéines sont atteintes
+const nutMode = () => S.settings.nkMode === 'prot' && S.nutri.targets?.p ? 'prot' : 'log';
+const nutOk = k => { const l = (S.nutri.log[k] || []).filter(x => !x.sup); return nutMode() === 'prot' ? l.reduce((a, x) => a + (+x.p || 0), 0) >= 0.9 * S.nutri.targets.p : l.length >= 2; };
+const nutDaysOk = () => Object.keys(S.nutri.log || {}).filter(nutOk).map(k => ({ start: keyToTs(k) + 43200e3 }));
+const nutGoal = () => S.settings.nkGoal || 5;
+const nutGoalOf = wk => wk === E.weekStart(Date.now()) ? nutGoal() : S.nkGoals?.[wk] || nutGoal();
+const nutNow = () => E.flame(nutDaysOk(), nutGoalOf, Date.now() + 43200e3, pausedDay(true));
+const nutUsed = () => !!S.nutri.targets || Object.values(S.nutri.log || {}).some(l => l.length);
+function nutNote() { const k = E.weekStart(Date.now()); if (nutUsed() && S.nkGoals?.[k] !== nutGoal()) { (S.nkGoals = S.nkGoals || {})[k] = nutGoal(); save(); } }
+// Tout ce qu'il faut pour dessiner une flamme : kind = 'w' (séances) ou 'n' (nutrition)
+function streak(kind) {
+  const n = kind === 'n', f = n ? nutNow() : flameNow(), goal = n ? nutGoal() : flameGoal(), wk = E.weekStart(Date.now()), pz = curPause(n);
+  const done = n ? nutDaysOk().filter(x => E.weekStart(x.start) === wk).length : weekWs().length;
+  return { n, f, goal, pz, done, need: E.weekNeed(goal, wk, null, pausedDay(n)) };
+}
+const flameIc = x => x.pz ? `<i class="fl-emo pz-${x.pz.why}">${PZ[x.pz.why][0]}</i>` : x.n ? '<i class="fl-emo salad">🥗</i>' : ic.flame;
+function flamePill(mini = false, kind = 'w') {
+  const x = streak(kind), full = !x.pz && x.done >= x.need && x.done > 0, lab = t(x.n ? 'nkTitle' : 'flTitle') + ' : ' + tn('flDays', x.f.cur) + (x.pz ? ', ' + t('pzOn') : ', ' + t('flWeek', x.done, x.need));
+  return `<button class="gpill fl ${kind}${x.f.cur ? ' lit' : ''}${full ? ' full' : ''}${x.pz ? ' paused' : ''}${mini ? ' mini' : ''}" data-a="${x.n ? 'nutOpen' : 'flameOpen'}" aria-label="${esc(lab)}">${flameIc(x)}<b>${x.f.cur}</b>${mini ? (x.pz ? '' : `<span class="fl-w">${x.done}/${x.need}</span>`) : tn('flPill', x.f.cur)}</button>`;
+}
+const homePills = () => `${S.workouts.length || S.programs.length ? flamePill(true) : ''}${nutUsed() ? flamePill(true, 'n') : ''}`;
+const pzDay = ts => dStr(ts, { day: 'numeric', month: 'long' });
+function pauseBlock(x) {
+  const p = curPause();
+  let h = sec(t('pzSec'));
+  if (p) return h + `<div class="group pz-card"><div class="row"><i class="fl-emo big pz-${p.why}">${PZ[p.why][0]}</i><div class="row-main"><div class="row-title">${t(PZ[p.why][1])}</div><div class="row-sub wrap">${p.to == null ? t('pzSince', pzDay(p.from)) : t('pzUntil', pzDay(p.from), pzDay(p.to - 43200e3))}${p.n ? ' · ' + t('pzBoth') : ''}</div></div></div>${row({ title: `<span class="acc">${t('pzResume')}</span>`, a: 'pauseEnd' })}</div><p class="foot">${t('pzFootOn')}</p>`;
+  return h + `<div class="group">${Object.entries(PZ).map(([k, [emo, l]]) => row({ title: `<span class="row-ic">${emo}</span>${t(l)}`, a: 'pauseNew', data: { k }, chev: true })).join('')}</div><p class="foot">${t('pzFoot')}</p>`;
+}
+function flameView(kind) {
+  const x = streak(kind), left = Math.max(0, x.need - x.done), man = x.n ? S.settings.nkGoal : S.settings.wkGoal;
+  let h = sheetHead(t(x.n ? 'nkTitle' : 'flTitle'), '', doneBtn()) + '<div class="sheet-body">';
+  const spark = x.f.cur && !x.pz ? `<span class="fl-sparks">${'<i></i>'.repeat(7)}</span>` : x.pz ? `<span class="fl-snow">${'<i>❄</i>'.repeat(7)}</span>` : '';
+  h += `<div class="fl-hero ${kind}${x.f.cur ? ' lit' : ''}${x.pz ? ' paused' : ''}${!x.pz && x.done >= x.need && x.done ? ' full' : ''}"><div class="fl-art">${flameIc(x)}${spark}</div><b class="fl-num" data-to="${x.f.cur}">${x.f.cur}</b><span>${x.pz ? t('pzOn') : tn(x.n ? 'nkDays' : 'flDays', x.f.cur)}</span><div class="fl-dots">${Array.from({ length: Math.max(x.need, x.done) }, (_, i) => `<i class="${i < x.done ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</div><small>${x.pz ? t('pzKept') : t(x.n ? 'nkWeek' : 'flWeek', x.done, x.need) + ' · ' + (left ? tn(x.n ? 'nkLeft' : 'flLeft', left) : t('flOk'))}</small></div>`;
+  h += `<div class="stats two"><div class="stat"><b>${x.f.best}</b><span>${t(x.n ? 'nkBest' : 'flBest')}</span></div><div class="stat"><b>${x.n ? nutDaysOk().length : E.weekStreak(S.workouts)}</b><span>${t(x.n ? 'nkTotal' : 'regWeeks')}</span></div></div>`;
+  h += pauseBlock(x);
+  const seg = (list, cur, a, lab) => `<div class="seg sm">${list.map(k => `<button class="${cur === k ? 'on' : ''}" data-a="${a}" data-k="${k}">${lab(k)}</button>`).join('')}</div>`;
+  if (x.n) {
+    h += sec(t('nkGoal')) + `<div class="group"><div class="frow col-f">${seg([1, 2, 3, 4, 5, 6, 7], x.goal, 'nutGoal', k => k)}</div></div>`;
+    h += sec(t('nkWhat')) + `<div class="group"><div class="frow col-f">${seg(['log', 'prot'], nutMode(), 'nutMode', k => t(k === 'log' ? 'nkLog' : 'nkProt'))}</div></div><p class="foot">${nutMode() === 'prot' ? t('nkProtFoot', S.nutri.targets.p) : t('nkLogFoot')}</p>`;
+    return h + `<p class="foot">${t('nkFoot')}</p></div>`;
+  }
+  h += sec(t('flGoal')) + `<div class="group"><div class="frow col-f">${seg([0, 1, 2, 3, 4, 5, 6, 7], man || 0, 'flameGoal', k => k || t('flAuto'))}</div></div><p class="foot">${man ? t('flGoalMan') : followedProgram() ? t('flGoalAuto', followedProgram().name, planN(followedProgram())) : t('flGoalNone')}</p>`;
   h += `<div class="group">${row({ title: `<span class="row-ic">${ic.grid}</span><span class="acc">${t('regTitle')}</span>`, a: 'regOpen', chev: true })}</div>`;
   return h + `<p class="foot">${t('flFoot')}</p></div>`;
-});
-A.flameGoal = d => { if (+d.k) S.settings.wkGoal = +d.k; else delete S.settings.wkGoal; (S.wkGoals = S.wkGoals || {})[E.weekStart(Date.now())] = flameGoal(); save(); haptic(); refreshSheet(); render(); };
+}
+// Le grand chiffre défile jusqu'à sa valeur à l'ouverture
+function countUp(wrap) {
+  const el = wrap.querySelector('.fl-num'), to = +el?.dataset.to;
+  if (!(to > 1) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t0 = performance.now(), step = now => { const k = Math.min(1, (now - t0) / 700); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1 && el.isConnected) requestAnimationFrame(step); };
+  el.textContent = 0; requestAnimationFrame(step);
+}
+const flameSheet = kind => { openSheet(() => flameView(kind)); countUp(sheets.at(-1).wrap); };
+A.flameOpen = () => { haptic(); flameSheet('w'); };
+A.nutOpen = () => { haptic(); flameSheet('n'); };
+const streakChanged = () => { save(); haptic(); refreshSheet(); render(); };
+A.flameGoal = d => { if (+d.k) S.settings.wkGoal = +d.k; else delete S.settings.wkGoal; (S.wkGoals = S.wkGoals || {})[E.weekStart(Date.now())] = flameGoal(); streakChanged(); };
+A.nutGoal = d => { S.settings.nkGoal = +d.k; nutNote(); streakChanged(); };
+A.nutMode = d => { if (d.k === 'prot' && !S.nutri.targets?.p) { toast(t('nkNeedT')); return; } S.settings.nkMode = d.k; streakChanged(); };
+// Nouvelle pause : raison, début, durée, nutrition avec ou non
+let pz = null;
+const pzFrom = () => { const d = new Date(); d.setHours(0, 0, 0, 0); if (pz.st) { const w = E.weekStart(d.getTime()); return pz.st === 1 ? w : E.shiftWeek(w, -1); } return d.getTime(); };
+function pauseView() {
+  const seg = (list, cur, a) => `<div class="seg sm">${list.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-a="${a}" data-k="${k}">${t(l)}</button>`).join('')}</div>`;
+  let h = sheetHead(t(PZ[pz.why][1]), cancelBtn(), '') + `<div class="sheet-body"><div class="pz-art"><i class="fl-emo huge pz-${pz.why}">${PZ[pz.why][0]}</i></div>`;
+  h += sec(t('pzStart')) + `<div class="group"><div class="frow col-f">${seg([[0, 'today'], [1, 'pzMon'], [2, 'pzPrev']], pz.st, 'pauseSt')}</div></div>`;
+  h += sec(t('pzLen')) + `<div class="group"><div class="frow col-f">${seg([[7, 'pz7'], [14, 'pz14'], [30, 'pz30'], [0, 'pzOpen']], pz.len, 'pauseLen')}</div></div>`;
+  h += `<div class="group"><label class="frow"><span>${t('pzNut')}</span><input type="checkbox" switch class="switch" data-c="pauseNut"${pz.n ? ' checked' : ''}></label></div>`;
+  return h + `<div class="pad top"><button class="btn-primary" data-a="pauseGo">${t('pzGo')}</button></div></div>`;
+}
+A.pauseNew = d => { pz = { why: d.k, st: 0, len: 0, n: d.k !== 'inj' }; haptic(); openSheet(pauseView); };
+A.pauseSt = d => { pz.st = +d.k; haptic(); refreshSheet(); };
+A.pauseLen = d => { pz.len = +d.k; haptic(); refreshSheet(); };
+C.pauseNut = (d, el) => { pz.n = el.checked; haptic(); };
+A.pauseGo = () => {
+  const from = pzFrom(); let to = null;
+  if (pz.len) { const d = new Date(from); d.setDate(d.getDate() + pz.len); to = d.getTime(); if (to <= Date.now()) { toast(t('pzPast')); return; } }
+  (S.pauses = S.pauses || []).push({ from, to, why: pz.why, n: pz.n });
+  closeSheet(); streakChanged(); pushSyncSoon(); toast(t('pzDone'));
+};
+A.pauseEnd = () => {
+  const p = curPause(); if (!p) return;
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  if (d.getTime() <= p.from) S.pauses = S.pauses.filter(x => x !== p); else p.to = d.getTime();
+  streakChanged(); pushSyncSoon(); toast(t('pzBack'));
+};
 // « Séances » et « kg soulevés » : le détail de la semaine, par séance et par exercice
 A.wkInfo = d => { capOpen.clear(); openSheet(() => {
   const ws = weekWs().sort((a, b) => b.start - a.start), wd = weekData(), wk = E.weekStart(Date.now()), pw = E.shiftWeek(wk, -1);
@@ -2721,7 +2800,8 @@ function vNutrition() {
   const tot = sumLog(log);
   const today = dayKey(Date.now()), yest = dayKey(Date.now() - 864e5);
   const label = nDay === today ? t('today') : nDay === yest ? t('yesterday') : dStr(keyToTs(nDay), { weekday: 'long', day: 'numeric', month: 'long' });
-  let h = titleBar(t('tabNutrition'));
+  nutNote();
+  let h = titleBar(t('tabNutrition'), flamePill(true, 'n'));
   h += bilanCard();
   h += `<div class="day-nav"><button class="icon-btn sm acc" data-a="nMove" data-k="-1" aria-label="${t('prevDay')}">${ic.left}</button><span>${esc(label)}</span><button class="icon-btn sm acc" data-a="nMove" data-k="1"${nDay === today ? ' disabled' : ''} aria-label="${t('nextDay')}">${ic.chev}</button></div>`;
   h += weekRings(); // v1.37
@@ -5243,12 +5323,12 @@ function waterTimes(w) {
 }
 function pushReminders() {
   const p = pushS(), r = [], all = '1,2,3,4,5,6,7';
-  if (p.session.on && p.session.days.length) {
+  if (p.session.on && p.session.days.length && !curPause()) { // v1.89 : pas de rappel de séance pendant une pause
     const by = {}; // heure → jours (un rappel par heure distincte ; le serveur gère déjà plusieurs heures pour un même type)
     p.session.days.forEach(i => { (by[sessTime(p, i)] = by[sessTime(p, i)] || []).push(i + 1); });
     Object.keys(by).sort().forEach(tm => r.push({ kind: 'session', time: tm, days: by[tm].join(','), title: t('pushT_session'), body: t('pushB_session'), url: './' }));
   }
-  PUSH_MEALS.forEach(k => { if (p[k].on) r.push({ kind: k, time: p[k].time, days: all, title: t('pushT_' + k), body: t('pushB_' + k), url: './?add=' + k }); });
+  PUSH_MEALS.forEach(k => { if (p[k].on && !curPause(true)) r.push({ kind: k, time: p[k].time, days: all, title: t('pushT_' + k), body: t('pushB_' + k), url: './?add=' + k }); });
   if (p.water.on) waterTimes(p.water).forEach(tm => r.push({ kind: 'water', time: tm, days: all, title: t('pushT_water'), body: t('pushB_water'), url: './?add=water' }));
   // v1.61 : sauvegarde, le jour choisi, seulement 14 jours après le dernier export (from) ; rien tant qu'il n'y a aucune séance
   if (p.backup.on && (S.lastBackup || S.workouts.length)) r.push({ kind: 'backup', time: p.backup.time, days: String(p.backup.day + 1), from: S.lastBackup ? dayKey(S.lastBackup + 14 * 864e5) : '', title: t('pushT_backup'), body: t('pushB_backup'), url: './?add=backup' });
@@ -6539,7 +6619,7 @@ function yrData(Y) {
     if (g > 0 && (!best || g > best.g)) best = { id, g, first, top };
   });
   const ms = E.muscleSets(ws, exById, new Date(Y, 0, 1).getTime()), topM = Object.entries(ms).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([m]) => m);
-  const days = new Set(ws.map(w => dayKey(w.start))), streak = E.flame(ws, flameGoalOf, Math.min(Date.now(), new Date(Y + 1, 0, 1).getTime() - 1)).best;
+  const days = new Set(ws.map(w => dayKey(w.start))), streak = E.flame(ws, flameGoalOf, Math.min(Date.now(), new Date(Y + 1, 0, 1).getTime() - 1), pausedDay()).best;
   const nutDays = Object.keys(S.nutri.log || {}).filter(k => k.startsWith(Y + '-')).length;
   const water = Object.entries(S.nutri.water || {}).filter(([k]) => k.startsWith(Y + '-')).reduce((a, [, v]) => a + v, 0);
   return { Y, n: ws.length, vol, hrs, sets, byM, byD, fav, best, topM, days: days.size, streak, nutDays, water };
@@ -6927,7 +7007,7 @@ A.rxAiGo = async () => {
 applyTheme();
 applySeason();
 render();
-flameNote(); // v1.88 : objectif de la semaine, noté pour la flamme
+flameNote(); nutNote(); // v1.88 : objectif de la semaine, noté pour la flamme
 gameFix(); // v1.21 : coffres par type, sexe de l'avatar
 // v1.30 : la page de bienvenue s'affiche au moins une fois chez tout le monde (welcomeSeen), puis plus jamais d'elle-même :
 // la carte « Termine de configurer » d'Accueil suffit. « Plus tard » = déjà vue → pas de 2e affichage forcé.

@@ -330,20 +330,28 @@ export function platesFor(target, bar = 20, plates = PLATES) {
 export const loadForReps = (e1rm, reps) => e1rm / (1 + reps / 30);
 
 // ---- Flamme ----
-const dayNum = ts => { const d = new Date(ts); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5); };
-// v1.88 : flamme = jours écoulés depuis la 1re séance de la série, tant que chaque semaine finie a eu ses séances prévues.
+export const dayNum = ts => { const d = new Date(ts); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5); };
+// Flamme = jours écoulés depuis la 1re séance de la série, tant que chaque semaine finie a eu ses séances prévues (1.88).
 // Les jours de repos ne la cassent pas. Semaine de (re)prise, commencée en cours de route : objectif réduit au prorata.
-export function flame(workouts, goalOf, now = Date.now()) {
-  const by = {}; workouts.forEach(w => { if (w.start <= now) (by[weekStart(w.start)] ||= []).push(w.start); });
+// v1.89 : paused(jour) = jour en pause (vacances, maladie, blessure) : il ne compte pas et réduit l'objectif de la semaine.
+// Sert aussi à la flamme nutrition : items = un par jour réussi.
+export function weekNeed(goal, wk, from = null, paused = () => false) {
+  const d0 = dayNum(wk), a = from == null ? 0 : Math.max(0, dayNum(from) - d0);
+  let act = 0; for (let i = a; i < 7; i++) if (!paused(d0 + i)) act++;
+  const n = Math.min(act, Math.round(goal * act / 7));
+  return from != null && act ? Math.max(1, n) : n;
+}
+export function flame(items, goalOf, now = Date.now(), paused = () => false) {
+  const by = {}; items.forEach(w => { if (w.start <= now) (by[weekStart(w.start)] ||= []).push(w.start); });
   const cur = weekStart(now), weeks = Object.keys(by).map(Number).sort((a, b) => a - b);
   if (!weeks.length) return { cur: 0, best: 0 };
-  let start = null, last = null, best = 0, idle = true;
-  const len = end => start == null ? 0 : dayNum(end) - dayNum(start) + 1;
+  let start = null, best = 0, idle = true;
+  const len = end => { if (start == null) return 0; let n = 0; for (let d = dayNum(start); d <= dayNum(end); d++) if (!paused(d) || !paused(d - 1)) n++; return n; };
   for (let wk = weeks[0]; wk <= cur; wk = shiftWeek(wk, 1)) {
     const t = by[wk] || [], first = t.length ? Math.min(...t) : 0;
     if (wk === cur) { if (t.length && start == null) start = first; break; }
-    const goal = goalOf(wk), need = idle && t.length ? Math.max(1, Math.min(goal, Math.round(goal * (7 - (new Date(first).getDay() + 6) % 7) / 7))) : goal;
-    if (t.length >= need && t.length) { if (start == null) start = first; last = shiftWeek(wk, 1) - 432e5; best = Math.max(best, len(last)); }
+    const need = weekNeed(goalOf(wk), wk, idle && t.length ? first : null, paused);
+    if (t.length >= need) { if (t.length && start == null) start = first; best = Math.max(best, len(shiftWeek(wk, 1) - 432e5)); }
     else start = null;
     idle = !t.length;
   }
