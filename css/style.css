@@ -1516,13 +1516,6 @@ html.dark .sheet .bub.ai { background: #2c2c2e; }
 .rcb .anat { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 12px 24px 0; }
 .rcb figure { margin: 0; }
 .rcb svg.body { width: 100%; height: auto; stroke: none; }
-.rcb-lg { padding-bottom: 12px; }
-svg.body .m.rv0 { fill: color-mix(in srgb, var(--label) 11%, transparent); }
-svg.body .m.rv1, .lg.rv1 { fill: #FF3B30; background: #FF3B30; }
-svg.body .m.rv2, .lg.rv2 { fill: #FFB800; background: #FFB800; }
-svg.body .m.rv3, .lg.rv3 { fill: #9BDB5A; background: #9BDB5A; }
-.lg.rv0 { background: color-mix(in srgb, var(--label) 14%, transparent); }
-.rcb-lg .lg { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 /* Ton année */
 .sheet.yr-sheet { height: 100%; max-width: none; border-radius: 0; background: #000; overflow: hidden; }
 .yr-sheet .yr { position: relative; flex: 1; display: flex; flex-direction: column; color: #fff; background: radial-gradient(120% 80% at 20% 10%, var(--yb), var(--ya) 70%); transition: background .5s; padding: calc(env(safe-area-inset-top, 0px) + 12px) 0 calc(env(safe-area-inset-bottom, 0px) + 20px); }
@@ -2125,3 +2118,18 @@ html[data-look] :is(.pet-gain, .pet-evo, .pet-form, .pet-line) { border-radius: 
 .it-prev .spr.boss { max-width: 100%; max-height: 64px; object-fit: contain; }
 html[data-look] :is(.boss-card, .boss-hit) { border-radius: var(--lr, 22px); }
 @media (prefers-reduced-motion: reduce) { .boss-bar > .hit, .spr.boss.shake { animation: none; } .spr.boss.fall { animation: none; filter: grayscale(1) opacity(.45); } }
+
+/* v1.85 : échelle continue 1 à 100 % (séries prévues, récupération) */
+.scale { position: relative; padding: 14px 16px 0; }
+.scale-bar { position: relative; height: 10px; border-radius: 5px; }
+.scale-bar i { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.scale-mark { width: 16px; height: 16px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.scale-ready { width: 2px; height: 16px; border-radius: 1px; background: var(--label); }
+.scale-tk { position: relative; height: 1.3em; margin-top: 5px; font-size: 0.7rem; color: var(--label2); }
+.scale-tk span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.scale-tk span:first-child { transform: none; }
+.scale-tk span:last-child { transform: translateX(-100%); }
+.rcb .scale { padding-bottom: 12px; }
+.mrow-v small.mrow-pct { font-weight: 700; color: var(--label2); opacity: 1; }
+.scale-tk .scale-rd { transform: translateX(-80%); }
+.rcb > .scale::before { display: none; }

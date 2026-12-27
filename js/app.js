@@ -16,7 +16,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.84'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.85'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -2116,10 +2116,10 @@ const heatLvl = n => !n ? 0 : n < 6 ? 1 : n < 10 ? 2 : n <= 20 ? 3 : 4;
 // Épaule : le dessin d'origine n'a qu'un bloc par épaule. On le découpe à la verticale :
 // de face, partie intérieure = deltoïde avant, partie extérieure = côté ; de dos, intérieure = arrière, extérieure = côté.
 const DELT = { front: { split: [223.9, 504.1], inner: 'delt_ant' }, back: { split: [941.1, 1225.9], inner: 'delt_post' } };
-function bodySvg(view, { sel = '', heat = null, lvl = null, cls = '', act = 'muscle', prim = [], secd = [] } = {}) {
+function bodySvg(view, { sel = '', heat = null, lvl = null, fill = null, cls = '', act = 'muscle', prim = [], secd = [] } = {}) {
   const vb = FULL_VB[view], dl = DELT[view], [s0, s1] = dl.split;
   const pcls = k => `m${sel === k ? ' on' : ''}${sel && sel in ZONE && ZONE[sel] === k ? ' zone' : ''}${heat ? ' h' + heatLvl(heat[k]) : ''}${lvl ? ' ' + (lvl[k] || 'p0') : ''}${prim.includes(k) ? ' w1' : secd.includes(k) ? ' w2' : ''}`;
-  const part = (k, d, clip) => `<path class="${pcls(k)}" data-a="${act}" data-k="${k}" d="${d}"${clip ? ` clip-path="url(#${clip}-${view})"` : ''}/>`;
+  const part = (k, d, clip) => `<path class="${pcls(k)}" data-a="${act}" data-k="${k}"${fill?.[k] ? ` style="fill:${fill[k]}"` : ''} d="${d}"${clip ? ` clip-path="url(#${clip}-${view})"` : ''}/>`;
   const delts = BODY[view].filter(([k]) => k === 'epaules').map(([, d]) => d);
   const defs = `<defs><clipPath id="dIn-${view}"><rect x="${s0}" y="0" width="${s1 - s0}" height="1448"/></clipPath>
     <clipPath id="dOut-${view}"><rect x="${vb[0]}" y="0" width="${s0 - vb[0]}" height="1448"/><rect x="${s1}" y="0" width="${vb[0] + vb[2] - s1}" height="1448"/></clipPath>
@@ -2270,18 +2270,31 @@ function weekData() {
 }
 const lvlOf = (wd, k) => wd.per[k] ? 'p' + E.progLvl(wd.per[k].r) : (wd.done[k] > 0 ? 'px' : 'p0');
 const lvlMap = wd => Object.fromEntries(Object.keys(MUSCLES).map(k => [k, lvlOf(wd, k)]));
-function ring(pct, big, small = '') {
-  const r = 27, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, pct));
-  return `<div class="ring p${E.progLvl(pct / 100)}" role="img" aria-label="${pct} %"><svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="${r}"/><circle class="ring-fg" cx="32" cy="32" r="${r}" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}"/></svg><span class="ring-t"><b>${big}</b>${small ? `<small>${small}</small>` : ''}</span></div>`;
+// v1.85 : échelle de couleurs continue de 1 à 100 % (rose → violet → bleu → vert, sans orange), pour les séries et la récupération
+const SCALE = [[0, 244, 63, 94], [25, 217, 70, 239], [50, 139, 92, 246], [75, 14, 165, 233], [100, 16, 185, 129], [150, 4, 120, 87]];
+function scaleCol(p) {
+  const v = Math.max(0, Math.min(150, p)), i = Math.max(1, SCALE.findIndex(s => s[0] >= v)), [a, ...x] = SCALE[i - 1], [b, ...y] = SCALE[i];
+  return `rgb(${x.map((c, j) => Math.round(c + (y[j] - c) * (v - a) / (b - a))).join(', ')})`;
 }
-const pgLegend = () => `<div class="legend pg-legend">${[['p1', 'lgP1'], ['p2', 'lgP2'], ['p3', 'lgP3'], ['p4', 'lgP4'], ['px', 'lgPx']].map(([c, k]) => `<span><i class="lg ${c}"></i>${t(k)}</span>`).join('')}</div>`;
+// Barre d'échelle : mark = % du muscle choisi ; ready = seuil « prêt » de la récupération
+const scaleBar = ({ mark = null, ready = null } = {}) => {
+  const at = p => `left:${Math.max(0, Math.min(100, p))}%`;
+  return `<div class="scale"><div class="scale-bar" style="background:linear-gradient(90deg, ${SCALE.filter(s => s[0] <= 100).map(s => `${scaleCol(s[0])} ${s[0]}%`).join(', ')})">${ready == null ? '' : `<i class="scale-ready" style="${at(ready)}"></i>`}${mark == null ? '' : `<i class="scale-mark" style="${at(mark)};background:${scaleCol(mark)}"></i>`}</div>
+    <div class="scale-tk"><span style="left:0">1 %</span>${ready == null ? `<span style="left:50%">50 %</span>` : `<span class="scale-rd" style="${at(ready)}">${t('scaleReady', ready)}</span>`}<span style="left:100%">100 %</span></div></div>`;
+};
+function ring(pct, big, small = '', col = '') {
+  const r = 27, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, pct));
+  return `<div class="ring p${E.progLvl(pct / 100)}" role="img" aria-label="${pct} %"><svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="${r}"/><circle class="ring-fg" cx="32" cy="32" r="${r}" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}"${col && v ? ` style="stroke:${col}"` : ''}/></svg><span class="ring-t"><b>${big}</b>${small ? `<small>${small}</small>` : ''}</span></div>`;
+}
+const fillMap = wd => Object.fromEntries(Object.entries(wd.per).filter(([, x]) => x.r > 0).map(([m, x]) => [m, scaleCol(100 * x.r)]));
+const pgLegend = mark => scaleBar({ mark }) + `<div class="legend pg-legend"><span><i class="lg" style="background:${scaleCol(150)}"></i>${t('lgP4')}</span><span><i class="lg px"></i>${t('lgPx')}</span></div>`;
 function weekHero(ws, thisWeek) {
   const sw = `<div class="pad"><div class="seg wk-seg">${WKVIEWS.map(([k, l]) => `<button class="${wkView === k ? 'on' : ''}" data-a="wkView" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
   if (wkView === 'rec') return sw + recoveryHtml();
-  const wd = weekData(), lv = lvlMap(wd), vol = thisWeek.reduce((a, w) => a + E.volume(w), 0);
+  const wd = weekData(), lv = lvlMap(wd), fill = fillMap(wd), vol = thisWeek.reduce((a, w) => a + E.volume(w), 0);
   // En haut : stats discrètes en pastilles (à gauche) et anneau d'avancement (dans le coin)
   const x = progSel && wd.per[progSel], pct = x ? Math.round(100 * x.r) : 0;
-  const rg = progSel ? ring(pct, x ? pct + ' %' : '–', x ? `${fmtSets(x.done)}/${fmtSets(x.target)}` : '') : ring(wd.pct, wd.pct + ' %', t('ringWeek'));
+  const rg = progSel ? ring(pct, x ? pct + ' %' : '–', x ? `${fmtSets(x.done)}/${fmtSets(x.target)}` : '', x ? scaleCol(pct) : '') : ring(wd.pct, wd.pct + ' %', t('ringWeek'), scaleCol(wd.pct));
   let h = sw + `<section class="wk-hero"><div class="wkh-top"><div class="wk-pills">
     <span class="gpill"><b>${thisWeek.length}</b>${tn('pillSessions', thisWeek.length)}</span>
     <span class="gpill">${ic.flame}<b>${E.dayStreak(ws, Date.now())}</b>${t('pillStreak')}</span>
@@ -2289,15 +2302,15 @@ function weekHero(ws, thisWeek) {
     <button class="gpill acc" data-a="openRecap">${ic.recap}${t('pillRecap')}</button></div>${rg}</div>`;
   if (progSel) {
     const view = ZOOM_VIEW[progSel] || 'front';
-    h += `<div class="wk-fig sel"><div class="anat-zoom pg">${bodySvg(view, { sel: progSel, lvl: lv, cls: 'zoom pg', act: 'progMuscle' })}</div></div>`;
+    h += `<div class="wk-fig sel"><div class="anat-zoom pg">${bodySvg(view, { sel: progSel, lvl: lv, fill, cls: 'zoom pg', act: 'progMuscle' })}</div></div>`;
     h += `<div class="wk-sel"><b>${esc(L(MUSCLES[progSel]))}</b><span>${x ? t(x.r >= 1 ? 'mSetsDone' : 'mSetsOf', fmtSets(x.done), fmtSets(x.target), fmtSets(Math.max(0, x.target - x.done))) : t('mNoTarget', fmtSets(wd.done[progSel] || 0))}</span>
       <span>${x && x.dTarget ? t('mDirect', fmtSets(x.dDone), fmtSets(x.dTarget)) : t('mDirectNo', fmtSets(wd.dDone[progSel] || 0))}</span>
       <div class="wk-btns"><button class="cap" data-a="progMuscle" data-k="">${ic.left}${t('wholeBody')}</button><button class="cap" data-a="musEx" data-k="${progSel}">${t('musExBtn')}</button><button class="cap acc" data-a="openAnat" data-k="${progSel}" data-from="ex">${t('muscleCard')}${ic.chev}</button></div></div>`;
   } else {
-    h += `<div class="wk-fig"><div class="anat">${['front', 'back'].map(v => `<figure>${bodySvg(v, { lvl: lv, act: 'progMuscle' })}</figure>`).join('')}</div></div>`;
+    h += `<div class="wk-fig"><div class="anat">${['front', 'back'].map(v => `<figure>${bodySvg(v, { lvl: lv, fill, act: 'progMuscle' })}</figure>`).join('')}</div></div>`;
     h += `<p class="wk-cap">${wd.p ? t('pgTargetOf', esc(wd.p.name)) : t('pgTargetGen')}</p>`;
   }
-  h += pgLegend() + '</section>';
+  h += pgLegend(x ? pct : null) + '</section>';
   if (progSel) h += coefBlock(progSel); // v1.57 : coefficient et séries pondérées de chaque exercice
   // Liste des muscles, repliable (fermée de base pour garder la page aérée)
   const open = S.settings.musList === true;
@@ -2305,7 +2318,7 @@ function weekHero(ws, thisWeek) {
   if (open) {
     const inPlan = Object.keys(wd.per).sort((a, b) => wd.per[a].r - wd.per[b].r);
     const outPlan = Object.keys(MUSCLES).filter(k => !wd.per[k] && wd.done[k] > 0).sort((a, b) => wd.done[b] - wd.done[a]);
-    const mrow = k => { const x = wd.per[k], w = x ? Math.min(1, x.r) : 1; return `<button class="mrow${progSel === k ? ' on' : ''}" data-a="musEx" data-k="${k}"><span class="mrow-n">${esc(L(MUSCLES[k]))}</span><span class="mrow-t"><span class="mrow-f ${lvlOf(wd, k)}" style="width:${100 * w}%"></span></span><span class="mono mrow-v">${x ? `${fmtSets(x.done)}/${fmtSets(x.target)}` : fmtSets(wd.done[k])}<small>${x && x.dTarget ? t('mrDir', fmtSets(x.dDone), fmtSets(x.dTarget)) : t('mrDirNo', fmtSets(wd.dDone[k] || 0))}</small></span></button>`; };
+    const mrow = k => { const x = wd.per[k], w = x ? Math.min(1, x.r) : 1; return `<button class="mrow${progSel === k ? ' on' : ''}" data-a="musEx" data-k="${k}"><span class="mrow-n">${esc(L(MUSCLES[k]))}</span><span class="mrow-t"><span class="mrow-f ${lvlOf(wd, k)}" style="width:${100 * w}%${x ? `;background:${scaleCol(100 * x.r)}` : ''}"></span></span><span class="mono mrow-v">${x ? `${fmtSets(x.done)}/${fmtSets(x.target)}` : fmtSets(wd.done[k])}${x ? `<small class="mrow-pct">${Math.round(100 * x.r)} %</small>` : ''}<small>${x && x.dTarget ? t('mrDir', fmtSets(x.dDone), fmtSets(x.dTarget)) : t('mrDirNo', fmtSets(wd.dDone[k] || 0))}</small></span></button>`; };
     h += `<div class="group">${inPlan.map(mrow).join('')}</div>`;
     if (outPlan.length) h += sec(t('outOfPlan')) + `<div class="group">${outPlan.map(mrow).join('')}</div>`;
     h += `<p class="foot">${t('pgListFoot2')}</p>`;
@@ -5648,7 +5661,7 @@ function recoveryHtml() {
   const list = recovery();
   let h = recBodyHtml(list); // v1.38
   h = `<p class="foot rec-how">${t('recHow')}</p>` + h;
-  h += list.length ? `<div class="group rec-list">${list.map(x => `<div class="rec-row"><span class="rec-n">${esc(L(MUSCLES[x.m]))}</span><span class="rec-bar"><i class="r${recCls(x.pct)}" style="width:${Math.max(4, x.pct)}%"></i></span><span class="rec-v mono">${x.pct} %</span><b class="rec-w r${recCls(x.pct)}">${recWhen(x)}</b><small>${esc(recWhy(x))}</small></div>`).join('')}</div>` : `<div class="group"><div class="empty">${t('recNone')}</div></div>`;
+  h += list.length ? `<div class="group rec-list">${list.map(x => `<div class="rec-row"><span class="rec-n">${esc(L(MUSCLES[x.m]))}</span><span class="rec-bar"><i class="r${recCls(x.pct)}" style="width:${Math.max(4, x.pct)}%;background:${scaleCol(x.pct)}"></i></span><span class="rec-v mono">${x.pct} %</span><b class="rec-w r${recCls(x.pct)}">${recWhen(x)}</b><small>${esc(recWhy(x))}</small></div>`).join('')}</div>` : `<div class="group"><div class="empty">${t('recNone')}</div></div>`;
   return h + `<p class="foot">${t('recFoot')}</p>`;
 }
 
@@ -6382,9 +6395,9 @@ C.setExPhotos = (d, el) => { S.settings.exPhotos = el.checked; save(); haptic();
 
 // ================= Récupération sur le corps + séances prêtes =================
 function recBodyHtml(list) {
-  const lv = {}; Object.keys(MUSCLES).forEach(m => { lv[m] = 'rv0'; });
-  list.forEach(x => { lv[x.m] = 'rv' + recCls(x.pct); });
-  return `<div class="group rcb"><div class="anat">${['front', 'back'].map(v => `<figure>${bodySvg(v, { lvl: lv, act: 'recTap' })}</figure>`).join('')}</div><div class="legend rcb-lg"><span><i class="lg rv1"></i>${t('rcbTired')}</span><span><i class="lg rv2"></i>${t('rcbMid')}</span><span><i class="lg rv3"></i>${t('rcbAlmost')}</span><span><i class="lg rv0"></i>${t('rcbFresh')}</span></div></div>`;
+  const lv = {}, fill = {}; Object.keys(MUSCLES).forEach(m => { lv[m] = 'rv0'; fill[m] = scaleCol(100); });
+  list.forEach(x => { lv[x.m] = 'rv' + recCls(x.pct); fill[x.m] = scaleCol(x.pct); });
+  return `<div class="group rcb"><div class="anat">${['front', 'back'].map(v => `<figure>${bodySvg(v, { lvl: lv, fill, act: 'recTap' })}</figure>`).join('')}</div>${scaleBar({ ready: RC_OK })}</div>`;
 }
 A.recTap = d => { const x = recovery().find(r => r.m === d.k); toast(`${L(MUSCLES[d.k]) || d.k} · ${x ? x.pct + ' % · ' + recWhen(x) : t('rcbFresh')}`); };
 function dayReady(day) {

@@ -46,7 +46,7 @@
 - **Épaules** : delt_ant / lat / post distincts (clipPath `DELT`) ; priorité Épaules = côté + arrière.
 - **Fiche exercice** : toucher un muscle reste sur la fiche ; en séance menu ⋯ → Voir la fiche.
 - **Nommage** : chaque variante est un exercice, précision entre parenthèses, ni doublon ni double parenthèse.
-- **Design** : thème Auto/Clair/Sombre, 11 accents + perso, saisons Tout/Fêtes/Non, halo ; chaleur 7 j : gris 0, rouge 1-5, jaune 6-9, vert 10-20, violet 20+ ; récupération rouge 0 %, jaune 40 %, vert clair 80 % (1.74).
+- **Design** : thème Auto/Clair/Sombre, 11 accents + perso, saisons Tout/Fêtes/Non, halo ; chaleur 7 j : gris 0, rouge 1-5, jaune 6-9, vert 10-20, violet 20+ ; séries prévues et récupération : dégradé continu rose, violet, bleu, vert de 1 à 100 % (1.85).
 - Versions 1.8-1.11 : notes par série, photos, supersets, partage par code, objectifs, comparaison, bilan ; barre Liquid Glass ; éditeur de programme ; `A.pickColor` (rien enregistré avant OK).
 
 ## Vérification complète (après chaque changement)

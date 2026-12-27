@@ -2,7 +2,10 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.84 est en ligne (cache v93, prochaine version v94), voir docs/MAJ-1.84.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.85 est en ligne (cache v94, prochaine version v95), voir docs/MAJ-1.85.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+
+## Pistes après la 1.85
+- Couleurs du dégradé choisies par Claude (sans orange), à ajuster dans `SCALE` selon le ressenti de Valentin ; jamais testé sur iPhone.
 
 ## Pistes après la 1.83
 - Quêtes de la semaine, titre et quêtes de boss : jamais testés sur iPhone ; seuils et récompenses choisis par Claude.
