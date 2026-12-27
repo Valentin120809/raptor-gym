@@ -17,7 +17,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.94'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.95'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -2883,10 +2883,13 @@ const prodFood = x => ({ name: { fr: x.name, en: x.name, it: x.name }, kcal: x.k
 const curFood = () => fs.rec ? recFood(REC(fs.rec)) : fs.prod ? prodFood(fs.prod) : FOODS[fs.sel];
 const prodLabel = x => x.brand && !norm(x.name).includes(norm(x.brand)) ? `${x.name} (${x.brand})` : x.name;
 // v1.91 : quantités en grammes ou en mesures (cuillères, pièce, verre…) ; tout reste enregistré en grammes (g), avec l'unité et le nombre en plus
-const unitOpts = (f, un = 'g') => E.unitsFor(f).map(([k]) => `<option value="${k}"${k === un ? ' selected' : ''}>${t('un_' + k)}</option>`).join('');
+// l'unité déjà enregistrée reste proposée, même si l'aliment ne l'a plus dans sa liste
+const unitOpts = (f, un = 'g') => [...new Set([...E.unitsFor(f).map(u => u[0]), un])].map(k => `<option value="${k}"${k === un ? ' selected' : ''}>${t('un_' + k)}</option>`).join('');
 const itemFood = it => (it.ref && FOODS.find(f => f.name.fr === it.ref)) || (it.code && S.nutri.scanned?.[it.code] && prodFood(S.nutri.scanned[it.code])) || { name: { fr: it.name || '' } };
 const setUn = (it, un, q) => { if (un && un !== 'g' && q > 0) { it.un = un; it.q = q; } else { delete it.un; delete it.q; } return it; };
-const qtyTxt = x => x.un ? `${nf(x.q)} ${t('un_' + x.un)} · ${nf(x.g, 0)} g` : `${nf(x.g, 0)} g`;
+// au pluriel à partir de 2 (les abréviations g, ml, c. à soupe… ne changent pas)
+const unName = (un, q) => q >= 2 && !['tsp', 'tbsp', 'ml', 'cl'].includes(un) ? t('uns_' + un) : t('un_' + un);
+const qtyTxt = x => x.un ? `${nf(x.q)} ${unName(x.un, x.q)} · ${nf(x.g, 0)} g` : `${nf(x.g, 0)} g`;
 // Champ + unité d'une ligne de liste (saisie rapide, IA, recette)
 const qtyCtl = (f, x, c, k) => `<span class="qg"><input class="num mono" inputmode="decimal" value="${x.g ? (x.un ? nf(x.q) : nf(x.g, 0)) : ''}" placeholder="?" data-c="${c}" data-k="${k}" aria-label="${t('quantity')}"><select data-c="${c}Un" data-k="${k}" aria-label="${t('unit')}">${unitOpts(f, x.un)}</select></span>`;
 // Nombre tapé (dans l'unité de la ligne) ou nouvelle unité (1 par défaut ; retour en grammes : même poids)

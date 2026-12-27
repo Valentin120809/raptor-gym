@@ -234,19 +234,82 @@ export function spoonG(f, kind) {
   return kind === 'tsp' ? Math.round(tb / 3 * 10) / 10 : tb;
 }
 const bowlG = n => (/cereale|muesli|granola|corn|flocon/.test(n) ? 40 : /riz|pate|semoule|quinoa|boulgour/.test(n) ? 200 : 250);
+// v1.95 : les unités dépendent de l'aliment (tranches pour le jambon, rondelles pour le saucisson, pot pour le yaourt…).
+// Poids d'une tranche, d'une pièce… : poids moyens courants du commerce (ordre de grandeur, les grammes restent affichés et modifiables).
+const COOKED_DISH = /sandwich|pizza|salade|soupe|veloute|gratin|crepe|galette|quiche|tarte|wrap|feuillete|croque|panini|burger|sauce|endive|^pates|^riz|pane\b|croissant|gout|saveur|arome|puree|farci|bouchee|cake sale|quenelle|provencale|^fish/;
+// [motif sur le nom (sans accents), unité, grammes pour 1] ; la première règle trouvée l'emporte pour une même unité
+const SHAPES = [
+  [/saucisson|chorizo|salami|rosette|pepperoni/, 'round', 5],
+  [/jambon (cru|sec|serrano|de bayonne|de parme|de savoie|d.auvergne|iberique)|coppa|bresaola|speck|viande des grisons|prosciutto crudo/, 'slice', 15],
+  [/^bacon|poitrine (fumee|de porc fumee)|pancetta/, 'slice', 15],
+  [/mortadelle/, 'slice', 20],
+  [/jambon|blanc de (poulet|dinde|volaille)/, 'slice', 40],
+  [/(saumon|truite).*fume/, 'slice', 35],
+  [/^roti |gigot|rosbif|roast ?beef/, 'slice', 45],
+  [/^(terrine|mousse de (foie|canard)|foie gras|rillettes)\b/, 'slice', 50],
+  [/^pain d.epices/, 'slice', 20],
+  [/^pain de mie/, 'slice', 25],
+  [/^(baguette|pain (complet|de seigle|de campagne|aux cereales|de mie|blanc|au levain|de son|aux noix)|pain$|pain,|brioche)/, 'slice', 30],
+  [/^(emmental|comte|gruyere|cheddar|raclette|gouda|edam|mimolette|cantal|maasdam|beaufort|abondance|morbier|saint.nectaire|tomme)\b(?!.*rape)/, 'slice', 25],
+  [/^(ananas)(?!.*(jus|boite|sirop|sec|confit))/, 'slice', 80],
+  [/^pasteque/, 'slice', 250],
+  [/^melon/, 'slice', 150],
+  [/^(pizza|quiche|tarte)\b/, 'part', 120],
+  [/^(gateau|cake|cheesecake|flan patissier|fondant|clafoutis|far\b)/, 'part', 80],
+  [/^(camembert|brie|roquefort|bleu|reblochon|munster|buche de chevre|chevre\b|fromage de chevre|feta)/, 'part', 30],
+  [/^chocolat (noir|au lait|blanc)/, 'square', 5],
+  [/^(yaourt|yogourt|skyr)(?!.*(boire|glace))/, 'pot', 125],
+  [/^petit.suisse/, 'pot', 60],
+  [/^compote/, 'pot', 100],
+  [/^creme (dessert|caramel|brulee)|^mousse au chocolat|^riz au lait|^flan (aux oeufs|vanille|caramel|nappe)/, 'pot', 100],
+  [/^fromage blanc/, 'pot', 100],
+  [/^(soda|cola|the glace|limonade|biere|boisson energisante|boisson gazeuse)/, 'can', 330],
+  [/^thon (au naturel|a l.huile|.*appertise|.*en boite)/, 'tin', 140],
+  [/^(sardines?|maquereaux?)\b.*(huile|tomate|appertise|boite)/, 'tin', 95],
+  [/^(whey|caseine|gainer|proteine vegetale|proteine en poudre)/, 'scoop', 30],
+  [/^(glace|sorbet|creme glacee)/, 'scoop', 50],
+  [/^(steak hache|steak vegetal)/, 'piece', 100],
+  [/^(blanc de poulet cuit|poulet, filet|escalope)(?!.*(pane|milanaise))/, 'piece', 120],
+  [/^(saumon|cabillaud|colin|merlu|truite|dorade|bar)\b(?!.*(fume|cru|conserve|rillettes))/, 'piece', 125],
+  [/^tomate(?!.*(sechee|concentre|coulis|pulpe|jus|sauce|puree|cerise|concassee|pelee))/, 'piece', 120],
+  [/^carotte(?!.*(rape|jus|puree|deshydrat))/, 'piece', 80],
+  [/^oignon(?!.*(seche|poudre|frit))/, 'piece', 100],
+  [/^courgette/, 'piece', 200],
+  [/^concombre/, 'piece', 300],
+  [/^poivron/, 'piece', 150],
+  [/^(fraise)s?\b(?!.*(sirop|sorbet|confiture))/, 'piece', 12],
+  [/^olives?\b(?!.*huile)/, 'piece', 4],
+  [/^abricot(?!.*(sec|sirop|confiture))/, 'piece', 40],
+  [/^mangue(?!.*(sech|sirop))/, 'piece', 300]];
+// Aliments qui se prennent à la cuillère (à part les matières grasses, sauces, épices et compléments)
+const SPOON = /^(huile|beurre|margarine|miel|confiture|marmelade|gelee|sirop|sucre|farine|fecule|semoule|riz|quinoa|boulgour|pates? a tartiner|puree|flocon|son d|muesli|granola|cereale|cacao|chocolat en poudre|poudre|compote|yaourt|yogourt|skyr|fromage blanc|fromage frais|cottage|ricotta|mascarpone|creme|parmesan|graine|houmous|tahini|lentille|pois\b|haricots (rouges|blancs|noirs)|petits pois|mais\b|sauce|mayonnaise|ketchup|moutarde|vinaigr|vinaigrette|pesto|harissa|tapenade|levure|sel\b|cafe (moulu|soluble|en poudre))|rape|en poudre/;
+function spoonable(n, cat) {
+  if (/^olive/.test(n)) return false;
+  if (/^barre|\(lu\)/.test(n)) return false;
+  if (cat === 'fat' || cat === 'misc' || cat === 'sup') return !/(cube|sachet|feuille|gousse)/.test(n);
+  if (/barre|biscuit|gateau|sandwich|pizza|salade|^pates? (?!a tartiner)(?!.*cuit)|galette/.test(n)) return false;
+  return SPOON.test(n) || /^pates\b.*cuit|beurre de|puree d/.test(n);
+}
 // Unités proposées pour un aliment : [clé, grammes pour 1]
 export function unitsFor(f) {
   const n = normTxt(f?.name?.fr || '').trim(), cat = f?.cat;
-  const out = [['g', 1], ['tsp', spoonG(f, 'tsp')], ['tbsp', spoonG(f, 'tbsp')]];
-  const piece = f?.u || f?.pc;
-  if (piece) out.push([f.prod ? 'serv' : 'piece', piece]);
-  if (f?.pack && f.pack !== piece) out.push(['pack', f.pack]);
-  const liquid = cat === 'drink' || /^(lait|boisson|jus|soupe|veloute|eau|smoothie|kefir)\b/.test(n);
-  const cereal = /cereale|muesli|granola|corn flakes|flocon/.test(n);
-  if (cat === 'nuts' || cereal || /raisins secs|abricots secs|cranberr|chips|bonbon|pop.?corn/.test(n)) out.push(['hand', 30]);
-  if (liquid) out.push(['glass', 200]);
-  if (liquid || cereal || /yaourt|fromage blanc|skyr|compote|salade/.test(n) || (/^(riz|pates|semoule|quinoa|boulgour)\b/.test(n) && /cuit/.test(n))) out.push(['bowl', bowlG(n)]);
-  if (liquid) out.push(['ml', 1], ['cl', 10]);
+  const out = [['g', 1]], add = (k, g) => { if (!out.some(u => u[0] === k)) out.push([k, g]); };
+  const piece = f?.u || f?.pc, liquid = cat === 'drink' || /^(lait(?!.*poudre)|boisson|jus|soupe|veloute|eau|smoothie|kefir)\b/.test(n);
+  // « Pâté » et « pâte » s'écrivent pareil sans accents
+  const sn = /^pâté/i.test(f?.name?.fr || '') ? 'terrine ' + n : n;
+  const shapes = SHAPES.filter(([re, k]) => re.test(sn) && !(['slice', 'round', 'piece'].includes(k) && COOKED_DISH.test(sn)));
+  if (f?.prod && piece) add('serv', piece);
+  // le poids d'une unité déjà connu pour cet aliment (pain de mie 25 g, pot de skyr 150 g…) passe avant la moyenne,
+  // sauf pour une part : le poids connu est alors celui de la pizza entière, proposée aussi en « pièce »
+  shapes.forEach(([, k, g], i) => add(k, !i && piece && !f.prod && k !== 'part' ? piece : g));
+  if (piece && !f.prod && (!shapes.length || shapes[0][1] === 'part')) add('piece', piece);
+  if (f?.pack && f.pack !== piece) add('pack', f.pack);
+  if (spoonable(n, cat) && !shapes.some(([, k]) => k === 'slice' || k === 'round')) { add('tsp', spoonG(f, 'tsp')); add('tbsp', spoonG(f, 'tbsp')); }
+  const cereal = /cereale|muesli|granola|corn flakes|flocon/.test(n) && !/^(pain|barre|biscuit)|\(lu\)/.test(n);
+  if ((cat === 'nuts' && !/beurre|puree|tahini|pate|farine|poudre|huile/.test(n)) || cereal || /raisins secs|abricots secs|cranberr|^(tortilla )?chips|bonbon|pop.?corn/.test(n)) add('hand', 30);
+  if (liquid) add('glass', 200);
+  if (liquid || cereal || /yaourt|fromage blanc|skyr|compote|salade/.test(n) || (/^(riz|pates|semoule|quinoa|boulgour)\b/.test(n) && /cuit/.test(n))) add('bowl', bowlG(n));
+  if (liquid) { add('ml', 1); add('cl', 10); }
   return out;
 }
 export const unitG = (f, un) => un === 'glass' ? 200 : un === 'bowl' ? bowlG(normTxt(f?.name?.fr || '')) : un === 'hand' ? 30 : un === 'tsp' || un === 'tbsp' ? spoonG(f, un) : unitsFor(f).find(u => u[0] === un)?.[1] || 1;
@@ -258,6 +321,11 @@ const MEASURES = [
   [/\bverres?\b/, 'glass'],
   [/\bbols?\b/, 'bowl'],
   [/\bpoignees?\b/, 'hand'],
+  [/\brondelles?\b/, 'round'],
+  [/\bpots?\b(?! au)/, 'pot'],
+  [/\bcanettes?\b/, 'can'],
+  [/\bboites?\b/, 'tin'],
+  [/\b(?:dosettes?|boules?|scoops?)\b/, 'scoop'],
   [/\bcarres?\b(?=.*chocolat)/, 'square']];
 
 export function parseMeal(text, foods, lang = 'fr') {
@@ -296,11 +364,13 @@ export function parseMeal(text, foods, lang = 'fr') {
     const q = m ? parseFloat(m[1].replace(',', '.')) : null, unit = m && m[2];
     let g, un = null;
     const slice = isSlice, pc = f.pc || f.u;
-    if (me && !unit) {
-      if (me[1] === 'square') g = (q ?? 1) * 5;
+    const own = k => unitsFor(f).some(u => u[0] === k);
+    if (slice && !unit && own('slice')) { un = 'slice'; g = (q ?? 1) * unitG(f, un); }
+    else if (me && !unit) {
+      if (me[1] === 'square') { un = 'square'; g = (q ?? 1) * 5; }
+      else if (['round', 'pot', 'can', 'tin', 'scoop'].includes(me[1]) && !own(me[1])) g = (q ?? 1) * (pc || 100);
       else { un = me[1]; g = (q ?? 1) * (un === 'bowl' ? bowlG(words0) : unitG(f, un)); }
     }
-    else if (slice && !unit && !f.u && /^(Jambon|Blanc de dinde)/.test(f.name.fr)) g = (q ?? 1) * (/cru/.test(f.name.fr) ? 15 : 40);
     else if (q == null) g = f.u || 100;
     else if (unit === 'kg' || unit === 'l') g = q * 1000;
     else if (unit === 'cl') g = q * 10;
