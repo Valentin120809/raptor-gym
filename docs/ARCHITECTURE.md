@@ -45,9 +45,9 @@
 - **Aliments** : pour 100 g, glucides disponibles, fibres à part ; Ciqual et USDA. Lipides en jaune (jamais d'orange).
 - **Macros** : profil sexe, birth, taille, poids, activity (séances et pas/jour), goalPct, prot, fat ; auto : protéines 1,8 g/kg (2 en déficit), lipides 25 % (≥ 0,7 g/kg), reste en glucides.
 - **Épaules** : delt_ant / lat / post distincts (clipPath `DELT`) ; priorité Épaules = côté + arrière.
-- **Fiche exercice** : toucher un muscle reste sur la fiche ; en séance menu ⋯ → Voir la fiche.
+- **Fiche exercice** (1.88) : 3 onglets, Exécution / Muscles / Mes perfs (`exBody`) ; toucher un muscle reste sur la fiche ; en séance menu ⋯ → Voir la fiche.
 - **Nommage** : chaque variante est un exercice, précision entre parenthèses, ni doublon ni double parenthèse.
-- **Design** : thème Auto/Clair/Sombre, 11 accents + perso, saisons Tout/Fêtes/Non, halo ; chaleur 7 j : gris 0, rouge 1-5, jaune 6-9, vert 10-20, violet 20+ ; séries prévues et récupération : dégradé de 1 à 100 % propre à chaque esthétique, `--sc0/1/2` (1.87).
+- **Design** : thème Auto/Clair/Sombre, 11 accents + perso, saisons Tout/Fêtes/Non, halo ; chaleur 7 j : gris 0, rouge 1-5, jaune 6-9, vert 10-20, violet 20+ ; séries prévues et récupération : dégradé de 1 à 100 % propre à chaque esthétique, portion courte du spectre, `--sc0/1/2` (1.88).
 - Versions 1.8-1.11 : notes par série, photos, supersets, partage par code, objectifs, comparaison, bilan ; barre Liquid Glass ; éditeur de programme ; `A.pickColor` (rien enregistré avant OK).
 
 ## Vérification complète (après chaque changement)

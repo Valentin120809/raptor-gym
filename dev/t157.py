@@ -1,6 +1,6 @@
 # Test de la 1.57 : python3 dev/t157.py  (PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers)
 # Coefficients exercice × muscle : séries pondérées, séries directes, détail par exercice, modification à la main, objectifs.
-import json, os, subprocess, time
+import json, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv = subprocess.Popen(['python3', '-m', 'http.server', '8797'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
@@ -87,7 +87,7 @@ try:
             row = pg.locator('#main .mrow[data-k="biceps"] .mrow-v').inner_text().split('\n')
             # objectif pondéré : pull_up 3×.5 + curl 4 + cable_row_wide 2×.25 + hammer 4 + archer 2×.25 = 1.5+4+.5+4+.5 = 10.5 ; fait : 1.5 + 4 = 5.5 ; directes prévues 8, faites 4
             ok(tex(row[0]).replace(' ', '') == '5,5/10,5' or tex(row[0]).replace(' ', '') == '5.5/10.5', f'{lang} : liste → biceps pondéré fait / prévu ({row[0]})')
-            ok(len(row) > 1 and '4' in row[1] and '8' in row[1], f'{lang} : liste → directes 4/8 sous le total ({row[1:]})')
+            ok(len(row) > 1 and '4/8' in tex(row[-1]).replace(' ', ''), f'{lang} : liste → directes 4/8 sous le total ({row[1:]})')
             # Toucher le muscle → feuille avec coefficient et séries pondérées de chaque exercice
             tap('#main .mrow[data-k="biceps"]', 900)
             ok(pg.locator(sh + '.cf-row').count() >= 6, f'{lang} : feuille biceps → lignes par exercice ({pg.locator(sh + ".cf-row").count()})')
@@ -123,3 +123,4 @@ try:
 finally:
     srv.terminate()
 print('\n' + ('TOUT EST OK' if not bad else f'{len(bad)} ÉCHEC(S)'))
+sys.exit(1 if bad else 0)

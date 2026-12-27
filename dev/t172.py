@@ -46,9 +46,10 @@ try:
                 pg = page(state(sex, lang))
                 pg.evaluate("() => { const x = document.createElement('button'); x.dataset.a = 'exDetail'; x.dataset.id = 'squat'; x.id = 'tst'; document.querySelector('#main').append(x); }")
                 pg.locator('#tst').dispatch_event('click'); pg.wait_for_timeout(700)
-                t = pg.locator('#exRest').inner_text(); long = {'fr': 'femme', 'en': 'woman', 'it': 'donna'}[lang] in t
+                pg.locator('[data-a="exWhy"][data-k="rest"]').click(); pg.wait_for_timeout(300) # v1.88 : 3 chiffres, toucher = l'explication
+                t = pg.locator('.ex-fact.on').inner_text() + pg.locator('#exWhy').inner_text(); long = {'fr': 'femme', 'en': 'woman', 'it': 'donna'}[lang] in t
                 ok(w in pg.locator('.sheet-wrap.open').last.inner_text() and v in t and long == note, f'{lang} {sex} : fiche squat {v}')
-                if len(sys.argv) > 1 and lang == 'fr': pg.locator('#exRest').scroll_into_view_if_needed(); pg.wait_for_timeout(400); pg.screenshot(path=f'{sys.argv[1]}/{sex}.png')
+                if len(sys.argv) > 1 and lang == 'fr': pg.locator('#exWhy').scroll_into_view_if_needed(); pg.wait_for_timeout(400); pg.screenshot(path=f'{sys.argv[1]}/{sex}.png')
         ok(not errs, f'0 erreur JS {errs[:2]}')
         b.close()
 finally: srv.terminate()

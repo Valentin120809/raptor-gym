@@ -31,6 +31,7 @@ try:
         for sel, nom in [('.sheet-wrap.open .pi-card >> nth=1', 'relevé de jambes'), ('.sheet-wrap.open .alt-name', 'pec deck')]:
             tap(sel, 1000)
             ok(pg.locator('.sheet-wrap.open').count() == 2, f'{nom} : la fiche s’ouvre par-dessus l’éditeur')
+            tap('.sheet-wrap.open [data-a="exTab"][data-k="mus"]', 500) # v1.88 : fiche en onglets
             ok(pg.locator('.sheet-wrap.open').last.locator('.ex-fig').count() == 1, f'{nom} : muscles affichés')
             pg.locator('.sheet-wrap.open').last.locator('.sheet-head [data-a="closeSheet"]').dispatch_event('click'); pg.wait_for_timeout(700)
             ok(pg.locator('.sheet-wrap.open .pi-card').count() == 3, f'{nom} : « OK » ramène à l’éditeur')

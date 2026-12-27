@@ -124,10 +124,11 @@ try:
         top().locator('input[type="search"]').fill('développé couché'); pg.wait_for_timeout(300)
         top().locator('[data-a="exDetail"][data-id="bench_press"]').first.click(); pg.wait_for_timeout(700)
         ok(top().locator('.xp-card img').count() == 2 and 'free-exercise-db' in top().locator('.xp-card img').first.get_attribute('src'), 'fiche : 2 photos de démonstration')
-        txt = top().inner_text()
-        ok('Niveau de force' in txt and ('Intermédiaire' in txt or 'Novice' in txt or 'Avancé' in txt), 'fiche : niveau de force calculé')
         top().locator('.xp-card').scroll_into_view_if_needed(); pg.wait_for_timeout(300)
         pg.screenshot(path='/tmp/t138_ex.png')
+        top().locator('[data-a="exTab"][data-k="perf"]').click(); pg.wait_for_timeout(500) # v1.88 : fiche en onglets
+        txt = top().inner_text()
+        ok('Niveau de force' in txt and ('Intermédiaire' in txt or 'Novice' in txt or 'Avancé' in txt), 'fiche : niveau de force calculé')
         close(); close()
         # ---- Corps ----
         tabgo('progress')

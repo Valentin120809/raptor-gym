@@ -32,6 +32,7 @@ try:
             pg.locator('.carnet-bar button').click(); ok(pg.locator('.carnet-wrap').count() == 0, 'fermeture')
             tab('workout'); ok(pg.locator('[data-a="carnetOpen"]').count() == 1, 'accueil : entrée du carnet'); pg.locator('[data-a="carnetOpen"]').scroll_into_view_if_needed(); pg.screenshot(path='/tmp/t168c.png')
             pg.locator('[data-a="openLib"]').click(); pg.wait_for_timeout(500); pg.locator('[data-a="exDetail"][data-id="bench_press"]').first.click(); pg.wait_for_timeout(700)
+            pg.locator('[data-a="exTab"][data-k="mus"]').click(); pg.wait_for_timeout(500)
             l = pg.locator('.sheet [data-a="carnetOpen"]'); ok('Pectoraux' in l.inner_text(), 'lien : nom du muscle'); l.scroll_into_view_if_needed(); pg.wait_for_timeout(200); pg.screenshot(path='/tmp/t168d.png'); l.click(); pg.wait_for_timeout(1200)
             ok(fr.locator('#fiche-a1 h1').is_visible(), 'développé couché → fiche A1'); ok(fr.locator('html').get_attribute('data-theme') == ('dark' if pg.evaluate("document.documentElement.classList.contains('dark')") else 'light'), 'thème identique à l’appli'); pg.screenshot(path='/tmp/t168e.png'); pg.locator('.carnet-bar button').click()
             ok('raptorgym.carnet' not in pg.evaluate("localStorage.getItem('raptorgym.v1')") and pg.evaluate("!localStorage.getItem('raptorgym.v1').includes(localStorage.getItem('raptorgym.carnet'))"), 'clé absente des données exportées')

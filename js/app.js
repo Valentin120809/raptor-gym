@@ -17,7 +17,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.87'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.88'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -207,31 +207,31 @@ if (!('switch' in HTMLInputElement.prototype)) document.documentElement.classLis
 // Les détails de forme (bordures, ombres, titres) sont dans css/style.css sous html[data-look="…"].
 const mkP = (bg, card, label, o) => ({ '--bg': bg, '--card': card, '--label': label, '--label2': o.l2, '--label3': o.l3, '--sep': o.sep, '--fill': o.fill, '--glass': o.glass, '--glass-border': o.gb, '--shadow': o.sh, '--red': o.red, '--green': o.green, '--purple': o.pur });
 const LOOKS = {
-  classic: { emo: '🍎', force: null, acc: null, halo: null },
-  beast: { sc: [null, ['#4A1A20', '#A01622', '#FF3B4A']], emo: '🔥', force: 'dark', acc: ['#E5202E', '#E5202E'], onacc: '#fff', halo: ['#E5202E', '#6E0D14'], halos: { workout: ['#E5202E', '#6E0D14'], progress: ['#FF2D55', '#3A0A12'], nutrition: ['#E5202E', '#8A8A8E'], avatar: ['#9B111E', '#E5202E'], settings: ['#5A5A5E', '#E5202E'] }, font: '-apple-system, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif', lr: 8, lb: 8,
+  classic: { sc: [['#AFC3FB', '#35A3DE', '#04806B'], ['#3D50C4', '#1E9FE0', '#62F2C6']], emo: '🍎', force: null, acc: null, halo: null },
+  beast: { sc: [null, ['#4A3FD0', '#2C86EA', '#86EEF2']], emo: '🔥', force: 'dark', acc: ['#E5202E', '#E5202E'], onacc: '#fff', halo: ['#E5202E', '#6E0D14'], halos: { workout: ['#E5202E', '#6E0D14'], progress: ['#FF2D55', '#3A0A12'], nutrition: ['#E5202E', '#8A8A8E'], avatar: ['#9B111E', '#E5202E'], settings: ['#5A5A5E', '#E5202E'] }, font: '-apple-system, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif', lr: 8, lb: 8,
     dark: mkP('#0A0A0B', '#161618', '#F5F5F5', { l2: 'rgba(245,245,245,.62)', l3: 'rgba(245,245,245,.32)', sep: 'rgba(255,255,255,.1)', fill: 'rgba(255,255,255,.09)', glass: 'rgba(20,20,22,.74)', gb: 'rgba(229,32,46,.28)', sh: '0 8px 32px rgba(0,0,0,.7)', red: '#FF453A', green: '#3DDC84', pur: '#B866FF' }) },
-  clean: { sc: [['#FBE4EA', '#F0A9BC', '#CF6484'], ['#4C343D', '#A8667B', '#F7B3C5']], emo: '🌸', force: null, acc: ['#E27D96', '#F0A0B5'], onacc: '#fff', halo: ['#F6B8C8', '#D9C2F0'], halos: { workout: ['#F6B8C8', '#D9C2F0'], progress: ['#F9C9D6', '#BFE6D8'], nutrition: ['#F7C6D0', '#FFF0B8'], avatar: ['#E2C4F4', '#F6B8C8'], settings: ['#EBDDD7', '#F6B8C8'] }, font: '"Avenir Next", ui-rounded, -apple-system, system-ui, sans-serif', lr: 24, lb: 999,
+  clean: { sc: [['#BAD0F8', '#A78CE6', '#AB3696'], ['#46589A', '#9B7CDE', '#F3A6E2']], emo: '🌸', force: null, acc: ['#E27D96', '#F0A0B5'], onacc: '#fff', halo: ['#F6B8C8', '#D9C2F0'], halos: { workout: ['#F6B8C8', '#D9C2F0'], progress: ['#F9C9D6', '#BFE6D8'], nutrition: ['#F7C6D0', '#FFF0B8'], avatar: ['#E2C4F4', '#F6B8C8'], settings: ['#EBDDD7', '#F6B8C8'] }, font: '"Avenir Next", ui-rounded, -apple-system, system-ui, sans-serif', lr: 24, lb: 999,
     light: mkP('#FBF5F0', '#FFFFFF', '#3B2F2F', { l2: 'rgba(80,55,55,.62)', l3: 'rgba(80,55,55,.3)', sep: 'rgba(150,100,100,.16)', fill: 'rgba(226,160,170,.16)', glass: 'rgba(255,250,246,.78)', gb: 'rgba(255,255,255,.85)', sh: '0 10px 30px rgba(226,125,150,.2)', red: '#E0566B', green: '#5DB985', pur: '#B48AD8' }),
     dark: mkP('#1B1417', '#291F24', '#F7ECEE', { l2: 'rgba(247,236,238,.62)', l3: 'rgba(247,236,238,.32)', sep: 'rgba(255,200,215,.14)', fill: 'rgba(255,170,195,.13)', glass: 'rgba(41,31,36,.7)', gb: 'rgba(255,255,255,.1)', sh: '0 10px 30px rgba(0,0,0,.5)', red: '#FF6B84', green: '#6FD39B', pur: '#C9A0EE' }) },
-  neon: { sc: [null, ['#2F2560', '#6E62F0', '#00E5FF']], emo: '⚡', force: 'dark', acc: ['#00E5FF', '#00E5FF'], onacc: '#001318', halo: ['#00E5FF', '#C77DFF'], halos: { workout: ['#00E5FF', '#C77DFF'], progress: ['#00F5A0', '#00E5FF'], nutrition: ['#FF4DD8', '#FFE34D'], avatar: ['#C77DFF', '#FF4DD8'], settings: ['#4D7CFF', '#00E5FF'] }, font: '-apple-system, "SF Pro Display", system-ui, sans-serif', lr: 16, lb: 14,
+  neon: { sc: [null, ['#4A35F0', '#AE3BFF', '#FF62D6']], emo: '⚡', force: 'dark', acc: ['#00E5FF', '#00E5FF'], onacc: '#001318', halo: ['#00E5FF', '#C77DFF'], halos: { workout: ['#00E5FF', '#C77DFF'], progress: ['#00F5A0', '#00E5FF'], nutrition: ['#FF4DD8', '#FFE34D'], avatar: ['#C77DFF', '#FF4DD8'], settings: ['#4D7CFF', '#00E5FF'] }, font: '-apple-system, "SF Pro Display", system-ui, sans-serif', lr: 16, lb: 14,
     dark: mkP('#050508', '#0E0E15', '#F2F6FF', { l2: 'rgba(222,228,255,.64)', l3: 'rgba(222,228,255,.32)', sep: 'rgba(130,150,255,.18)', fill: 'rgba(150,130,255,.14)', glass: 'rgba(12,12,20,.72)', gb: 'rgba(0,229,255,.3)', sh: '0 0 26px rgba(0,229,255,.14)', red: '#FF4D6D', green: '#00F5A0', pur: '#C77DFF' }) },
-  jurassic: { sc: [null, ['#1F4429', '#4B9A3C', '#B6F23A']], emo: '🦖', force: 'dark', acc: ['#B6F23A', '#B6F23A'], onacc: '#0B1A0E', halo: ['#B6F23A', '#1F7A3A'], halos: { workout: ['#B6F23A', '#1F7A3A'], progress: ['#3DDC84', '#0F5132'], nutrition: ['#E8D44D', '#2E7D32'], avatar: ['#5FBF3A', '#B6F23A'], settings: ['#2E5E3A', '#B6F23A'] }, font: '"Avenir Next Condensed", "Avenir Next", -apple-system, system-ui, sans-serif', lr: 12, lb: 10,
+  jurassic: { sc: [null, ['#17668A', '#17A894', '#8CF5B4']], emo: '🦖', force: 'dark', acc: ['#B6F23A', '#B6F23A'], onacc: '#0B1A0E', halo: ['#B6F23A', '#1F7A3A'], halos: { workout: ['#B6F23A', '#1F7A3A'], progress: ['#3DDC84', '#0F5132'], nutrition: ['#E8D44D', '#2E7D32'], avatar: ['#5FBF3A', '#B6F23A'], settings: ['#2E5E3A', '#B6F23A'] }, font: '"Avenir Next Condensed", "Avenir Next", -apple-system, system-ui, sans-serif', lr: 12, lb: 10,
     dark: mkP('#07120B', '#112219', '#EAF5E4', { l2: 'rgba(214,236,206,.62)', l3: 'rgba(214,236,206,.32)', sep: 'rgba(170,215,140,.18)', fill: 'rgba(150,200,120,.14)', glass: 'rgba(14,30,20,.72)', gb: 'rgba(182,242,58,.2)', sh: '0 8px 30px rgba(0,0,0,.6)', red: '#FF5A4F', green: '#7DD56F', pur: '#B58CF0' }) },
-  mono: { sc: [['#DEDEDB', '#8C8C89', '#0B0B0B'], ['#3A3A3A', '#8E8E8C', '#F4F4F2']], emo: '⚫', force: null, acc: ['#0B0B0B', '#F4F4F2'], onacc: ['#fff', '#0B0B0B'], halo: null, font: 'ui-serif, "New York", Georgia, serif', lr: 6, lb: 6,
+  mono: { sc: [['#B9C6DA', '#6483C4', '#33349A'], ['#40527A', '#6C8FDC', '#C3C8FF']], emo: '⚫', force: null, acc: ['#0B0B0B', '#F4F4F2'], onacc: ['#fff', '#0B0B0B'], halo: null, font: 'ui-serif, "New York", Georgia, serif', lr: 6, lb: 6,
     light: mkP('#F4F4F2', '#FFFFFF', '#0B0B0B', { l2: 'rgba(0,0,0,.58)', l3: 'rgba(0,0,0,.3)', sep: 'rgba(0,0,0,.14)', fill: 'rgba(0,0,0,.06)', glass: 'rgba(255,255,255,.82)', gb: 'rgba(0,0,0,.12)', sh: '0 2px 10px rgba(0,0,0,.07)', red: '#D0021B', green: '#1B7F3B', pur: '#5A2CA0' }),
     dark: mkP('#0B0B0B', '#171717', '#F4F4F2', { l2: 'rgba(244,244,242,.6)', l3: 'rgba(244,244,242,.3)', sep: 'rgba(255,255,255,.16)', fill: 'rgba(255,255,255,.09)', glass: 'rgba(23,23,23,.8)', gb: 'rgba(255,255,255,.16)', sh: '0 2px 10px rgba(0,0,0,.5)', red: '#FF5A4F', green: '#4CD97B', pur: '#B58CF0' }) },
-  retro: { sc: [null, ['#4B3590', '#A64BC9', '#FF5CBE']], emo: '👾', force: 'dark', acc: ['#FFD60A', '#FFD60A'], onacc: '#1B1035', halo: ['#FF4DB8', '#5CE1FF'], halos: { workout: ['#FF4DB8', '#5CE1FF'], progress: ['#5CFF9D', '#5CE1FF'], nutrition: ['#FFD60A', '#FF4DB8'], avatar: ['#B57BFF', '#FF4DB8'], settings: ['#5CE1FF', '#B57BFF'] }, font: 'ui-monospace, "SF Mono", Menlo, monospace', lr: 0, lb: 0,
+  retro: { sc: [null, ['#3F62F0', '#25B2EE', '#6CFFDF']], emo: '👾', force: 'dark', acc: ['#FFD60A', '#FFD60A'], onacc: '#1B1035', halo: ['#FF4DB8', '#5CE1FF'], halos: { workout: ['#FF4DB8', '#5CE1FF'], progress: ['#5CFF9D', '#5CE1FF'], nutrition: ['#FFD60A', '#FF4DB8'], avatar: ['#B57BFF', '#FF4DB8'], settings: ['#5CE1FF', '#B57BFF'] }, font: 'ui-monospace, "SF Mono", Menlo, monospace', lr: 0, lb: 0,
     dark: mkP('#1B1035', '#2B1B55', '#F4EEFF', { l2: 'rgba(244,238,255,.68)', l3: 'rgba(244,238,255,.34)', sep: 'rgba(244,238,255,.24)', fill: 'rgba(244,238,255,.12)', glass: 'rgba(43,27,85,.94)', gb: 'rgba(0,0,0,.7)', sh: '4px 4px 0 rgba(0,0,0,.6)', red: '#FF4D6A', green: '#5CFF9D', pur: '#B57BFF' }) },
   // v1.54 : 4 esthétiques en plus
-  cosmos: { sc: [null, ['#2B2566', '#7B5CFF', '#6FD3FF']], emo: '🌌', force: 'dark', acc: ['#9D8CFF', '#9D8CFF'], onacc: '#0B0820', halo: ['#7B5CFF', '#28C8FF'], halos: { workout: ['#7B5CFF', '#28C8FF'], progress: ['#28C8FF', '#5CFFC8'], nutrition: ['#FF6BD5', '#7B5CFF'], avatar: ['#B45CFF', '#FF6BD5'], settings: ['#3A4BFF', '#9D8CFF'] }, font: 'ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif', lr: 22, lb: 999,
+  cosmos: { sc: [null, ['#2D50D2', '#1FA9E4', '#72F7D6']], emo: '🌌', force: 'dark', acc: ['#9D8CFF', '#9D8CFF'], onacc: '#0B0820', halo: ['#7B5CFF', '#28C8FF'], halos: { workout: ['#7B5CFF', '#28C8FF'], progress: ['#28C8FF', '#5CFFC8'], nutrition: ['#FF6BD5', '#7B5CFF'], avatar: ['#B45CFF', '#FF6BD5'], settings: ['#3A4BFF', '#9D8CFF'] }, font: 'ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif', lr: 22, lb: 999,
     dark: mkP('#05041A', '#100E2C', '#EEEAFF', { l2: 'rgba(225,220,255,.64)', l3: 'rgba(225,220,255,.32)', sep: 'rgba(160,140,255,.18)', fill: 'rgba(157,140,255,.14)', glass: 'rgba(16,14,44,.72)', gb: 'rgba(157,140,255,.28)', sh: '0 10px 36px rgba(40,20,120,.45)', red: '#FF5C7A', green: '#5CFFC8', pur: '#C89CFF' }) },
-  zen: { sc: [['#EFDFD2', '#D99A8E', '#B92B26'], ['#43302A', '#93433A', '#EE5A4C']], emo: '⛩️', force: null, acc: ['#C8302A', '#E5483B'], onacc: '#fff', halo: ['#E5483B', '#F2D7C9'], halos: { workout: ['#E5483B', '#F2D7C9'], progress: ['#6E8B5E', '#E8E0C8'], nutrition: ['#D9A441', '#E5483B'], avatar: ['#B56FA3', '#F2D7C9'], settings: ['#8A8378', '#E5483B'] }, font: '"Hiragino Mincho ProN", "Songti SC", "Yu Mincho", ui-serif, Georgia, serif', lr: 4, lb: 4,
+  zen: { sc: [['#D3DA9C', '#74AC78', '#17655C'], ['#5A6A2E', '#5FA56C', '#8DE6CB']], emo: '⛩️', force: null, acc: ['#C8302A', '#E5483B'], onacc: '#fff', halo: ['#E5483B', '#F2D7C9'], halos: { workout: ['#E5483B', '#F2D7C9'], progress: ['#6E8B5E', '#E8E0C8'], nutrition: ['#D9A441', '#E5483B'], avatar: ['#B56FA3', '#F2D7C9'], settings: ['#8A8378', '#E5483B'] }, font: '"Hiragino Mincho ProN", "Songti SC", "Yu Mincho", ui-serif, Georgia, serif', lr: 4, lb: 4,
     light: mkP('#F4EEE2', '#FFFCF5', '#1F1B16', { l2: 'rgba(31,27,22,.6)', l3: 'rgba(31,27,22,.3)', sep: 'rgba(31,27,22,.13)', fill: 'rgba(120,90,60,.08)', glass: 'rgba(255,252,245,.84)', gb: 'rgba(31,27,22,.12)', sh: '0 4px 18px rgba(80,60,30,.08)', red: '#C8302A', green: '#4E7D4A', pur: '#7A4E8C' }),
     dark: mkP('#12100D', '#1E1B16', '#F1EADB', { l2: 'rgba(241,234,219,.62)', l3: 'rgba(241,234,219,.3)', sep: 'rgba(241,234,219,.14)', fill: 'rgba(241,234,219,.08)', glass: 'rgba(30,27,22,.82)', gb: 'rgba(241,234,219,.12)', sh: '0 4px 18px rgba(0,0,0,.5)', red: '#E5483B', green: '#7FAE6F', pur: '#B58CC4' }) },
-  glace: { sc: [['#D3ECF9', '#7CC5EA', '#157DB4'], ['#143C52', '#2E86B4', '#8AE2FF']], emo: '❄️', force: null, acc: ['#1E9AD6', '#5CC8F2'], onacc: ['#fff', '#04202E'], halo: ['#7FD8FF', '#C7E9FF'], halos: { workout: ['#7FD8FF', '#C7E9FF'], progress: ['#7FFFE0', '#7FD8FF'], nutrition: ['#B8C8FF', '#E6F6FF'], avatar: ['#C7B8FF', '#7FD8FF'], settings: ['#A8C4D6', '#7FD8FF'] }, font: '"Avenir Next", -apple-system, system-ui, sans-serif', lr: 22, lb: 999,
+  glace: { sc: [['#9FE3DA', '#549DE2', '#5A42C4'], ['#1C7480', '#3C8DE4', '#BDA6FF']], emo: '❄️', force: null, acc: ['#1E9AD6', '#5CC8F2'], onacc: ['#fff', '#04202E'], halo: ['#7FD8FF', '#C7E9FF'], halos: { workout: ['#7FD8FF', '#C7E9FF'], progress: ['#7FFFE0', '#7FD8FF'], nutrition: ['#B8C8FF', '#E6F6FF'], avatar: ['#C7B8FF', '#7FD8FF'], settings: ['#A8C4D6', '#7FD8FF'] }, font: '"Avenir Next", -apple-system, system-ui, sans-serif', lr: 22, lb: 999,
     light: mkP('#EAF4FA', '#FAFDFF', '#0E2A3B', { l2: 'rgba(14,42,59,.6)', l3: 'rgba(14,42,59,.3)', sep: 'rgba(30,120,170,.14)', fill: 'rgba(30,154,214,.1)', glass: 'rgba(240,249,255,.78)', gb: 'rgba(255,255,255,.95)', sh: '0 10px 30px rgba(30,120,170,.14)', red: '#E5484D', green: '#1FA37A', pur: '#7A6BE0' }),
     dark: mkP('#04111A', '#0C2231', '#E8F6FF', { l2: 'rgba(232,246,255,.62)', l3: 'rgba(232,246,255,.3)', sep: 'rgba(120,210,255,.16)', fill: 'rgba(92,200,242,.12)', glass: 'rgba(8,28,42,.74)', gb: 'rgba(160,225,255,.22)', sh: '0 10px 30px rgba(0,0,0,.5)', red: '#FF6369', green: '#4FE0B0', pur: '#A99CFF' }) },
-  luxe: { sc: [null, ['#3B321C', '#8F772C', '#F0D26A']], emo: '👑', force: 'dark', acc: ['#D4AF37', '#D4AF37'], onacc: '#1A1406', halo: ['#D4AF37', '#5A4A1A'], halos: { workout: ['#D4AF37', '#5A4A1A'], progress: ['#E8D48A', '#3A5A40'], nutrition: ['#D4AF37', '#7A1F2B'], avatar: ['#B8962E', '#3A2A5A'], settings: ['#6E6250', '#D4AF37'] }, font: 'Optima, "Avenir Next", "Gill Sans", -apple-system, system-ui, sans-serif', lr: 3, lb: 3,
+  luxe: { sc: [null, ['#2C6A45', '#25A286', '#86EAE0']], emo: '👑', force: 'dark', acc: ['#D4AF37', '#D4AF37'], onacc: '#1A1406', halo: ['#D4AF37', '#5A4A1A'], halos: { workout: ['#D4AF37', '#5A4A1A'], progress: ['#E8D48A', '#3A5A40'], nutrition: ['#D4AF37', '#7A1F2B'], avatar: ['#B8962E', '#3A2A5A'], settings: ['#6E6250', '#D4AF37'] }, font: 'Optima, "Avenir Next", "Gill Sans", -apple-system, system-ui, sans-serif', lr: 3, lb: 3,
     dark: mkP('#0A0907', '#15120D', '#F3EBDD', { l2: 'rgba(243,235,221,.62)', l3: 'rgba(243,235,221,.3)', sep: 'rgba(212,175,55,.2)', fill: 'rgba(212,175,55,.1)', glass: 'rgba(21,18,13,.84)', gb: 'rgba(212,175,55,.34)', sh: '0 8px 30px rgba(0,0,0,.7)', red: '#E0525E', green: '#8FBF7F', pur: '#B89CD8' }) },
 };
 const LOOK_ORDER = ['classic', 'beast', 'clean', 'neon', 'jurassic', 'mono', 'retro', 'cosmos', 'zen', 'glace', 'luxe'];
@@ -256,8 +256,8 @@ function applyTheme() {
     put('--lf', L.font); put('--lr', L.lr + 'px'); put('--lb', L.lb + 'px');
     if (lookAccOn()) put('--onacc', Array.isArray(L.onacc) ? L.onacc[dark ? 1 : 0] : L.onacc);
   }
-  // v1.87 : dégradé du bonhomme (minimum, milieu, maximum) assorti à l'esthétique ; sinon tiré de la couleur d'accent (style.css)
-  if (lookAccOn()) L.sc[dark ? 1 : 0].forEach((c, i) => put('--sc' + i, c));
+  // v1.88 : dégradé du bonhomme (minimum, milieu, maximum) = une portion courte du spectre, qui va avec l'esthétique sans reprendre sa couleur
+  L.sc[dark ? 1 : 0].forEach((c, i) => put('--sc' + i, c));
   const accent = lookAccOn() ? L.acc[dark ? 1 : 0] : S.settings.accent;
   root.style.setProperty('--accent', accent);
   root.lang = S.settings.lang;
@@ -827,7 +827,7 @@ async function canStart() {
 }
 function vWorkout() {
   if (S.active && !wkMin) return vActive();
-  let h = titleBar(t('tabWorkout')) + (S.active ? resumeCard() : '') + (seasonBanner() || seasonHello()); // v1.37 : bandeau de saison
+  let h = titleBar(t('tabWorkout'), S.workouts.length || S.programs.length ? flamePill(true) : '') + (S.active ? resumeCard() : '') + (seasonBanner() || seasonHello()); // v1.37 : bandeau de saison
   h += sec(t('fromProgram'));
   // Programmes (v1.15 : l'ancien onglet Programmes est rangé ici)
   // v1.54 : programmes actifs (p.off = désactivé) ; les désactivés sont rangés dans une liste repliée sous les autres
@@ -1407,7 +1407,7 @@ A.finishWorkout = async () => {
   const boss0 = pet0 ? bossNow() : null, bossOn = boss0 && !boss0.won;
   if (pet0) { rec.pet = petId(); rec.petX = pep ? 50 : 25; }
   if (bossOn) { rec.bk = boss0.k; rec.bd = AV.BOSS_DMG[pet0.form] + (prs.length ? AV.BOSS_CRIT : 0); } // v1.80 : coup porté au boss du mois
-  S.workouts.push(rec); const petGain = (pet0 ? petAfter(rec, pet0) : '') + (bossOn ? bossAfter(rec, boss0, prs.length) : ''); S.active = null; S.timer = null; liveStop(); save(); render(); haptic(); pushSyncSoon();
+  S.workouts.push(rec); flameNote(); const petGain = (pet0 ? petAfter(rec, pet0) : '') + (bossOn ? bossAfter(rec, boss0, prs.length) : ''); S.active = null; S.timer = null; liveStop(); save(); render(); haptic(); pushSyncSoon();
   const nSets = rec.exercises.reduce((a, e) => a + e.sets.length, 0);
   openSheet(() => sheetHead('', '', doneBtn()) + `<div class="sheet-body"><div class="done-hero">${doneHeroHtml(rec, pep)}<h2>${t('wellDone')}</h2><p>${esc(rec.name)}</p></div>${petGain}
     <div class="stats">${stat(dur(rec.end - rec.start), t('duration'))}${stat(kw(E.volume(rec), 0), t('volume'))}${stat(nSets, t('sets'))}</div>
@@ -2004,48 +2004,70 @@ function startTempo(wrap) {
     seg.animate(kf([0.45, 1]), { duration: T, iterations: Infinity });
   });
 }
+// v1.88 : la fiche est rangée en 3 onglets (Exécution, Muscles, Mes perfs) au lieu d'une seule page très longue ; rien n'a été retiré
+let exTab = 'do', exWhy = '';
+const EXTABS = [['do', 'exTabDo'], ['mus', 'exTabMus'], ['perf', 'exTabPerf']];
+const exSheet = () => sheets.map(x => !!x.exId).lastIndexOf(true);
+A.exTab = (d, el) => {
+  if (exTab === d.k) return; exTab = d.k; haptic();
+  const sh = sheets[exSheet()]; if (sh) segSwap(el, 'exIn', () => exBody(sh.exId), cur => { const b = cur.closest('.sheet-body'); if (b) b.scrollTop = 0; sh.after(sh.wrap); });
+};
+A.exWhy = d => { exWhy = exWhy === d.k ? '' : d.k; haptic(); refreshSheet(exSheet()); };
+function exBody(id) { return exTab === 'mus' ? exMusHtml(id) : exTab === 'perf' ? exPerfHtml(id) : exDoHtml(id); }
+// Exécution : le mouvement, les 3 chiffres utiles (toucher = l'explication), les étapes, les erreurs, la photo et les vidéos
+function exDoHtml(id) {
+  const e = exById(id), ins = L(e.instructions) || [], mis = L(e.commonMistakes) || [], tp = e.tempo || [2, 0, 1, 0], mvh = MV.moveHtml(e);
+  let h = '';
+  // v1.24 : le bonhomme montre le mouvement, au rythme du tempo (barre des phases juste dessous)
+  if (mvh) h += `<div class="group top mv-card">${e.timed ? '' : `<span class="mv-ph" id="mvPh"></span>`}${mvh}${e.timed ? '' : tempoAnim(tp)}</div>`;
+  const rir = rirTarget(e, null), rm = autoRest(e, defRange(e).min), rs = autoRest(e, defRange(e).min, null, mySex()); // v1.71 : repos conseillé (rm = valeur homme)
+  const why = {
+    rir: rir && [rirTxt(rir), 'exFxEff', t(rir[0] === 2 ? 'rirHeavy' : e.category === 'compound' ? 'rirComp' : 'rirIso')],
+    rest: [mmss(rs), 'exFxRest', t(rm >= 150 ? 'restWhyBig' : rm > 90 ? 'restWhyMid' : rm > 60 ? 'restWhyIso' : 'restWhyLight') + (rs < rm ? ' ' + t('restWhyF') : '')],
+    tempo: [tp.join('–'), 'exFxTempo', t('tempoExpl', tp[0], tp[1], tp[2], tp[3])],
+  };
+  const ks = Object.keys(why).filter(k => why[k]);
+  h += `<div class="ex-facts" style="--n:${ks.length}">${ks.map(k => `<button class="ex-fact${exWhy === k ? ' on' : ''}" data-a="exWhy" data-k="${k}" aria-expanded="${exWhy === k}"><b class="mono">${why[k][0]}</b><span>${t(why[k][1])}${ic.info}</span></button>`).join('')}</div>`;
+  if (why[exWhy]) h += `<div class="group ex-why" id="exWhy">${exWhy === 'tempo' && !mvh && !e.timed ? tempoAnim(tp) : ''}${exWhy === 'rir' ? row({ title: t('effortSec'), sub: why.rir[2], a: 'rirInfo', data: { id }, chev: true, cls: 'wrap-sub' }) : row({ title: t(exWhy === 'rest' ? 'restSec' : 'tempo'), sub: why[exWhy][2], cls: 'wrap-sub' })}</div>`;
+  h += sec(t('howTo')) + `<div class="group">${ins.length ? `<ol class="steps">${ins.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${row({ title: t('breathing'), sub: t(e.category === 'compound' ? 'breathCompound' : 'breathIso'), cls: 'wrap-sub' })}</div>`;
+  if (mis.length) h += sec(t('mistakes')) + `<div class="group"><ul class="steps">${mis.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  const vq = encodeURIComponent(e.videoQuery || L(e.name)); // v1.42 : YouTube ou TikTok, au choix
+  h += `<div class="pad top vid-row">${[['https://www.youtube.com/results?search_query=', 'videos'], ['https://www.tiktok.com/search?q=', 'videosTt']].map(([u, k]) => `<a class="btn-tinted" href="${u}${vq}" target="_blank" rel="noopener">${ic.video}<span>${t(k)}</span></a>`).join('')}</div>`;
+  h += exPhotoHtml(e); // v1.38
+  if (id.startsWith('c_')) h += `<div class="group top">${row({ title: `<span class="danger">${t('deleteExercise')}</span>`, a: 'delCustomEx', data: { id } })}</div>`;
+  return h;
+}
+function exMusHtml(id) {
+  const e = exById(id), fo = focusOf(e);
+  let h = exMuscleBlock(e, exMus.id === id && exMus.k ? exMus.k : e.primaryMuscles[0]);
+  if (fo) h += sec(t('focus')) + `<div class="group ex-focus"><div class="row"><div class="row-main"><div class="row-title">${esc(L(fo.label))}<span class="role-tag">${t('lvl_' + fo.lvl)}</span></div><div class="row-sub wrap">${esc(L(fo.why))}</div></div></div></div><p class="foot">${t('lvlD_' + fo.lvl)}</p>`;
+  return h + carnetLink(t('cnMuscle', L(MUSCLES[e.primaryMuscles[0]])), CN.ficheOf(e.primaryMuscles[0])); // v1.67
+}
+function exPerfHtml(id) {
+  const e = exById(id), sess = E.sessionsFor(S.workouts, id), rec = E.records(sess);
+  if (!sess.length) return `<div class="group top"><div class="empty">${t('exNoPerf')}</div></div>` + (noRecords(id) ? '' : goalRow(id, 0));
+  let h = '';
+  if (!noRecords(id)) {
+    h += `<div class="stats top">${stat(rec.e1rm ? kw(rec.e1rm) : '–', t('e1rm'))}${stat(kw(rec.maxW), t('maxLoad'))}${stat(rec.bestSet ? nw(rec.bestSet.w) + '×' + rec.bestSet.r : '–', t('bestSet'))}</div>`;
+    if (lightOn(id)) h += `<p class="foot acc">${t('stallActive')}</p>`;
+    else if (E.stall(sess)) h += `<p class="foot">${t('stallEx')}</p>`;
+  }
+  h += strengthHtml(e); // v1.38, v1.87 : aussi pour les exercices assistés ou chronométrés
+  if (!noRecords(id)) {
+    const pts = [...sess].reverse().map(x => ({ x: x.date, y: E.bestE1rm(x.sets) })).filter(p => p.y > 0);
+    h += sec(t('e1rmEvolution')) + `<div class="group chart">${lineChart(pts)}</div>` + goalRow(id, rec.e1rm);
+  }
+  return h + sec(t('history')) + `<div class="group">${sess.slice(0, 8).map(x => {
+    const nt = [x.notes, ...x.sets.map(y => y.note)].filter(Boolean).join(' · ');
+    return row({ title: dStr(x.date, { weekday: 'short', day: 'numeric', month: 'short' }), sub: `<span class="mono">${x.sets.map(y => nw(y.w) + '×' + y.r).join('  ')}</span>${nt ? `</div><div class="row-sub wrap note-sub">${ic.note}${esc(nt)}` : ''}` });
+  }).join('')}</div>`;
+}
+const segHtml = (list, cur, a) => `<div class="pad seg-top"><div class="seg seg-drag">${list.map(([k, l]) => `<button class="${cur === k ? 'on' : ''}" data-a="${a}" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
 A.exDetail = d => {
   const id = d.id;
   if (exMus.id !== id) exMus = { id, k: '', prev: null };
-  openSheet(() => {
-    const e = exById(id), sess = E.sessionsFor(S.workouts, id), rec = E.records(sess);
-    const ins = L(e.instructions) || [], mis = L(e.commonMistakes) || [];
-    const tp = e.tempo || [2, 0, 1, 0];
-    let h = sheetHead(L(e.name), '', doneBtn()) + '<div class="sheet-body">';
-    const sel = exMus.id === id && exMus.k ? exMus.k : e.primaryMuscles[0];
-    h += exMuscleBlock(e, sel);
-    const fo = focusOf(e);
-    if (fo) h += sec(t('focus')) + `<div class="group ex-focus"><div class="row"><div class="row-main"><div class="row-title">${esc(L(fo.label))}<span class="role-tag">${t('lvl_' + fo.lvl)}</span></div><div class="row-sub wrap">${esc(L(fo.why))}</div></div></div></div><p class="foot">${t('lvlD_' + fo.lvl)}</p>`;
-    // v1.24 : le bonhomme montre le mouvement, au rythme du tempo (barre des phases juste dessous)
-    const mvh = MV.moveHtml(e);
-    h += exPhotoHtml(e); // v1.38
-    if (mvh) h += sec(t('movement')) + `<div class="group mv-card">${e.timed ? '' : `<span class="mv-ph" id="mvPh"></span>`}${mvh}${e.timed ? '' : tempoAnim(tp)}</div>`;
-    if (sess.length && !noRecords(id)) {
-      h += sec(t('records')) + `<div class="stats">${stat(rec.e1rm ? kw(rec.e1rm) : '–', t('e1rm'))}${stat(kw(rec.maxW), t('maxLoad'))}${stat(rec.bestSet ? nw(rec.bestSet.w) + '×' + rec.bestSet.r : '–', t('bestSet'))}</div>`;
-      h += goalRow(id, rec.e1rm);
-      if (lightOn(id)) h += `<p class="foot acc">${t('stallActive')}</p>`;
-      else if (E.stall(sess)) h += `<p class="foot">${t('stallEx')}</p>`;
-      const pts = [...sess].reverse().map(s => ({ x: s.date, y: E.bestE1rm(s.sets) })).filter(p => p.y > 0);
-      h += sec(t('e1rmEvolution')) + `<div class="group chart">${lineChart(pts)}</div>`;
-    }
-    if (sess.length) h += strengthHtml(e); // v1.38, v1.87 : aussi pour les exercices assistés ou chronométrés
-    const rir = rirTarget(e, null);
-    if (rir) h += sec(t('effortSec')) + `<div class="group">${row({ title: `<b class="acc">${rirTxt(rir)}</b>`, sub: t(rir[0] === 2 ? 'rirHeavy' : e.category === 'compound' ? 'rirComp' : 'rirIso'), a: 'rirInfo', data: { id }, chev: true, cls: 'wrap-sub' })}</div>`;
-    const rm = autoRest(e, defRange(e).min), rs = autoRest(e, defRange(e).min, null, mySex()); // v1.71 : repos conseillé (rm = valeur homme)
-    h += sec(t('restSec')) + `<div class="group" id="exRest">${row({ title: `<b class="acc mono">${mmss(rs)}</b>`, sub: t(rm >= 150 ? 'restWhyBig' : rm > 90 ? 'restWhyMid' : rm > 60 ? 'restWhyIso' : 'restWhyLight') + (rs < rm ? ' ' + t('restWhyF') : ''), cls: 'wrap-sub' })}</div>`;
-    if (ins.length) h += sec(t('howTo')) + `<div class="group"><ol class="steps">${ins.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>`;
-    h += sec(t('tempo')) + `<div class="group">${e.timed || mvh ? '' : tempoAnim(tp)}<div class="row"><div class="row-main"><div class="row-title mono">${tp.join(' – ')}</div><div class="row-sub wrap">${t('tempoExpl', tp[0], tp[1], tp[2], tp[3])}</div></div></div><div class="row"><div class="row-main"><div class="row-title">${t('breathing')}</div><div class="row-sub wrap">${t(e.category === 'compound' ? 'breathCompound' : 'breathIso')}</div></div></div></div>`;
-    h += carnetLink(t('cnMuscle', L(MUSCLES[e.primaryMuscles[0]])), CN.ficheOf(e.primaryMuscles[0])); // v1.67
-    if (mis.length) h += sec(t('mistakes')) + `<div class="group"><ul class="steps">${mis.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>`;
-    const vq = encodeURIComponent(e.videoQuery || L(e.name)); // v1.42 : YouTube ou TikTok, au choix
-    h += `<div class="pad top vid-row">${[['https://www.youtube.com/results?search_query=', 'videos'], ['https://www.tiktok.com/search?q=', 'videosTt']].map(([u, k]) => `<a class="btn-tinted" href="${u}${vq}" target="_blank" rel="noopener">${ic.video}<span>${t(k)}</span></a>`).join('')}</div>`;
-    if (sess.length) h += sec(t('history')) + `<div class="group">${sess.slice(0, 8).map(s => {
-      const nt = [s.notes, ...s.sets.map(x => x.note)].filter(Boolean).join(' · ');
-      return row({ title: dStr(s.date, { weekday: 'short', day: 'numeric', month: 'short' }), sub: `<span class="mono">${s.sets.map(x => nw(x.w) + '×' + x.r).join('  ')}</span>${nt ? `</div><div class="row-sub wrap note-sub">${ic.note}${esc(nt)}` : ''}` });
-    }).join('')}</div>`;
-    if (id.startsWith('c_')) h += `<div class="group top">${row({ title: `<span class="danger">${t('deleteExercise')}</span>`, a: 'delCustomEx', data: { id } })}</div>`;
-    return h + '</div>';
-  }, {
+  exTab = d.v || 'do'; exWhy = '';
+  openSheet(() => sheetHead(L(exById(id).name), '', doneBtn()) + `<div class="sheet-body has-seg">${segHtml(EXTABS, exTab, 'exTab')}<div id="exIn">${exBody(id)}</div></div>`, {
     exId: id,
     after: wrap => {
       zoomSvg(wrap.querySelector('.ex-fig svg'), exMus.id === id ? exMus.prev : null, v => { if (exMus.id === id) exMus.prev = v; });
@@ -2133,23 +2155,31 @@ function bodySvg(view, { sel = '', heat = null, lvl = null, fill = null, cls = '
   return `<svg viewBox="${vb.join(' ')}" class="body ${cls}" data-view="${view}" role="img" aria-label="${t(view)}">${defs}<path class="outline" d="${BODY.outline[view]}"/>${parts}${sep}</svg>`;
 }
 const fmtSets = n => nf(n, 2); // v1.57 : quarts de série (4,75)
+// v1.88 : fiche muscle en 2 onglets : ses exercices (ceux du programme d'abord, listes repliées), et comment il marche
+let musTab = 'ex';
+const MUSTABS = [['ex', 'musTabEx'], ['how', 'musTabHow']];
+A.musTab = (d, el) => { if (musTab === d.k) return; musTab = d.k; haptic(); segSwap(el, 'musIn', musBody); };
+const progIds = () => new Set((followedProgram()?.days || []).flatMap(d => d.items.map(i => i.exId)));
+function musBody() {
+  const inf = MUSCLE_INFO[anatSel];
+  if (musTab === 'how') {
+    const line = (l, v) => `<div class="row"><div class="row-main"><div class="row-title">${l}</div><div class="row-sub wrap">${esc(v)}</div></div></div>`;
+    return `<div class="group top">${line(t('function'), L(inf.fn))}${line(t('origin'), L(inf.origin))}${line(t('insertion'), L(inf.insertion))}</div><p class="foot">${esc(L(inf.description))}</p><p class="foot">${t('anatFoot')}</p>`;
+  }
+  const mine = progIds(), rank = e => (mine.has(e.id) ? 0 : canDo(e) ? 1 : 2);
+  const fsub = e => { const f = focusOf(e); return (f && f.m === anatSel ? ' · ' + t('focusShort', L(f.short)) : '') + (canDo(e) ? '' : ' · ' + t('needsGear')); };
+  const list = (k, arr, title, n) => arr.length ? sec(title + ' · ' + arr.length) + `<div class="group">${capped(k, arr.sort((x, y) => rank(x) - rank(y) || L(x.name).localeCompare(L(y.name), loc())).map(e => row({ title: esc(L(e.name)), sub: (mine.has(e.id) ? `<span class="acc">${t('inMyProg')}</span> · ` : '') + esc(L(EQUIPMENT[e.equipment]) + fsub(e)), a: 'exDetail', data: { id: e.id }, chev: true })), n)}</div>` : '';
+  return list('mt', allEx().filter(e => e.primaryMuscles.includes(anatSel)), t('targets'), 6)
+    + list('ma', allEx().filter(e => !e.primaryMuscles.includes(anatSel) && e.secondaryMuscles.includes(anatSel)), t('alsoWorks'), 3);
+}
 function renderAnat() {
   let h = sheetHead(anatSel ? L(MUSCLES[anatSel]) : t('anatomy'), anatSel && !anatFromEx ? `<button class="txt" data-a="anatBack">${ic.left}${t('anatomy')}</button>` : '', doneBtn()) + '<div class="sheet-body">';
   if (anatSel) {
     const wd = weekData(), x = wd.per[anatSel], view = ZOOM_VIEW[anatSel] || 'front';
-    h += `<div class="anat-zoom">${bodySvg(view, { sel: anatSel, cls: 'zoom' })}</div>`;
-    h += `<div class="stats two"><div class="stat"><b>${x ? `${fmtSets(x.done)} / ${fmtSets(x.target)}` : fmtSets(wd.done[anatSel] || 0)}</b><span>${t(x ? 'setsVsPlan' : 'setsThisWeek')}</span></div><div class="stat"><b>${x && x.dTarget ? `${fmtSets(x.dDone)} / ${fmtSets(x.dTarget)}` : fmtSets(wd.dDone[anatSel] || 0)}</b><span>${t(x && x.dTarget ? 'cfDirVsPlan' : 'cfDirWeek')}</span></div></div>`;
-    const inf = MUSCLE_INFO[anatSel];
-    const line = (l, v) => `<div class="row"><div class="row-main"><div class="row-title">${l}</div><div class="row-sub wrap">${esc(v)}</div></div></div>`;
-    h += `<div class="group top">${line(t('function'), L(inf.fn))}${line(t('origin'), L(inf.origin))}${line(t('insertion'), L(inf.insertion))}</div>`;
+    h += `<div class="anat-zoom mus-fig">${bodySvg(view, { sel: anatSel, cls: 'zoom' })}</div>`;
     if (anatSel in ZONE) h += `<p class="foot acc">${t(ZONE[anatSel] ? 'zoneNote' : 'deepNote')}</p>`;
-    h += `<p class="foot">${esc(L(inf.description))}</p><p class="foot">${t('anatFoot')}</p>`;
-    const fsub = e => { const f = focusOf(e); return (f && f.m === anatSel ? ' · ' + t('focusShort', L(f.short)) : '') + (canDo(e) ? '' : ' · ' + t('needsGear')); };
-    const list = (arr, title) => arr.length ? sec(title) + `<div class="group">${arr.map(e => row({ title: esc(L(e.name)), sub: esc(L(EQUIPMENT[e.equipment]) + fsub(e)), a: 'exDetail', data: { id: e.id }, chev: true })).join('')}</div>` : '';
-    const sort = a => a.sort((x, y) => (canDo(x) ? 0 : 1) - (canDo(y) ? 0 : 1) || L(x.name).localeCompare(L(y.name), loc()));
-    h += list(sort(allEx().filter(e => e.primaryMuscles.includes(anatSel))), t('targets'));
-    h += list(sort(allEx().filter(e => !e.primaryMuscles.includes(anatSel) && e.secondaryMuscles.includes(anatSel))), t('alsoWorks'));
-    return h + '</div>';
+    h += `<div class="stats two"><div class="stat"><b>${x ? `${fmtSets(x.done)} / ${fmtSets(x.target)}` : fmtSets(wd.done[anatSel] || 0)}</b><span>${t(x ? 'setsVsPlan' : 'setsThisWeek')}</span></div><div class="stat"><b>${x && x.dTarget ? `${fmtSets(x.dDone)} / ${fmtSets(x.dTarget)}` : fmtSets(wd.dDone[anatSel] || 0)}</b><span>${t(x && x.dTarget ? 'cfDirVsPlan' : 'cfDirWeek')}</span></div></div>`;
+    return h + segHtml(MUSTABS, musTab, 'musTab') + `<div id="musIn">${musBody()}</div></div>`;
   }
   h += `<div class="anat top">${['front', 'back'].map(v => `<figure>${bodySvg(v)}<figcaption>${t(v)}</figcaption></figure>`).join('')}</div>`;
   h += `<p class="foot center">${t('anatomySub')}</p><div class="group top">${Object.keys(MUSCLES).map(k => row({ title: esc(L(MUSCLES[k])), a: 'muscle', data: { k }, chev: true })).join('')}</div>`;
@@ -2193,11 +2223,11 @@ function anatRefresh() {
   const b = sheets[i]?.wrap.querySelector('.sheet-body'); if (b) b.scrollTop = 0;
   requestAnimationFrame(zoomAnat);
 }
-A.openAnat = d => { anatSel = d.k || ''; anatVB = null; anatFromEx = d.from === 'ex'; openSheet(renderAnat); if (anatSel) setTimeout(zoomAnat, 380); };
+A.openAnat = d => { capOpen.clear(); musTab = 'ex'; anatSel = d.k || ''; anatVB = null; anatFromEx = d.from === 'ex'; openSheet(renderAnat); if (anatSel) setTimeout(zoomAnat, 380); };
 A.muscle = d => {
   const inZoom = !!anatSel;
   if (!inZoom) anatVB = null;
-  anatSel = d.k; haptic(); anatRefresh();
+  capOpen.clear(); anatSel = d.k; haptic(); anatRefresh();
   if (!inZoom) anatVB = null;
 };
 A.anatBack = () => { anatSel = ''; anatVB = null; anatRefresh(); };
@@ -2267,7 +2297,7 @@ function weekData() {
   const planned = wd.p ? wd.p.days.reduce((a, d) => a + d.items.reduce((b, it) => b + (+it.sets || 0), 0), 0) * E.progFreq(wd.p) : 0;
   if (planned) {
     const ws = E.weekStart(Date.now()), made = S.workouts.filter(w => E.weekStart(w.start) === ws).reduce((a, w) => a + w.exercises.reduce((b, e) => b + (w.programId === wd.p.id || e.from === wd.p.id ? E.countSets(e) : 0), 0), 0); // v1.72 : e.from = exercice manqué rattrapé en séance vide
-    wd.pct = Math.min(100, Math.round(100 * made / planned));
+    wd.pct = Math.min(100, Math.round(100 * made / planned)); wd.made = made; wd.planned = planned;
   }
   return wd;
 }
@@ -2295,19 +2325,22 @@ function ring(pct, big, small = '', col = '') {
 }
 const fillMap = wd => Object.fromEntries(Object.entries(wd.per).filter(([, x]) => x.r > 0).map(([m, x]) => [m, scaleCol(100 * x.r)]));
 const pgLegend = mark => scaleBar({ mark }) + `<div class="legend pg-legend"><span><i class="lg px"></i>${t('lgPx')}</span></div>`;
-function weekHero(ws, thisWeek) {
-  const sw = `<div class="pad"><div class="seg wk-seg">${WKVIEWS.map(([k, l]) => `<button class="${wkView === k ? 'on' : ''}" data-a="wkView" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
-  if (wkView === 'rec') return sw + recoveryHtml();
-  if (wkView === 'rank') return sw + ranksHtml();
-  const wd = weekData(), lv = lvlMap(wd), fill = fillMap(wd), vol = thisWeek.reduce((a, w) => a + E.volume(w), 0);
+function weekHero() {
+  const sw = `<div class="pad"><div class="seg wk-seg seg-drag">${WKVIEWS.map(([k, l]) => `<button class="${wkView === k ? 'on' : ''}" data-a="wkView" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
+  return sw + `<div id="wkIn">${weekHtml()}</div>`;
+}
+function weekHtml() {
+  if (wkView === 'rec') return recoveryHtml();
+  if (wkView === 'rank') return ranksHtml();
+  const thisWeek = weekWs(), wd = weekData(), lv = lvlMap(wd), fill = fillMap(wd), vol = thisWeek.reduce((a, w) => a + E.volume(w), 0);
   // En haut : stats discrètes en pastilles (à gauche) et anneau d'avancement (dans le coin)
   const x = progSel && wd.per[progSel], pct = x ? Math.round(100 * x.r) : 0;
   const rg = progSel ? ring(pct, x ? pct + ' %' : '–', x ? `${fmtSets(x.done)}/${fmtSets(x.target)}` : '', x ? scaleCol(pct) : '') : ring(wd.pct, wd.pct + ' %', t('ringWeek'), scaleCol(wd.pct));
-  let h = sw + `<section class="wk-hero"><div class="wkh-top"><div class="wk-pills">
-    <span class="gpill"><b>${thisWeek.length}</b>${tn('pillSessions', thisWeek.length)}</span>
-    <span class="gpill">${ic.flame}<b>${E.dayStreak(ws, Date.now())}</b>${t('pillStreak')}</span>
-    <span class="gpill"><b>${nw(vol, 0)}</b>${t('pillKg')}</span>
-    <button class="gpill acc" data-a="openRecap">${ic.recap}${t('pillRecap')}</button></div>${rg}</div>`;
+  let h = `<section class="wk-hero"><div class="wkh-top"><div class="wk-pills">
+    <button class="gpill" data-a="wkInfo" data-k="n"><b>${thisWeek.length}</b>${tn('pillSessions', thisWeek.length)}</button>
+    ${flamePill()}
+    <button class="gpill" data-a="wkInfo" data-k="kg"><b>${nw(vol, 0)}</b>${t('pillKg')}</button>
+    <button class="gpill acc" data-a="openRecap">${ic.recap}${t('pillRecap')}</button></div><button class="ring-b" ${x ? `data-a="musEx" data-k="${progSel}"` : 'data-a="wkInfo" data-k="n"'}>${rg}</button></div>`;
   if (progSel) {
     const view = ZOOM_VIEW[progSel] || 'front';
     h += `<div class="wk-fig sel"><div class="anat-zoom pg">${bodySvg(view, { sel: progSel, lvl: lv, fill, cls: 'zoom pg', act: 'progMuscle' })}</div></div>`;
@@ -2334,7 +2367,70 @@ function weekHero(ws, thisWeek) {
   }
   return h;
 }
-A.wkView = d => { wkView = d.k; haptic(); render(); };
+A.wkView = (d, el) => { if (wkView === d.k) return; wkView = d.k; haptic(); segSwap(el, 'wkIn', weekHtml); };
+// v1.88 : la pastille part tout de suite, le contenu est remplacé juste après (dessiner le bonhomme la faisait saccader)
+let segJob = 0;
+const segPrev = {}, segKey = sg => { const b = sg.querySelectorAll(':scope > button'); return (b[0].dataset.a || '') + ':' + b.length; };
+function segSwap(el, id, html, after) {
+  const sg = el?.closest?.('.seg'), box = $(id), bs = sg ? [...sg.querySelectorAll(':scope > button')] : [], from = bs.findIndex(b => b.classList.contains('on')), to = bs.indexOf(el);
+  if (!sg || !box || to < 0) { render(); return; }
+  bs.forEach((b, i) => b.classList.toggle('on', i === to)); segMove(sg, to);
+  const job = ++segJob;
+  requestAnimationFrame(() => setTimeout(() => {
+    const cur = $(id); if (job !== segJob || !cur) return;
+    cur.innerHTML = html(); cur.style.setProperty('--dx', (to > from ? 14 : -14) + 'px');
+    cur.classList.remove('seg-in'); void cur.offsetWidth; cur.classList.add('seg-in');
+    if (progSel && tab === 'progress' && !sheets.length) zoomProg();
+    after?.(cur);
+  }));
+}
+// ---------- v1.88 : flamme calée sur les séances prévues, et détail de la semaine ----------
+const weekWs = () => { const wk = E.weekStart(Date.now()); return S.workouts.filter(w => E.weekStart(w.start) === wk); };
+const planN = p => p ? Math.max(1, Math.min(7, p.days.filter(d => d.items.length).length * E.progFreq(p))) : 1;
+const flameGoal = () => S.settings.wkGoal || planN(followedProgram()); // séances prévues cette semaine
+// Semaine passée : l'objectif noté à ce moment-là ; avant la 1.88 : le programme suivi cette semaine-là, sinon au moins 1 séance
+function flameGoalOf(wk) {
+  if (wk === E.weekStart(Date.now())) return flameGoal();
+  if (S.wkGoals?.[wk]) return S.wkGoals[wk];
+  const n = {}; S.workouts.forEach(w => { if (w.programId && P(w.programId) && E.weekStart(w.start) === wk) n[w.programId] = (n[w.programId] || 0) + 1; });
+  const id = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+  return id ? planN(P(id)) : 1;
+}
+const flameNow = () => E.flame(S.workouts, flameGoalOf, Date.now());
+function flameNote() { // un programme agrandi en cours de semaine ne casse pas la flamme : on garde le plus petit objectif
+  if (!S.workouts.length) return;
+  const k = E.weekStart(Date.now()), g = flameGoal(), o = S.wkGoals?.[k], v = o && !S.settings.wkGoal ? Math.min(o, g) : g;
+  if (v !== o) { (S.wkGoals = S.wkGoals || {})[k] = v; save(); }
+}
+const flamePill = (mini = false) => { const f = flameNow(), g = flameGoal(), n = weekWs().length; return `<button class="gpill fl${f.cur ? ' lit' : ''}${n >= g ? ' full' : ''}${mini ? ' mini' : ''}" data-a="flameOpen" aria-label="${esc(t('flTitle') + ' : ' + tn('flDays', f.cur) + ', ' + t('flWeek', n, g))}">${ic.flame}<b>${f.cur}</b>${mini ? `<span class="fl-w">${n}/${g}</span>` : tn('flPill', f.cur)}</button>`; };
+A.flameOpen = () => openSheet(() => {
+  const f = flameNow(), g = flameGoal(), n = weekWs().length, left = Math.max(0, g - n), man = S.settings.wkGoal;
+  let h = sheetHead(t('flTitle'), '', doneBtn()) + '<div class="sheet-body">';
+  h += `<div class="fl-hero${f.cur ? ' lit' : ''}">${ic.flame}<b>${f.cur}</b><span>${tn('flDays', f.cur)}</span><div class="fl-dots">${Array.from({ length: Math.max(g, n) }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div><small>${t('flWeek', n, g)} · ${left ? tn('flLeft', left) : t('flOk')}</small></div>`;
+  h += `<div class="stats two"><div class="stat"><b>${f.best}</b><span>${t('flBest')}</span></div><div class="stat"><b>${E.weekStreak(S.workouts)}</b><span>${t('regWeeks')}</span></div></div>`;
+  h += sec(t('flGoal')) + `<div class="group"><div class="frow col-f"><div class="seg sm">${[0, 1, 2, 3, 4, 5, 6, 7].map(k => `<button class="${(man || 0) === k ? 'on' : ''}" data-a="flameGoal" data-k="${k}">${k || t('flAuto')}</button>`).join('')}</div></div></div><p class="foot">${man ? t('flGoalMan') : followedProgram() ? t('flGoalAuto', followedProgram().name, planN(followedProgram())) : t('flGoalNone')}</p>`;
+  h += `<div class="group">${row({ title: `<span class="row-ic">${ic.grid}</span><span class="acc">${t('regTitle')}</span>`, a: 'regOpen', chev: true })}</div>`;
+  return h + `<p class="foot">${t('flFoot')}</p></div>`;
+});
+A.flameGoal = d => { if (+d.k) S.settings.wkGoal = +d.k; else delete S.settings.wkGoal; (S.wkGoals = S.wkGoals || {})[E.weekStart(Date.now())] = flameGoal(); save(); haptic(); refreshSheet(); render(); };
+// « Séances » et « kg soulevés » : le détail de la semaine, par séance et par exercice
+A.wkInfo = d => { capOpen.clear(); openSheet(() => {
+  const ws = weekWs().sort((a, b) => b.start - a.start), wd = weekData(), wk = E.weekStart(Date.now()), pw = E.shiftWeek(wk, -1);
+  const vol = ws.reduce((a, w) => a + E.volume(w), 0), same = S.workouts.filter(w => w.start >= pw && w.start <= Date.now() - (wk - pw)), prev = same.reduce((a, w) => a + E.volume(w), 0);
+  let h = sheetHead(t('wiTitle'), '', doneBtn()) + '<div class="sheet-body">';
+  h += `<div class="stats four">${stat(`${ws.length}/${flameGoal()}`, t('wiSess'))}${stat(wd.planned ? `${wd.made}/${wd.planned}` : ws.reduce((a, w) => a + w.exercises.reduce((b, e) => b + E.countSets(e), 0), 0), t('wiSets'))}${stat(kw(vol, 0), t('volume'))}${stat(dur(ws.reduce((a, w) => a + w.end - w.start, 0)), t('duration'))}</div>`;
+  h += `<p class="foot">${prev ? t(vol >= prev ? 'wiUp' : 'wiDown', kw(Math.abs(vol - prev), 0), kw(prev, 0)) : t('wiNoPrev')}</p>`;
+  const A1 = sec(t('wiBySess')) + `<div class="group">${ws.map(w => row({ title: esc(w.name), sub: dStr(w.start, { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + dur(w.end - w.start), right: `<span class="mono">${kw(E.volume(w), 0)}</span>`, a: 'openWorkout', data: { id: w.id }, chev: true })).join('') || `<div class="empty">${t('wiNone')}</div>`}</div>`;
+  const by = {}; ws.forEach(w => w.exercises.forEach(e => { const v = E.volume({ exercises: [e] }); if (v > 0) by[e.exId] = (by[e.exId] || 0) + v; }));
+  const ex = Object.entries(by).sort((a, b) => b[1] - a[1]), top = ex[0]?.[1] || 1;
+  const B1 = ex.length ? sec(t('wiByEx')) + `<div class="group">${capped('wi', ex.map(([id, v]) => `<button class="row wi-row" data-a="exDetail" data-id="${esc(id)}" data-v="perf"><div class="row-main"><div class="row-title">${esc(exName(id))}</div><span class="rec-bar"><i style="width:${Math.max(3, 100 * v / top)}%;background:var(--accent)"></i></span></div><span class="row-right mono">${kw(v, 0)}</span></button>`), 6)}</div>` : '';
+  h += d.k === 'kg' ? B1 + A1 : A1 + B1;
+  return h + (d.k === 'kg' ? `<p class="foot">${t('wiKgFoot')}</p>` : '') + '</div>';
+}); };
+// Liste longue : les n premières lignes, puis « Voir les x autres »
+const capOpen = new Set();
+const capped = (k, rows, n) => rows.length <= n + 2 || capOpen.has(k) ? rows.join('') : rows.slice(0, n).join('') + `<button class="row cap-more" data-a="capMore" data-k="${k}"><div class="row-main"><div class="row-title acc">${t('capMore', rows.length - n)}</div></div><span class="chev">${ic.down}</span></button>`;
+A.capMore = d => { capOpen.add(d.k); haptic(); refreshSheet(); };
 // v1.36 : exercices du programme suivi qui travaillent un muscle (principal ou secondaire ; créneaux pas encore choisis compris)
 function progExFor(k) {
   const p = followedProgram(), out = [];
@@ -2350,8 +2446,8 @@ function musExView(k) {
   let h = sheetHead(L(MUSCLES[k]), '', doneBtn()) + '<div class="sheet-body">';
   h += coefBlock(k); // v1.57 : prévu, fait, coefficient et séries pondérées de chaque exercice
   const all = filterEx('', k, ''), s2 = filterEx('', k, '', true);
-  h += sec(t('musAllEx', all.length)) + `<div class="group">${all.map(er).join('') || `<div class="empty">${t('noResult')}</div>`}</div>`;
-  if (s2.length) h += sec(t('alsoWorks')) + `<div class="group">${s2.map(er).join('')}</div>`;
+  h += sec(t('musAllEx', all.length)) + `<div class="group">${capped('xa', all.map(er), 6) || `<div class="empty">${t('noResult')}</div>`}</div>`;
+  if (s2.length) h += sec(t('alsoWorks')) + `<div class="group">${capped('xb', s2.map(er), 3)}</div>`;
   return h + '</div>';
 }
 // ---------- v1.57 : coefficient de chaque exercice pour un muscle (1 cible, 0,5 / 0,25 synergiste, 0 stabilisateur) ----------
@@ -2404,7 +2500,7 @@ A.coefReset = d => {
 A.musEx = d => {
   const k = d.k; if (!k) return;
   if (tab === 'progress' && progSel !== k) { if (!progSel) progVB = null; progSel = k; render(); }
-  haptic(); openSheet(() => musExView(k));
+  capOpen.clear(); haptic(); openSheet(() => musExView(k));
 };
 A.musAll = () => openSheet(() => sheetHead(t('musAllRow'), '', doneBtn()) + `<div class="sheet-body"><div class="group top">${Object.keys(MUSCLES).sort((a, b) => L(MUSCLES[a]).localeCompare(L(MUSCLES[b]), loc())).map(k => row({ title: esc(L(MUSCLES[k])), right: `<span class="mono">${filterEx('', k, '').length}</span>`, a: 'musEx', data: { k }, chev: true })).join('')}</div><p class="foot">${t('musAllFoot')}</p></div>`);
 function zoomProg() {
@@ -2420,19 +2516,23 @@ A.progMuscle = d => {
   const hero = document.querySelector('#main .wk-hero'); if (hero && hero.getBoundingClientRect().top < 0) hero.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 A.toggleMusList = () => { S.settings.musList = S.settings.musList !== true; save(); render(); };
-A.progSeg = d => { progSeg = d.k; haptic(); render(); };
+A.progSeg = (d, el) => { if (progSeg === d.k) return; progSeg = d.k; haptic(); segSwap(el, 'pgIn', progHtml); };
 const HIST_N = 40; let histAll = false;
 A.histMore = () => { histAll = true; render(); };
 function vProgress() {
-  const ws = S.workouts, now = Date.now(), wk = E.weekStart(now);
-  const thisWeek = ws.filter(w => E.weekStart(w.start) === wk);
   let h = titleBar(t('tabProgress'));
-  h += `<div class="pad"><div class="seg pg-seg">${PSEGS.map(([k, l]) => `<button class="${progSeg === k ? 'on' : ''}" data-a="progSeg" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
-  if (progSeg === 'week') return h + weekHero(ws, thisWeek);
+  h += `<div class="pad"><div class="seg pg-seg seg-drag">${PSEGS.map(([k, l]) => `<button class="${progSeg === k ? 'on' : ''}" data-a="progSeg" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
+  return h + `<div id="pgIn">${progHtml()}</div>`;
+}
+// v1.88 : contenu d'un onglet de Corps, à part du sélecteur (la pastille glisse sans que la page entière soit redessinée)
+function progHtml() {
+  const ws = S.workouts, now = Date.now(), wk = E.weekStart(now);
+  let h = '';
+  if (progSeg === 'week') return weekHero();
   if (progSeg === 'history') {
-    h += `<div class="group top">${row({ title: `<span class="row-ic">${ic.stats}</span><span class="acc">${t('statsTitle')}</span>`, sub: t('statsSub'), a: 'statsOpen', chev: true })}${row({ title: `<span class="row-ic">${ic.grid}</span><span class="acc">${t('regTitle')}</span>`, sub: tn('regSub', E.dayStreak(ws, Date.now())), a: 'regOpen', chev: true })}${row({ title: `<span class="row-ic">${ic.star}</span><span class="acc">${t('yrRow', yrYear())}</span>`, sub: t('yrRowSub'), a: 'yrOpen', chev: true })}</div>`; // v1.37, v1.38
-    h += sec(t('calendar')) + `<div class="group cal">${calendarHtml()}</div>`;
-    if (ws.length) h += `<p class="foot">${tn('bestStreak', E.bestDayStreak(ws))}</p>`;
+    h += `<div class="group top cal">${calendarHtml()}</div>`; // v1.88 : tout en haut
+    if (ws.length) h += `<p class="foot">${tn('bestStreak', flameNow().best)}</p>`;
+    h += `<div class="group top">${row({ title: `<span class="row-ic">${ic.stats}</span><span class="acc">${t('statsTitle')}</span>`, sub: t('statsSub'), a: 'statsOpen', chev: true })}${row({ title: `<span class="row-ic">${ic.grid}</span><span class="acc">${t('regTitle')}</span>`, sub: tn('regSub', flameNow().cur), a: 'regOpen', chev: true })}${row({ title: `<span class="row-ic">${ic.star}</span><span class="acc">${t('yrRow', yrYear())}</span>`, sub: t('yrRowSub'), a: 'yrOpen', chev: true })}</div>`; // v1.37, v1.38
     const vals = [], labels = [];
     for (let k = 7; k >= 0; k--) {
       const s0 = E.shiftWeek(wk, -k);
@@ -2451,7 +2551,7 @@ function vProgress() {
     const ids = [...new Set(ws.flatMap(w => w.exercises.map(e => e.exId)))];
     const recs = ids.filter(id => !noRecords(id)).map(id => ({ id, r: E.records(E.sessionsFor(ws, id)) })).filter(x => x.r.maxW > 0 || x.r.e1rm > 0).sort((a, b) => b.r.e1rm - a.r.e1rm);
     h += sec(t('records'));
-    h += recs.length ? `<div class="group">${recs.map(x => row({ title: esc(exName(x.id)), sub: t('maxLoad') + ' ' + kw(x.r.maxW) + (S.goals[x.id] ? ' · ' + t('goalShort', nf(S.goals[x.id]), Math.min(100, Math.round(100 * x.r.e1rm / S.goals[x.id]))) : ''), right: x.r.e1rm ? `<span class="mono">${kw(x.r.e1rm)}</span>` : '', a: 'exDetail', data: { id: x.id }, chev: true })).join('')}</div><p class="foot">${t('e1rmNote')}</p>` : `<div class="group"><div class="empty">${t('noRecords')}</div></div>`;
+    h += recs.length ? `<div class="group">${recs.map(x => row({ title: esc(exName(x.id)), sub: t('maxLoad') + ' ' + kw(x.r.maxW) + (S.goals[x.id] ? ' · ' + t('goalShort', nf(S.goals[x.id]), Math.min(100, Math.round(100 * x.r.e1rm / S.goals[x.id]))) : ''), right: x.r.e1rm ? `<span class="mono">${kw(x.r.e1rm)}</span>` : '', a: 'exDetail', data: { id: x.id, v: 'perf' }, chev: true })).join('')}</div><p class="foot">${t('e1rmNote')}</p>` : `<div class="group"><div class="empty">${t('noRecords')}</div></div>`;
     return h;
   }
   // Corps : poids, mensurations et photos
@@ -2473,9 +2573,15 @@ function calendarHtml() {
   let h = `<div class="cal-head"><button class="icon-btn sm acc" data-a="calMove" data-k="-1" aria-label="${t('prevMonth')}">${ic.left}</button><span>${base.toLocaleDateString(loc(), { month: 'long', year: 'numeric' })}</span><button class="icon-btn sm acc" data-a="calMove" data-k="1" aria-label="${t('nextMonth')}">${ic.chev}</button></div><div class="cal-grid">`;
   for (let i = 0; i < 7; i++) h += `<span class="cal-wd">${new Date(2024, 0, 1 + i).toLocaleDateString(loc(), { weekday: 'narrow' })}</span>`;
   for (let i = 0; i < first; i++) h += '<span></span>';
-  for (let dd = 1; dd <= days; dd++) { const k = dayKey(new Date(y, m, dd)); h += `<span class="cal-d mono${has.has(k) ? ' has' : ''}${k === today ? ' today' : ''}">${dd}</span>`; }
+  for (let dd = 1; dd <= days; dd++) { const k = dayKey(new Date(y, m, dd)); const c = `cal-d mono${has.has(k) ? ' has' : ''}${k === today ? ' today' : ''}`; h += has.has(k) ? `<button class="${c}" data-a="calDay" data-k="${k}">${dd}</button>` : `<span class="${c}">${dd}</span>`; }
   return h + '</div>';
 }
+// v1.88 : toucher un jour coché ouvre sa séance (ou la liste s'il y en a plusieurs)
+A.calDay = d => {
+  const ws = S.workouts.filter(w => dayKey(w.start) === d.k).sort((a, b) => a.start - b.start); if (!ws.length) return;
+  haptic(); if (ws.length === 1) { A.openWorkout({ id: ws[0].id }); return; }
+  openSheet(() => sheetHead(dStr(ws[0].start, { weekday: 'long', day: 'numeric', month: 'long' }), '', doneBtn()) + `<div class="sheet-body"><div class="group top">${ws.map(w => row({ title: esc(w.name), sub: dur(w.end - w.start), right: `<span class="mono">${kw(E.volume(w), 0)}</span>`, a: 'openWorkout', data: { id: w.id }, chev: true })).join('')}</div></div>`);
+};
 A.calMove = d => { const b = calBase ? new Date(calBase) : new Date(); b.setDate(1); b.setMonth(b.getMonth() + +d.k); calBase = b.getTime(); render(); };
 A.openWorkout = d => {
   const id = d.id;
@@ -5687,7 +5793,7 @@ A.regOpen = () => openSheet(() => {
   const yr = ws.filter(w => new Date(w.start).getFullYear() === day0.getFullYear()).length;
   const w12 = ws.filter(w => w.start >= end - 84 * 864e5).length / 12;
   let h = sheetHead(t('regTitle'), '', doneBtn()) + `<div class="sheet-body">`;
-  h += `<div class="stat-tiles top">${[[E.dayStreak(ws, Date.now()), t('regCur')], [E.bestDayStreak(ws), t('regBest')], [E.weekStreak(ws), t('regWeeks')], [yr, t('regYear', day0.getFullYear())], [nf(w12, 1), t('regAvg')]].map(([v, l]) => `<div class="stt"><b class="mono">${v}</b><span>${esc(l)}</span></div>`).join('')}</div>`;
+  h += `<div class="stat-tiles top">${[[flameNow().cur, t('regCur')], [flameNow().best, t('regBest')], [E.weekStreak(ws), t('regWeeks')], [yr, t('regYear', day0.getFullYear())], [nf(w12, 1), t('regAvg')]].map(([v, l]) => `<div class="stt"><b class="mono">${v}</b><span>${esc(l)}</span></div>`).join('')}</div>`;
   h += `<div class="group reg-box"><svg class="reg-svg" viewBox="0 0 ${53 * 6.2} ${7 * 6.2 + 10}">${months}${cells}</svg><div class="legend"><span>${t('regLess')}</span>${[0, 1, 2, 3].map(i => `<i class="lg rgl${i}"></i>`).join('')}<span>${t('regMore')}</span></div></div>`;
   return h + `<p class="foot">${t('regFoot')}</p></div>`;
 });
@@ -6433,7 +6539,7 @@ function yrData(Y) {
     if (g > 0 && (!best || g > best.g)) best = { id, g, first, top };
   });
   const ms = E.muscleSets(ws, exById, new Date(Y, 0, 1).getTime()), topM = Object.entries(ms).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([m]) => m);
-  const days = new Set(ws.map(w => dayKey(w.start))), streak = (() => { let b = 0, c = 0, prev = null; [...days].sort().forEach(k => { const ts = keyToTs(k); c = prev != null && Math.round((ts - prev) / 864e5) === 1 ? c + 1 : 1; b = Math.max(b, c); prev = ts; }); return b; })();
+  const days = new Set(ws.map(w => dayKey(w.start))), streak = E.flame(ws, flameGoalOf, Math.min(Date.now(), new Date(Y + 1, 0, 1).getTime() - 1)).best;
   const nutDays = Object.keys(S.nutri.log || {}).filter(k => k.startsWith(Y + '-')).length;
   const water = Object.entries(S.nutri.water || {}).filter(([k]) => k.startsWith(Y + '-')).reduce((a, [, v]) => a + v, 0);
   return { Y, n: ws.length, vol, hrs, sets, byM, byD, fav, best, topM, days: days.size, streak, nutDays, water };
@@ -6646,7 +6752,7 @@ function strengthHtml(e) {
 A.slOpen = () => openSheet(() => {
   let h = sheetHead(t('slSec'), '', doneBtn()) + '<div class="sheet-body">';
   if (!latestBw()) h += `<p class="foot top">${t('slNoBw')}</p>`;
-  h += `<div class="group top">${SL_MAIN.map(id => { const x = slOf(id); return `<button class="row sl-row" data-a="exDetail" data-id="${id}"><div class="row-main"><div class="row-title">${esc(exName(id))}</div><div class="row-sub">${x ? `${x.est ? '≈ ' : ''}${mrkName(x)} · ${slVal(x)}` : t('slNoData')}</div>${x ? slBar(x) : ''}</div><span class="chev">${ic.chev}</span></button>`; }).join('')}</div>`;
+  h += `<div class="group top">${SL_MAIN.map(id => { const x = slOf(id); return `<button class="row sl-row" data-a="exDetail" data-id="${id}" data-v="perf"><div class="row-main"><div class="row-title">${esc(exName(id))}</div><div class="row-sub">${x ? `${x.est ? '≈ ' : ''}${mrkName(x)} · ${slVal(x)}` : t('slNoData')}</div>${x ? slBar(x) : ''}</div><span class="chev">${ic.chev}</span></button>`; }).join('')}</div>`;
   return h + `<p class="foot">${t('slFoot', nf(latestBw()))}</p></div>`;
 });
 
@@ -6677,7 +6783,7 @@ function ranksHtml() {
   h += `<div class="group rcb mrk-body"><div class="anat">${['front', 'back'].map(v => `<figure>${bodySvg(v, { lvl: {}, fill, act: 'mrkTap' })}</figure>`).join('')}</div>${scaleBar({ ticks: [[10, t('slBeg')], [50, t('slInt')], [90, t('slEli')]] })}</div>`;
   const dir = list.filter(r => r.c === 1), a = dir[0], z = dir.at(-1), short = m => esc(L(MUSCLES[m]).replace(/ \(.*/, ''));
   if (dir.length >= 3 && a.pos - z.pos >= 10) h += `<div class="stats two mrk-top"><div class="stat"><b>${short(a.m)}</b><span>${t('mrkStrong')}</span></div><div class="stat"><b>${short(z.m)}</b><span>${t('mrkLate')}</span></div></div>`;
-  h += sec(t('mrkList')) + (list.length ? `<div class="group mrk-list">${list.map((r, i) => `<button class="mrk-row" data-a="exDetail" data-id="${esc(r.id)}"><span class="mrk-n mono">${i + 1}</span><span class="mrk-m">${esc(L(MUSCLES[r.m]))}</span><b class="mrk-l">${r.est ? '≈ ' : ''}${mrkName(r.x)}</b><span class="rec-bar"><i style="width:${Math.max(4, r.pos)}%;background:${rankCol(r.pos)}"></i></span><small>${esc(exName(r.id))}${r.c < 1 ? ` (${t('mrkInd')})` : ''} · ${slVal(r.x)}${r.x.next == null ? '' : ' · ' + slNextTxt(r.x)}</small></button>`).join('')}</div>` : `<div class="group"><div class="empty">${t('mrkNone')}</div></div>`);
+  h += sec(t('mrkList')) + (list.length ? `<div class="group mrk-list">${list.map((r, i) => `<button class="mrk-row" data-a="exDetail" data-id="${esc(r.id)}" data-v="perf"><span class="mrk-n mono">${i + 1}</span><span class="mrk-m">${esc(L(MUSCLES[r.m]))}</span><b class="mrk-l">${r.est ? '≈ ' : ''}${mrkName(r.x)}</b><span class="rec-bar"><i style="width:${Math.max(4, r.pos)}%;background:${rankCol(r.pos)}"></i></span><small>${esc(exName(r.id))}${r.c < 1 ? ` (${t('mrkInd')})` : ''} · ${slVal(r.x)}${r.x.next == null ? '' : ' · ' + slNextTxt(r.x)}</small></button>`).join('')}</div>` : `<div class="group"><div class="empty">${t('mrkNone')}</div></div>`);
   const got = new Set(list.map(r => r.m)), miss = Object.keys(MUSCLES).filter(m => !got.has(m)).map(m => [m, mrkHow(m)]).filter(x => x[1].length);
   if (miss.length) h += sec(t('mrkMiss')) + `<div class="group">${miss.map(([m, ids]) => row({ title: esc(L(MUSCLES[m])), sub: esc(ids.map(exName).join(', ')), a: 'exDetail', data: { id: ids[0] }, chev: true })).join('')}</div>`;
   return h + `<p class="foot">${t('mrkFoot', nf(latestBw()))}${knownSex() ? '' : ' ' + t('mrkSex')}</p>`;
@@ -6821,6 +6927,7 @@ A.rxAiGo = async () => {
 applyTheme();
 applySeason();
 render();
+flameNote(); // v1.88 : objectif de la semaine, noté pour la flamme
 gameFix(); // v1.21 : coffres par type, sexe de l'avatar
 // v1.30 : la page de bienvenue s'affiche au moins une fois chez tout le monde (welcomeSeen), puis plus jamais d'elle-même :
 // la carte « Termine de configurer » d'Accueil suffit. « Plus tard » = déjà vue → pas de 2e affichage forcé.
@@ -6838,21 +6945,41 @@ if (pushActive()) setTimeout(() => pushSync(false).catch(() => {}), 2500);
 try { const q = new URLSearchParams(location.search).get('add'); if (q) { history.replaceState(null, '', location.pathname); setTimeout(() => pushGo('?add=' + q), 700); } } catch (e) { /* rien */ }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
+// v1.88 : déplace la pastille d'un sélecteur déjà affiché
+function segMove(sg, i) { const th = sg.querySelector('.seg-thumb'), b = sg.querySelector('button'); if (th) { th.style.transition = ''; th.style.setProperty('--i', i); } if (b) segPrev[segKey(sg)] = i; }
 // v1.28 : sélecteurs segmentés (RIR / RPE, etc.) : la pastille glisse d'un choix à l'autre comme sur iPhone
 {
-  const prevSeg = {};
   const fit = root => {
     root.querySelectorAll?.('.seg:not(.cp-seg):not([data-sd])').forEach(sg => {
       const bs = [...sg.querySelectorAll(':scope > button')]; if (bs.length < 2) return;
       sg.dataset.sd = '1'; sg.classList.add('sd');
-      const i = Math.max(0, bs.findIndex(b => b.classList.contains('on'))), key = (bs[0].dataset.a || '') + ':' + bs.length;
+      const i = Math.max(0, bs.findIndex(b => b.classList.contains('on'))), key = segKey(sg);
       const th = document.createElement('span'); th.className = 'seg-thumb'; th.setAttribute('aria-hidden', 'true');
       th.style.setProperty('--n', bs.length); sg.prepend(th);
-      const from = prevSeg[key]; prevSeg[key] = i;
+      const from = segPrev[key]; segPrev[key] = i;
       if (from != null && from !== i) { th.style.transition = 'none'; th.style.setProperty('--i', from); void th.offsetWidth; th.style.transition = ''; }
       th.style.setProperty('--i', i);
     });
   };
   new MutationObserver(ms => { for (const m of ms) m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches?.('.seg')) fit(n.parentNode); fit(n); } }); }).observe(document.body, { childList: true, subtree: true });
   fit(document.body);
+}
+// v1.88 : dans Corps et dans les fiches, la pastille suit aussi le doigt, comme sur iPhone
+{
+  let dg = null;
+  const pos = e => { const n = dg.bs.length; return Math.max(0, Math.min(n - 1, (e.clientX - dg.r.left) / dg.r.width * n - 0.5)); };
+  const end = (e, go) => {
+    if (!dg) return; const d = dg; dg = null; d.sg.classList.remove('drag'); if (!d.on) return;
+    const i = go ? Math.round(Math.max(0, Math.min(d.bs.length - 1, (e.clientX - d.r.left) / d.r.width * d.bs.length - 0.5))) : d.bs.findIndex(b => b.classList.contains('on'));
+    segMove(d.sg, i);
+    const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; d.sg.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => d.sg.removeEventListener('click', stop, true), 60); // pas de « clic » en plus
+    if (go) A[d.bs[i].dataset.a]?.(d.bs[i].dataset, d.bs[i]);
+  };
+  document.addEventListener('pointerdown', e => { const sg = e.target.closest?.('.seg-drag'); dg = sg ? { sg, bs: [...sg.querySelectorAll(':scope > button')], r: sg.getBoundingClientRect(), x: e.clientX, on: false } : null; });
+  document.addEventListener('pointermove', e => {
+    if (!dg || (!dg.on && Math.abs(e.clientX - dg.x) < 8)) return;
+    dg.on = true; dg.sg.classList.add('drag'); const th = dg.sg.querySelector('.seg-thumb'); if (th) { th.style.transition = 'none'; th.style.setProperty('--i', pos(e).toFixed(3)); }
+  });
+  document.addEventListener('pointerup', e => end(e, true));
+  document.addEventListener('pointercancel', e => end(e, false));
 }

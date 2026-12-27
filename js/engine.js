@@ -329,21 +329,25 @@ export function platesFor(target, bar = 20, plates = PLATES) {
 // Charge estimée pour un nombre de reps à partir d'un 1RM (Epley inversée)
 export const loadForReps = (e1rm, reps) => e1rm / (1 + reps / 30);
 
-// ---- Série de jours d'affilée avec au moins une séance ----
+// ---- Flamme ----
 const dayNum = ts => { const d = new Date(ts); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5); };
-export function dayStreak(workouts, now = Date.now()) {
-  const days = new Set(workouts.map(w => dayNum(w.start)));
-  let d = dayNum(now);
-  if (!days.has(d)) d--;
-  let n = 0;
-  while (days.has(d)) { n++; d--; }
-  return n;
-}
-export function bestDayStreak(workouts) {
-  const days = [...new Set(workouts.map(w => dayNum(w.start)))].sort((a, b) => a - b);
-  let best = 0, cur = 0;
-  days.forEach((d, i) => { cur = i && d === days[i - 1] + 1 ? cur + 1 : 1; best = Math.max(best, cur); });
-  return best;
+// v1.88 : flamme = jours écoulés depuis la 1re séance de la série, tant que chaque semaine finie a eu ses séances prévues.
+// Les jours de repos ne la cassent pas. Semaine de (re)prise, commencée en cours de route : objectif réduit au prorata.
+export function flame(workouts, goalOf, now = Date.now()) {
+  const by = {}; workouts.forEach(w => { if (w.start <= now) (by[weekStart(w.start)] ||= []).push(w.start); });
+  const cur = weekStart(now), weeks = Object.keys(by).map(Number).sort((a, b) => a - b);
+  if (!weeks.length) return { cur: 0, best: 0 };
+  let start = null, last = null, best = 0, idle = true;
+  const len = end => start == null ? 0 : dayNum(end) - dayNum(start) + 1;
+  for (let wk = weeks[0]; wk <= cur; wk = shiftWeek(wk, 1)) {
+    const t = by[wk] || [], first = t.length ? Math.min(...t) : 0;
+    if (wk === cur) { if (t.length && start == null) start = first; break; }
+    const goal = goalOf(wk), need = idle && t.length ? Math.max(1, Math.min(goal, Math.round(goal * (7 - (new Date(first).getDay() + 6) % 7) / 7))) : goal;
+    if (t.length >= need && t.length) { if (start == null) start = first; last = shiftWeek(wk, 1) - 432e5; best = Math.max(best, len(last)); }
+    else start = null;
+    idle = !t.length;
+  }
+  const c = len(now); return { cur: c, best: Math.max(best, c) };
 }
 
 // ---- Séries d'échauffement proposées avant la première série de travail ----
