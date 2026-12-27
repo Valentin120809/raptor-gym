@@ -2272,3 +2272,16 @@ body::after { content: ''; position: fixed; left: 0; right: 0; top: 0; height: c
 .ym-d.pz:not(.has), .ym-lg.pz { box-shadow: inset 0 0 0 1px var(--label3); color: var(--label3); }
 .ym-d.today:not(.has) { color: var(--accent); font-weight: 800; box-shadow: inset 0 0 0 1px var(--accent); }
 .ym-d.next { opacity: .35; }
+
+/* v1.91 : unité à côté de la quantité */
+.qg select { border: 0; background: transparent; color: var(--acc); font: inherit; font-size: 15px; max-width: 108px; height: 100%; padding: 0 2px; outline: none; }
+.qg .num { font-size: 16px; }
+.qrow .qg { flex: none; }
+.qrow .qg .num { width: 44px; }
+.alert-un { width: 100%; margin-top: 8px; height: 36px; border-radius: 9px; border: 0; background: var(--fill); color: var(--label); font: inherit; font-size: 16px; padding: 0 8px; }
+.chips[hidden] { display: none; }
+/* nom et calories sur toute la largeur, quantité + unité dessous */
+.qrow:has(.qg select) { flex-wrap: wrap; row-gap: 6px; }
+.qrow:has(.qg select) .row-main { flex: 1 1 100%; }
+.qrow:has(.qg select) .qg { margin-right: auto; }
+.qrow .qg select { max-width: none; }

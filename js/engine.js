@@ -220,13 +220,45 @@ const NUMS = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sep
 const spellNums = raw => normTxt(raw).trim().replace(/½/g, ' 0.5 ').replace(/(\d+)\s*\/\s*(\d+)/g, (m, a, b) => (+b ? String(Math.round(a / b * 100) / 100) : m))
   .replace(/\bx\s*(\d+)\b|\b(\d+)\s*x\b/g, (m, a, b) => ` ${a || b} `).trim()
   .replace(/^(?:une? )?demie?[ -](?!ecreme)/, '0.5 ').replace(/^(un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze)(?= )/, w => NUMS[w]);
+// v1.91 : mesures de cuisine, les mêmes pour la saisie rapide et les listes « unité » de la nutrition.
+// Poids d'une cuillère à soupe (g) : USDA FoodData Central (mesures « 1 tbsp », cuillère rase de 15 ml), cuillère à café = un tiers.
+// Huile : repère français 10 g (soupe) et 5 g (café), déjà utilisé avant. Aliment hors liste : 15 g et 5 g (ordre de grandeur de l'eau).
+const TBSP = [[/mayonnaise/, 14], [/^(beurre)$|^beurre (doux|demi|sale)|margarine/, 14], [/^beurre d|pate a tartiner|puree d.amande/, 16], [/^miel/, 21], [/confiture|marmelade|gelee de/, 20],
+  [/sirop/, 20], [/sucre glace/, 7.5], [/^sucre/, 12.5], [/^farine/, 8], [/flocon|muesli|granola/, 5.5], [/cacao en poudre|poudre de cacao|cacao non sucre/, 5.5], [/ketchup/, 17], [/sauce soja/, 16],
+  [/chia/, 12], [/sesame/, 9], [/parmesan|fromage rape|emmental rape/, 5]];
+export function spoonG(f, kind) {
+  const n = normTxt(f?.name?.fr || '').trim();
+  if (/^huile/.test(n)) return kind === 'tsp' ? 5 : 10;
+  const tb = TBSP.find(([re]) => re.test(n))?.[1];
+  if (!tb) return kind === 'tsp' ? 5 : 15;
+  return kind === 'tsp' ? Math.round(tb / 3 * 10) / 10 : tb;
+}
+const bowlG = n => (/cereale|muesli|granola|corn|flocon/.test(n) ? 40 : /riz|pate|semoule|quinoa|boulgour/.test(n) ? 200 : 250);
+// Unités proposées pour un aliment : [clé, grammes pour 1]
+export function unitsFor(f) {
+  const n = normTxt(f?.name?.fr || '').trim(), cat = f?.cat;
+  const out = [['g', 1], ['tsp', spoonG(f, 'tsp')], ['tbsp', spoonG(f, 'tbsp')]];
+  const piece = f?.u || f?.pc;
+  if (piece) out.push([f.prod ? 'serv' : 'piece', piece]);
+  if (f?.pack && f.pack !== piece) out.push(['pack', f.pack]);
+  const liquid = cat === 'drink' || /^(lait|boisson|jus|soupe|veloute|eau|smoothie|kefir)\b/.test(n);
+  const cereal = /cereale|muesli|granola|corn flakes|flocon/.test(n);
+  if (cat === 'nuts' || cereal || /raisins secs|abricots secs|cranberr|chips|bonbon|pop.?corn/.test(n)) out.push(['hand', 30]);
+  if (liquid) out.push(['glass', 200]);
+  if (liquid || cereal || /yaourt|fromage blanc|skyr|compote|salade/.test(n) || (/^(riz|pates|semoule|quinoa|boulgour)\b/.test(n) && /cuit/.test(n))) out.push(['bowl', bowlG(n)]);
+  if (liquid) out.push(['ml', 1], ['cl', 10]);
+  return out;
+}
+export const unitG = (f, un) => un === 'glass' ? 200 : un === 'bowl' ? bowlG(normTxt(f?.name?.fr || '')) : un === 'hand' ? 30 : un === 'tsp' || un === 'tbsp' ? spoonG(f, un) : unitsFor(f).find(u => u[0] === un)?.[1] || 1;
+export const qtyG = (f, un, q) => { const g = q * unitG(f, un); return g < 10 ? Math.round(g * 10) / 10 : Math.round(g); };
 const MEASURES = [
-  [/\b(?:cuillere?s?|cuil\.?|c\.?) ?a\.? ?(?:soupe|s\b\.?)|\bcas\b/, s => (/huile/.test(s) ? 10 : 15)],
-  [/\b(?:cuillere?s?|cuil\.?|c\.?) ?a\.? ?(?:cafe|c\b\.?)|\bcac\b/, () => 5],
-  [/\bverres?\b/, () => 200],
-  [/\bbols?\b/, s => (/cereale|muesli|granola|corn|flocon/.test(s) ? 40 : /riz|pate|semoule|quinoa|boulgour/.test(s) ? 200 : 250)],
-  [/\bpoignees?\b/, () => 30],
-  [/\bcarres?\b(?=.*chocolat)/, () => 5]];
+  [/\b(?:cuillere?s?|cuil\.?|c\.?) ?a\.? ?(?:soupe|s\b\.?)|\bcas\b|\b(?:grandes?|grosses?) cuill?ere?e?s?\b/, 'tbsp'],
+  [/\b(?:cuillere?s?|cuil\.?|c\.?) ?a\.? ?(?:cafe|c\b\.?)|\bcac\b|\bpetites? cuill?ere?e?s?\b/, 'tsp'],
+  [/\bcuill?ere?e?s?\b/, 'tbsp'],
+  [/\bverres?\b/, 'glass'],
+  [/\bbols?\b/, 'bowl'],
+  [/\bpoignees?\b/, 'hand'],
+  [/\bcarres?\b(?=.*chocolat)/, 'square']];
 
 export function parseMeal(text, foods, lang = 'fr') {
   const out = [];
@@ -243,7 +275,7 @@ export function parseMeal(text, foods, lang = 'fr') {
     const t = tartines(s, foods);
     if (t) { out.push(...t); continue; }
     let isSlice = false;
-    const me = MEASURES.find(([re]) => re.test(s)), size = me ? me[1](s) : 0;
+    const me = MEASURES.find(([re]) => re.test(s)), words0 = s;
     if (me) s = s.replace(me[0], ' ').replace(/ +/g, ' ').trim();
     if (/(^| )(tranches?|slices?|fett[ae])( |$)/.test(s)) s = `${s.replace(/(^| )(tranches?|slices?|fett[ae])(?= |$)/g, ' ').trim()}`, isSlice = true;
     let best = null;
@@ -262,9 +294,12 @@ export function parseMeal(text, foods, lang = 'fr') {
     const f = foods[best.i];
     const m = s.match(/(\d+(?:[.,]\d+)?)\s*(kg|grammes?|grams?|grammi|gr|g|ml|cl|l)?(?![a-z])/);
     const q = m ? parseFloat(m[1].replace(',', '.')) : null, unit = m && m[2];
-    let g;
+    let g, un = null;
     const slice = isSlice, pc = f.pc || f.u;
-    if (size && !unit) g = (q ?? 1) * size;
+    if (me && !unit) {
+      if (me[1] === 'square') g = (q ?? 1) * 5;
+      else { un = me[1]; g = (q ?? 1) * (un === 'bowl' ? bowlG(words0) : unitG(f, un)); }
+    }
     else if (slice && !unit && !f.u && /^(Jambon|Blanc de dinde)/.test(f.name.fr)) g = (q ?? 1) * (/cru/.test(f.name.fr) ? 15 : 40);
     else if (q == null) g = f.u || 100;
     else if (unit === 'kg' || unit === 'l') g = q * 1000;
@@ -273,7 +308,7 @@ export function parseMeal(text, foods, lang = 'fr') {
     else if (pc && q <= (pc <= 30 ? 30 : 12)) g = q * pc;
     // Un petit nombre sans unité n'est jamais des grammes : 0 = « à préciser »
     else g = q <= 12 ? 0 : q;
-    out.push({ i: best.i, g: Math.round(g) });
+    out.push(un ? { i: best.i, g: Math.round(g), un, q: q ?? 1 } : { i: best.i, g: Math.round(g) });
   }
   return out;
 }

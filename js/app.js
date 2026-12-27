@@ -17,7 +17,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.90'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.91'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -442,13 +442,16 @@ function ask(title, msg, buttons) {
   });
 }
 // Alerte avec un champ de saisie (renvoie le texte, ou null si annulé)
-function askText(title, { value = '', placeholder = '', numeric = false, msg = '' } = {}) {
+// v1.91 : `units` (liste d'options) ajoute un choix d'unité ; le résultat devient { v, un }
+function askText(title, { value = '', placeholder = '', numeric = false, msg = '', units = '' } = {}) {
   return new Promise(res => {
     const w = document.createElement('div');
     w.className = 'alert-wrap';
-    w.innerHTML = `<div class="alert"><div class="alert-txt"><b>${esc(title)}</b>${msg ? `<p>${esc(msg)}</p>` : ''}<input class="alert-in${numeric ? ' mono' : ''}" ${numeric ? 'inputmode="decimal"' : 'enterkeyhint="done"'} value="${esc(value)}" placeholder="${esc(placeholder)}"></div><div class="alert-btns"><button data-k="0" class="cancel">${t('cancel')}</button><button data-k="1">${t('ok')}</button></div></div>`;
+    w.innerHTML = `<div class="alert"><div class="alert-txt"><b>${esc(title)}</b>${msg ? `<p>${esc(msg)}</p>` : ''}<input class="alert-in${numeric ? ' mono' : ''}" ${numeric ? 'inputmode="decimal"' : 'enterkeyhint="done"'} value="${esc(value)}" placeholder="${esc(placeholder)}">${units ? `<select class="alert-un" aria-label="${t('unit')}">${units}</select>` : ''}</div><div class="alert-btns"><button data-k="0" class="cancel">${t('cancel')}</button><button data-k="1">${t('ok')}</button></div></div>`;
     const inp = w.querySelector('input');
-    const end = ok => { w.remove(); res(ok ? inp.value.trim() : null); };
+    const sel = w.querySelector('select');
+    const end = ok => { w.remove(); res(ok ? (sel ? { v: inp.value.trim(), un: sel.value } : inp.value.trim()) : null); };
+    if (sel) sel.addEventListener('change', () => { inp.value = sel.value === 'g' ? value : '1'; });
     w.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) end(b.dataset.k === '1'); });
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') end(true); });
     document.body.appendChild(w);
@@ -2818,7 +2821,7 @@ function vNutrition() {
   if (!tg) h += `<button class="row" data-a="openCalc"><div class="row-main"><div class="row-title acc">${t('setTargets')}</div></div><span class="chev">${ic.chev}</span></button>`;
   h += '</div>';
   h += sec(t('journal'));
-  h += `<div class="group"><button class="row add" data-a="addFood">${ic.plus}<span>${t('addFood')}</span></button><button class="row add" data-a="recIdeas">${ic.spark}<span>${t('rxIdeas')}</span></button>${!log.length && Object.keys(S.nutri.log).some(k => k !== nDay && (S.nutri.log[k] || []).length) ? `<button class="row add" data-a="copyDay">${ic.copy}<span>${t('cpdRow')}</span></button>` : ''}${log.map((x, k) => row({ title: esc(foodName(x)), sub: `<span class="mono">${x.g ? nf(x.g, 0) + ' g · ' : ''}${macroTxt(x)}</span>`, right: `<span class="mono">${nf(x.kcal, 0)} kcal</span>`, a: 'foodMenu', data: { k } })).join('')}</div>`; // v1.43 : ajouter en haut, aliments saisis en dessous
+  h += `<div class="group"><button class="row add" data-a="addFood">${ic.plus}<span>${t('addFood')}</span></button><button class="row add" data-a="recIdeas">${ic.spark}<span>${t('rxIdeas')}</span></button>${!log.length && Object.keys(S.nutri.log).some(k => k !== nDay && (S.nutri.log[k] || []).length) ? `<button class="row add" data-a="copyDay">${ic.copy}<span>${t('cpdRow')}</span></button>` : ''}${log.map((x, k) => row({ title: esc(foodName(x)), sub: `<span class="mono">${x.g ? qtyTxt(x) + ' · ' : ''}${macroTxt(x)}</span>`, right: `<span class="mono">${nf(x.kcal, 0)} kcal</span>`, a: 'foodMenu', data: { k } })).join('')}</div>`; // v1.43 : ajouter en haut, aliments saisis en dessous
   h += suppDayBlock(); // v1.35
   h += waterHtml(); // v1.37, sous le journal depuis la 1.43
   h += sec(t('nutriTools')) + `<div class="group">${row({ title: t('macroCalc'), sub: tg ? t('targetsLine', nf(tg.kcal, 0), tg.p, tg.c, tg.f, tg.fib) : t('macroCalcSub'), a: 'openCalc', chev: true })}`;
@@ -2845,12 +2848,14 @@ A.foodMenu = async d => {
   if (v === 'del') { S.nutri.log[nDay].splice(+d.k, 1); if (!S.nutri.log[nDay].length) delete S.nutri.log[nDay]; save(); render(); }
   else if (v === 'dup') { S.nutri.log[nDay].splice(+d.k + 1, 0, JSON.parse(JSON.stringify(it))); save(); render(); haptic(); }
   else if (v === 'qty') {
-    const a = await askText(t('fmQtyQ'), { value: nf(it.g, 0), numeric: true, msg: foodName(it) }); if (a == null) return;
-    const g = +pn(a); if (!(g > 0)) return;
+    const f = itemFood(it), a = await askText(t('fmQtyQ'), { value: it.un ? nf(it.q) : nf(it.g, 0), numeric: true, msg: foodName(it), units: unitOpts(f, it.un) }); if (a == null) return;
+    const n = +pn(a.v); if (!(n > 0)) return;
+    const g = a.un === 'g' ? n : E.qtyG(f, a.un, n);
+    setUn(it, a.un, n);
     const k = g / it.g, r = v2 => Math.round((+v2 || 0) * k * 10) / 10;
     ['kcal', 'p', 'c', 'f', 'fib'].forEach(x => { it[x] = r(it[x]); });
     if (Array.isArray(it.mi)) it.mi = it.mi.map(v2 => Math.round(v2 * k * 1000) / 1000);
-    it.g = Math.round(g); save(); render(); haptic();
+    it.g = a.un === 'g' ? Math.round(g) : g; save(); render(); haptic();
   }
 };
 // v1.38 : reprendre tous les repas d'un autre jour (les 14 derniers jours qui ont des repas)
@@ -2864,15 +2869,30 @@ A.copyDay = async () => {
 };
 let fs = { q: '', cat: '', sel: null, manual: false, quick: false, text: '', parsed: null, prod: null, edit: null, rec: null };
 // Aliment affiché : un aliment de la liste, ou un produit scanné (valeurs pour 100 g)
-const prodFood = x => ({ name: { fr: x.name, en: x.name, it: x.name }, kcal: x.kcal, p: x.p, c: x.c, f: x.f, fib: x.fib || 0, u: x.serving });
+const prodFood = x => ({ name: { fr: x.name, en: x.name, it: x.name }, kcal: x.kcal, p: x.p, c: x.c, f: x.f, fib: x.fib || 0, u: x.serving, pack: x.pack, prod: 1 });
 const curFood = () => fs.rec ? recFood(REC(fs.rec)) : fs.prod ? prodFood(fs.prod) : FOODS[fs.sel];
 const prodLabel = x => x.brand && !norm(x.name).includes(norm(x.brand)) ? `${x.name} (${x.brand})` : x.name;
+// v1.91 : quantités en grammes ou en mesures (cuillères, pièce, verre…) ; tout reste enregistré en grammes (g), avec l'unité et le nombre en plus
+const unitOpts = (f, un = 'g') => E.unitsFor(f).map(([k]) => `<option value="${k}"${k === un ? ' selected' : ''}>${t('un_' + k)}</option>`).join('');
+const itemFood = it => (it.ref && FOODS.find(f => f.name.fr === it.ref)) || (it.code && S.nutri.scanned?.[it.code] && prodFood(S.nutri.scanned[it.code])) || { name: { fr: it.name || '' } };
+const setUn = (it, un, q) => { if (un && un !== 'g' && q > 0) { it.un = un; it.q = q; } else { delete it.un; delete it.q; } return it; };
+const qtyTxt = x => x.un ? `${nf(x.q)} ${t('un_' + x.un)} · ${nf(x.g, 0)} g` : `${nf(x.g, 0)} g`;
+// Champ + unité d'une ligne de liste (saisie rapide, IA, recette)
+const qtyCtl = (f, x, c, k) => `<span class="qg"><input class="num mono" inputmode="decimal" value="${x.g ? (x.un ? nf(x.q) : nf(x.g, 0)) : ''}" placeholder="?" data-c="${c}" data-k="${k}" aria-label="${t('quantity')}"><select data-c="${c}Un" data-k="${k}" aria-label="${t('unit')}">${unitOpts(f, x.un)}</select></span>`;
+// Nombre tapé (dans l'unité de la ligne) ou nouvelle unité (1 par défaut ; retour en grammes : même poids)
+function rowQty(x, f, v, un) {
+  if (un === undefined) { if (!(v > 0)) return null; return x.un ? { g: E.qtyG(f, x.un, v), un: x.un, q: v } : { g: Math.round(v), un: 'g' }; }
+  return un === 'g' ? { g: Math.round(x.g) || 100, un } : { g: E.qtyG(f, un, 1), un, q: 1 };
+}
+// Dernière unité choisie pour chaque aliment
+const unKey = () => fs.rec ? 'rec:' + fs.rec : fs.prod ? 'code:' + fs.prod.code : FOODS[fs.sel]?.name.fr;
+const curUn = () => $('fUnit')?.value || 'g';
 function foodCalc() {
-  const f = curFood(), g = +pn($('fGrams')?.value) || 0, k = g / 100;
+  const f = curFood(), n = +pn($('fGrams')?.value) || 0, un = curUn(), g = un === 'g' ? n : E.qtyG(f, un, n), k = g / 100;
   const id = fs.rec ? { name: f.name.fr, rec: fs.rec } : fs.prod ? { name: prodLabel(fs.prod), code: fs.prod.code } : { name: L(f.name), ref: f.name.fr };
   const it = { ...id, g, kcal: f.kcal * k, p: f.p * k, c: f.c * k, f: f.f * k, fib: (f.fib || 0) * k };
   if (f.mi) it.mi = f.mi.map(v => r3(v * k)); // v1.31 : recette → vitamines et minéraux gardés avec la ligne du journal
-  return it;
+  return setUn(it, un, n);
 }
 A.addFood = () => {
   fs = { q: '', cat: '', sel: null, manual: false, quick: false, text: '', parsed: null, prod: null, edit: null, rec: null };
@@ -2889,8 +2909,8 @@ A.addFood = () => {
         <div class="pad top"><button class="btn-tinted" data-a="quickParse">${t('analyze')}</button></div>`;
       if (fs.parsed) h += `<div class="group top">${fs.parsed.map(x => {
         if (x.miss) return row({ title: `<span class="danger">${esc(t('notFound', x.miss))}</span>` });
-        const it = foodItem(FOODS[x.i], x.g), k = fs.parsed.indexOf(x);
-        return `<div class="row qrow"><div class="row-main"><div class="row-title">${esc(it.name)}</div><div class="row-sub mono">${x.g ? `${nf(it.kcal, 0)} kcal · ${macroTxt(it)}` : `<span class="danger">${t('quickAsk')}</span>`}</div></div><span class="qg"><input class="num mono" inputmode="decimal" value="${x.g ? nf(x.g, 0) : ''}" placeholder="?" data-c="quickG" data-k="${k}" aria-label="${t('quantity')}"> g</span><button class="icon-btn sm danger" data-a="quickDel" data-k="${k}" aria-label="${t('delete')}">${ic.x}</button></div>`;
+        const it = setUn(foodItem(FOODS[x.i], x.g), x.un, x.q), k = fs.parsed.indexOf(x);
+        return `<div class="row qrow"><div class="row-main"><div class="row-title">${esc(it.name)}</div><div class="row-sub mono">${x.g ? `${x.un ? nf(it.g, 0) + ' g · ' : ''}${nf(it.kcal, 0)} kcal · ${macroTxt(it)}` : `<span class="danger">${t('quickAsk')}</span>`}</div></div>${qtyCtl(FOODS[x.i], x, 'quickG', k)}<button class="icon-btn sm danger" data-a="quickDel" data-k="${k}" aria-label="${t('delete')}">${ic.x}</button></div>`;
       }).join('')}</div><p class="foot">${t('quickEdit')}</p>${ok.some(x => x.g) ? `<p class="foot">${t('quickTotal', nf(ok.reduce((a, x) => a + foodItem(FOODS[x.i], x.g).kcal, 0), 0))}</p>` : ''}`;
       h += `<p class="foot">${t('quickFoot')}</p></div>`;
     } else if (fs.manual) {
@@ -2905,9 +2925,11 @@ A.addFood = () => {
       if (x?.pack && x.pack !== f.u) por.push([t('portionPack', nf(x.pack)), x.pack]);
       if (por.length) por.push(['100 g', 100]);
       const g0 = rc ? Math.round(recWeight(rc) / Math.max(1, rc.parts || 1)) : f.u || 100;
+      const last = S.nutri.un?.[unKey()], un0 = last && E.unitsFor(f).some(u => u[0] === last.un) ? last.un : 'g', v0 = un0 === 'g' ? g0 : last.q;
       h += `<div class="sheet-body"><div class="group top">${row({ title: x ? esc(x.name) + (x.brand ? ` <span class="muted">· ${esc(x.brand)}</span>` : '') : rc ? esc(rc.name) : esc(L(f.name)), sub: t('per100', nf(f.kcal, 0), nf(f.p), nf(f.c), nf(f.f)) + ' · ' + t('fibShort', nf(f.fib || 0)) })}
-        <label class="frow"><span>${t('quantity')}</span><span><input class="num mono" id="fGrams" inputmode="decimal" value="${nf(g0)}" data-in="foodGrams"> g</span></label></div>
-        ${por.length ? `<div class="chips por-chips">${por.map(([l, g]) => `<button class="chip" data-a="foodPortion" data-g="${g}">${esc(l)}</button>`).join('')}</div>` : ''}
+        <label class="frow"><span>${t('quantity')}</span><span class="qg"><input class="num mono" id="fGrams" inputmode="decimal" value="${nf(v0)}" data-in="foodGrams"><select id="fUnit" data-c="fUnit" data-g="${g0}" aria-label="${t('unit')}">${unitOpts(f, un0)}</select></span></label></div>
+        <div class="chips por-chips un-chips"${un0 === 'g' ? ' hidden' : ''}>${[0.5, 1, 2, 3, 4].map(n => `<button class="chip" data-a="foodCount" data-n="${n}">${n === 0.5 ? '½' : n}</button>`).join('')}</div>
+        ${por.length ? `<div class="chips por-chips g-chips"${un0 === 'g' ? '' : ' hidden'}>${por.map(([l, g]) => `<button class="chip" data-a="foodPortion" data-g="${g}">${esc(l)}</button>`).join('')}</div>` : ''}
         <div class="group top"><div class="row"><div class="row-main mono" id="fRes"></div></div></div>
         ${x ? `<p class="foot">${t(x.src === 'me' ? 'prodSourceMine' : 'prodSource', x.code)}</p>` : ''}
         ${x ? `<div class="pad top"><button class="btn-tinted" data-a="prodEdit">${t('prodEdit')}</button></div>` : ''}
@@ -2989,7 +3011,7 @@ function recView() {
   const tot = recTotals(rc), raw = recRaw(rc), W = +rc.cooked > 0 ? +rc.cooked : raw;
   let h = sheetHead(t(rc.id ? 'recEdit' : 'recNew'), cancelBtn(), `<button class="txt bold" data-a="recSave">${t('save')}</button>`) + '<div class="sheet-body">';
   h += `<div class="group top"><input class="cell-input" value="${esc(rc.name)}" data-in="recName" placeholder="${t('recNamePh')}" enterkeyhint="done"></div>`;
-  h += sec(tn('recIngr', rc.items.length)) + `<div class="group">${rc.items.map((x, k) => `<div class="row qrow"><div class="row-main"><div class="row-title">${esc(foodName(x))}</div><div class="row-sub mono">${nf(x.kcal, 0)} kcal · ${macroTxt(x)}</div></div><span class="qg"><input class="num mono" inputmode="decimal" value="${nf(x.g, 0)}" data-c="recG" data-k="${k}" aria-label="${t('quantity')}"> g</span><button class="icon-btn sm danger" data-a="recDel" data-k="${k}" aria-label="${t('delete')}">${ic.x}</button></div>`).join('') || `<div class="row"><div class="row-main"><div class="row-sub">${t('recEmpty')}</div></div></div>`}</div>`;
+  h += sec(tn('recIngr', rc.items.length)) + `<div class="group">${rc.items.map((x, k) => `<div class="row qrow"><div class="row-main"><div class="row-title">${esc(foodName(x))}</div><div class="row-sub mono">${nf(x.kcal, 0)} kcal · ${macroTxt(x)}</div></div>${qtyCtl(itemFood(x), x, 'recG', k)}<button class="icon-btn sm danger" data-a="recDel" data-k="${k}" aria-label="${t('delete')}">${ic.x}</button></div>`).join('') || `<div class="row"><div class="row-main"><div class="row-sub">${t('recEmpty')}</div></div></div>`}</div>`;
   // Ajout : texte (« 200 g riz, 150 g poulet ») ou recherche dans la liste et les produits scannés
   h += sec(t('recAdd')) + `<div class="group"><textarea class="notes" id="rcText" rows="2" placeholder="${t('recTextPh')}">${esc(rc.text)}</textarea></div><div class="pad top"><button class="btn-tinted" data-a="recParse">${t('recAddText')}</button></div>`;
   h += `<div class="pad"><div class="search">${ic.search}<input type="search" placeholder="${t('searchFood')}" value="${esc(rc.q)}" data-in="recSearch"></div></div><div id="rclist">${recSearchList()}</div>`;
@@ -3021,18 +3043,20 @@ A.recAddProd = d => { const x = S.nutri.scanned?.[d.k]; if (!x) return; const g 
 A.recParse = () => {
   rc.text = $('rcText').value;
   const p = E.parseMeal(rc.text, FOODS, S.settings.lang), ok = p.filter(x => !x.miss);
-  ok.filter(x => x.g).forEach(x => rc.items.push(recRound(foodItem(FOODS[x.i], x.g))));
+  ok.filter(x => x.g).forEach(x => rc.items.push(recRound(setUn(foodItem(FOODS[x.i], x.g), x.un, x.q))));
   const miss = p.filter(x => x.miss).map(x => x.miss);
   const ask = ok.filter(x => !x.g).map(x => L(FOODS[x.i].name));
   rc.text = [...miss, ...ask].join(', ');
   if (ask.length) toast(`${ask.join(', ')} : ${t('quickAsk')}`); else if (miss.length) toast(t('notFound', miss.join(', '))); else if (!ok.length) toast(t('quickNone'));
   haptic(); refreshSheet();
 };
-C.recG = (d, el) => {
-  const v = +pn(el.value), x = rc.items[+d.k]; if (!(v > 0) || !x) return;
-  const k = v / (x.g || 100); ['kcal', 'p', 'c', 'f', 'fib'].forEach(f => { x[f] = Math.round(x[f] * k * 10) / 10; }); if (x.mi) x.mi = x.mi.map(m => m * k); x.g = Math.round(v);
+function recQty(x, r) {
+  if (!x || !r) return;
+  const v = r.g, k = v / (x.g || 100); ['kcal', 'p', 'c', 'f', 'fib'].forEach(f => { x[f] = Math.round(x[f] * k * 10) / 10; }); if (x.mi) x.mi = x.mi.map(m => m * k); x.g = v; setUn(x, r.un, r.q);
   refreshSheet();
-};
+}
+C.recG = (d, el) => { const x = rc.items[+d.k]; if (x) recQty(x, rowQty(x, itemFood(x), +pn(el.value))); };
+C.recGUn = (d, el) => { const x = rc.items[+d.k]; if (x) recQty(x, rowQty(x, itemFood(x), 0, el.value)); };
 A.recDel = d => { rc.items.splice(+d.k, 1); haptic(); refreshSheet(); };
 C.recCooked = (d, el) => { const v = +pn(el.value); rc.cooked = v > 0 ? Math.round(v) : ''; refreshSheet(); };
 C.recParts = (d, el) => { const v = Math.round(+pn(el.value)); rc.parts = v > 1 ? Math.min(50, v) : ''; refreshSheet(); };
@@ -3461,10 +3485,13 @@ A.ffAdd = () => {
 };
 
 I.foodSearch = (d, el) => { fs.q = el.value; $('flist').innerHTML = foodList(); };
-I.foodGrams = () => { const r = foodCalc(), el = $('fRes'); if (el) el.textContent = `${nf(r.kcal, 0)} kcal · ${macroTxt(r, ' g')}`; };
+I.foodGrams = () => { const r = foodCalc(), el = $('fRes'); if (el) el.textContent = `${r.un ? nf(r.g, 0) + ' g · ' : ''}${nf(r.kcal, 0)} kcal · ${macroTxt(r, ' g')}`; };
+function foodUnitUi() { const g = curUn() === 'g'; document.querySelector('.un-chips')?.toggleAttribute('hidden', g); document.querySelector('.g-chips')?.toggleAttribute('hidden', !g); I.foodGrams(); }
+C.fUnit = (d, el) => { const i = $('fGrams'); i.value = el.value === 'g' ? nf(+d.g) : '1'; foodUnitUi(); haptic(); };
+A.foodCount = d => { const el = $('fGrams'); if (!el) return; el.value = nf(+d.n); I.foodGrams(); haptic(); };
 A.foodPick = d => { fs.sel = +d.k; refreshSheet(); };
 A.foodBack = () => { fs.sel = null; fs.prod = null; fs.edit = null; fs.rec = null; refreshSheet(); };
-A.foodPortion = d => { const el = $('fGrams'); if (!el) return; el.value = nf(+d.g); I.foodGrams(); haptic(); };
+A.foodPortion = d => { const el = $('fGrams'); if (!el) return; if ($('fUnit')) $('fUnit').value = 'g'; el.value = nf(+d.g); I.foodGrams(); haptic(); };
 A.foodManual = () => { fs.manual = true; refreshSheet(); };
 // Nom d'un aliment du journal dans la langue actuelle (les saisies manuelles gardent leur nom)
 const foodName = x => (x.ref && L(FOODS.find(f => f.name.fr === x.ref)?.name)) || x.name;
@@ -3480,11 +3507,13 @@ A.quickParse = () => {
   if (!fs.parsed.some(x => !x.miss)) toast(t('quickNone'));
   refreshSheet();
 };
-C.quickG = (d, el) => { const v = +pn(el.value); if (v > 0) fs.parsed[+d.k].g = Math.round(v); refreshSheet(); };
+const applyQty = (x, r) => { if (r) { x.g = r.g; setUn(x, r.un, r.q); } refreshSheet(); };
+C.quickG = (d, el) => { const x = fs.parsed[+d.k]; applyQty(x, rowQty(x, FOODS[x.i], +pn(el.value))); };
+C.quickGUn = (d, el) => { const x = fs.parsed[+d.k]; applyQty(x, rowQty(x, FOODS[x.i], 0, el.value)); };
 A.quickDel = d => { fs.parsed.splice(+d.k, 1); refreshSheet(); };
 A.quickAdd = () => {
   const log = (S.nutri.log[nDay] ||= []);
-  fs.parsed.filter(x => !x.miss && x.g).forEach(x => log.push(foodItem(FOODS[x.i], x.g)));
+  fs.parsed.filter(x => !x.miss && x.g).forEach(x => log.push(setUn(foodItem(FOODS[x.i], x.g), x.un, x.q)));
   save(); closeSheet(); render(); haptic();
 };
 A.foodAdd = () => {
@@ -3494,6 +3523,7 @@ A.foodAdd = () => {
     item = { name, g: 0, kcal: +pn($('mKcal').value) || 0, p: +pn($('mP').value) || 0, c: +pn($('mC').value) || 0, f: +pn($('mF').value) || 0, fib: +pn($('mFib').value) || 0 };
   } else {
     item = foodCalc(); if (!item.g) { toast(t('enterValue')); return; }
+    const un = (S.nutri.un ||= {}); if (item.un) un[unKey()] = { un: item.un, q: item.q }; else delete un[unKey()];
     if (fs.prod && S.nutri.scanned?.[fs.prod.code]) S.nutri.scanned[fs.prod.code].ts = Date.now(); // en tête de la liste
   }
   ['kcal', 'p', 'c', 'f', 'fib'].forEach(k => { item[k] = Math.round(item[k] * 10) / 10; });
@@ -6319,9 +6349,9 @@ async function aiRun() {
 }
 // Ligne du journal pour un élément trouvé : valeurs de l'appli (Ciqual) si l'aliment est reconnu, sinon celles de l'IA
 function aiItem(x) {
-  if (x.ref >= 0) { const it = foodItem(FOODS[x.ref], x.g); it.ai = 1; return it; }
+  if (x.ref >= 0) { const it = foodItem(FOODS[x.ref], x.g); it.ai = 1; return setUn(it, x.un, x.q); }
   const r = v => Math.round(v * x.g * 10) / 10;
-  return { name: x.name, g: x.g, kcal: r(x.k.kcal), p: r(x.k.p), c: r(x.k.c), f: r(x.k.f), fib: r(x.k.fib), ai: 1 };
+  return setUn({ name: x.name, g: x.g, kcal: r(x.k.kcal), p: r(x.k.p), c: r(x.k.c), f: r(x.k.f), fib: r(x.k.fib), ai: 1 }, x.un, x.q);
 }
 function aiFoodView() {
   const st = fs.ai, ok = st.items?.length && !st.busy;
@@ -6334,12 +6364,12 @@ function aiFoodView() {
   if (st.lab && !st.busy) {
     const x = st.lab, g0 = x.serving || 100;
     h += sec(x.brand ? `${x.name} · ${x.brand}` : x.name) + `<div class="group">${[['kcal', 'kcal', 'kcal'], ['p', 'protein', 'g'], ['c', 'carbs', 'g'], ['f', 'fat', 'g'], ['fib', 'fiber', 'g']].map(([k, l, u]) => `<label class="frow"><span>${t(l)} <small class="muted">${t('aiPer100')}</small></span><span><input class="num mono" inputmode="decimal" data-c="aiLab" data-k="${k}" value="${x[k] == null ? '' : nf(x[k])}" placeholder="?"> ${u}</span></label>`).join('')}
-      <label class="frow"><span>${t('quantity')}</span><span><input class="num mono" id="aiLabG" inputmode="decimal" value="${nf(g0)}"> g</span></label></div><p class="foot">${t('aiLabFoot')}</p>`;
+      <label class="frow"><span>${t('quantity')}</span><span class="qg"><input class="num mono" id="aiLabG" inputmode="decimal" value="${nf(g0)}"><select id="aiLabUn" data-c="aiLabUn" data-g="${nf(g0)}" aria-label="${t('unit')}">${unitOpts(labFood(x))}</select></span></label></div><p class="foot">${t('aiLabFoot')}</p>`;
   }
   if (ok) {
     const tot = st.items.map(aiItem).reduce((a, x) => ({ kcal: a.kcal + x.kcal, p: a.p + x.p, c: a.c + x.c, f: a.f + x.f }), { kcal: 0, p: 0, c: 0, f: 0 });
     h += `<div class="rx-top"><b class="mono">${nf(tot.kcal, 0)} kcal</b><span>${macroTxt(tot, ' g')}</span></div>`;
-    h += `<div class="group">${st.items.map((x, k) => { const it = aiItem(x); return `<div class="row qrow"><div class="row-main"><div class="row-title">${esc(x.ref >= 0 ? L(FOODS[x.ref].name) : x.name)}${x.ref >= 0 ? ` <span class="role-tag">${t('aiKnown')}</span>` : ''}</div><div class="row-sub mono">${nf(it.kcal, 0)} kcal · ${macroTxt(it)}</div></div><span class="qg"><input class="num mono" inputmode="decimal" value="${nf(x.g, 0)}" data-c="aiG" data-k="${k}" aria-label="${t('quantity')}"> g</span><button class="icon-btn sm danger" data-a="aiDel" data-k="${k}" aria-label="${t('delete')}">${ic.x}</button></div>`; }).join('')}</div>`;
+    h += `<div class="group">${st.items.map((x, k) => { const it = aiItem(x); return `<div class="row qrow"><div class="row-main"><div class="row-title">${esc(x.ref >= 0 ? L(FOODS[x.ref].name) : x.name)}${x.ref >= 0 ? ` <span class="role-tag">${t('aiKnown')}</span>` : ''}</div><div class="row-sub mono">${nf(it.kcal, 0)} kcal · ${macroTxt(it)}</div></div>${qtyCtl(aiFood(x), x, 'aiG', k)}<button class="icon-btn sm danger" data-a="aiDel" data-k="${k}" aria-label="${t('delete')}">${ic.x}</button></div>`; }).join('')}</div>`;
     if (st.note) h += `<p class="foot">${esc(st.note)}</p>`;
     h += `<p class="foot">${t('aiCheck')}</p>`;
   }
@@ -6347,7 +6377,9 @@ function aiFoodView() {
   return h + `<p class="foot">${t('aiSent')}</p></div>`;
 }
 A.aiBack = () => { fs.ai = null; refreshSheet(); };
-C.aiG = (d, el) => { const v = +pn(el.value); if (v > 0 && fs.ai?.items) fs.ai.items[+d.k].g = Math.round(v); refreshSheet(); };
+const aiFood = x => x.ref >= 0 ? FOODS[x.ref] : { name: { fr: x.name } };
+C.aiG = (d, el) => { const x = fs.ai?.items?.[+d.k]; if (x) applyQty(x, rowQty(x, aiFood(x), +pn(el.value))); };
+C.aiGUn = (d, el) => { const x = fs.ai?.items?.[+d.k]; if (x) applyQty(x, rowQty(x, aiFood(x), 0, el.value)); };
 A.aiDel = d => { fs.ai.items.splice(+d.k, 1); refreshSheet(); };
 C.aiLab = (d, el) => { if (!fs.ai?.lab) return; const v = pn(el.value); fs.ai.lab[d.k] = v === '' ? null : v; };
 A.aiAdd = () => {
@@ -6355,11 +6387,14 @@ A.aiAdd = () => {
   fs.ai.items.forEach(x => log.push(aiItem(x)));
   save(); closeSheet(); render(); haptic(); toast(t('aiAdded'));
 };
+const labFood = x => ({ name: { fr: x.name || '' }, u: x.serving, prod: 1 });
+C.aiLabUn = (d, el) => { $('aiLabG').value = el.value === 'g' ? d.g : '1'; };
 A.aiLabAdd = () => {
-  const x = fs.ai.lab, g = +pn($('aiLabG')?.value) || 0;
+  const x = fs.ai.lab, n = +pn($('aiLabG')?.value) || 0, un = $('aiLabUn')?.value || 'g', g = un === 'g' ? n : E.qtyG(labFood(x), un, n);
   if ([x.kcal, x.p, x.c, x.f].some(v => v == null || v === '') || !g) { toast(t('enterValue')); return; }
   const k = g / 100, r = v => Math.round((+v || 0) * k * 10) / 10;
   (S.nutri.log[nDay] ||= []).push({ name: x.brand ? `${x.name} (${x.brand})` : x.name, g, kcal: r(x.kcal), p: r(x.p), c: r(x.c), f: r(x.f), fib: r(x.fib), ai: 1 });
+  setUn(S.nutri.log[nDay].at(-1), un, n);
   save(); closeSheet(); render(); haptic(); toast(t('aiAdded'));
 };
 
