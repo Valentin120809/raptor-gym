@@ -36,7 +36,7 @@ try:
             tap('[data-a="addFood"]'); pg.fill('[data-in="foodSearch"]', 'mayonnaise'); pg.wait_for_timeout(400)
             pg.locator('[data-a="foodPick"]').filter(has_text='Mayonnaise').first.click(); pg.wait_for_timeout(500)
             ok(pg.input_value('#fUnit') == 'tbsp' and pg.input_value('#fGrams') == '2', f'{w} : dernière unité proposée')
-            tap('[data-a="foodBack"]'); tap('[data-a="foodQuick"]')
+            tap('[data-a="foodBack"]'); pg.fill('[data-in="foodSearch"]', ''); pg.wait_for_timeout(300); tap('[data-a="foodQuick"]')
             pg.fill('#qText', '1 grande cuillère de mayo, 2 cuillères à café de miel, 100 g de riz'); tap('[data-a="quickParse"]')
             u = [e.input_value() for e in pg.locator('.qrow select').all()]; ok(u == ['tbsp', 'tsp', 'g'], f'{w} : saisie rapide {u}')
             pg.locator('.qrow select').nth(2).select_option('bowl'); pg.wait_for_timeout(400)

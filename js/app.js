@@ -17,7 +17,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.91'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.92'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -2956,8 +2956,8 @@ function foodList() {
     .sort((a, b) => (!!banOf(a.f) - !!banOf(b.f)) || (!!a.f.cq - !!b.f.cq) || (a.f.cq && b.f.cq ? starts(a.f) - starts(b.f) || L(a.f.name).length - L(b.f.name).length : 0) || L(a.f.name).localeCompare(L(b.f.name), loc()));
   const nb = all.filter(x => !x.f.cq).length, items = all.slice(0, nb + FOOD_MAX), more = all.length - items.length;
   const rowOf = ({ f, k }) => row({ title: esc(L(f.name)) + (banOf(f) ? ` <span class="ban-tag">${t(BAN_TAG[banOf(f)])}</span>` : ''), sub: t('per100', f.kcal, nf(f.p), nf(f.c), nf(f.f)), a: 'foodPick', data: { k } });
-  let h = `<div class="group">${row({ title: `<span class="acc scan-row">${ic.barcode}${t('scanBarcode')}</span>`, a: 'scanOpen' })}${row({ title: `<span class="acc">${t('quickEntry')}</span>`, a: 'foodQuick' })}${row({ title: `<span class="acc">${t('manualEntry')}</span>`, a: 'foodManual' })}${row({ title: `<span class="acc">${t('recNew')}</span>`, a: 'recNew' })}${row({ title: `<span class="acc scan-row">${ic.ai}${t('aiRow')}</span>`, sub: t('aiRowSub'), a: 'aiMenu' })}</div>`;
-  if (words.length && navigator.onLine !== false) h += offRowHtml(fs.q); // v1.38
+  // v1.92 : pendant une recherche, seulement ses résultats (les autres façons d'ajouter reviennent quand le champ est vide)
+  let h = words.length ? '' : `<div class="group">${row({ title: `<span class="acc scan-row">${ic.barcode}${t('scanBarcode')}</span>`, a: 'scanOpen' })}${row({ title: `<span class="acc">${t('quickEntry')}</span>`, a: 'foodQuick' })}${row({ title: `<span class="acc">${t('manualEntry')}</span>`, a: 'foodManual' })}${row({ title: `<span class="acc">${t('recNew')}</span>`, a: 'recNew' })}${row({ title: `<span class="acc scan-row">${ic.ai}${t('aiRow')}</span>`, sub: t('aiRowSub'), a: 'aiMenu' })}</div>`;
   // v1.31 : mes recettes (valeurs pour 100 g de la recette cuite)
   const recs = fs.cat ? [] : (S.nutri.recipes || []).filter(r => !words.length || words.every(w => norm(r.name).includes(w))).sort((a, b) => (b.ts || 0) - (a.ts || 0));
   if (recs.length) h += sec(t('recMine')) + `<div class="group">${recs.map(r => { const f = recFood(r); return row({ title: esc(r.name), sub: t('per100', nf(f.kcal, 0), nf(f.p), nf(f.c), nf(f.f)) + ' · ' + t('recWeightShort', nf(recWeight(r), 0)), a: 'recPick', data: { id: r.id } }); }).join('')}</div>`;
@@ -2978,6 +2978,7 @@ function foodList() {
     if (l.length) h += sec(nm[LANGS[S.settings.lang]]) + `<div class="group">${l.map(rowOf).join('')}</div>`;
   }
   if (!words.length && !fs.cat) h += `<p class="foot">${t('ciqualHint', FOODS.length - FOOD_BASE_N)}</p>`;
+  if (words.length && navigator.onLine !== false) h += offRowHtml(fs.q); // v1.38, sous les résultats depuis la 1.92
   return h + `<p class="foot">${t('foodFoot', FOODS.length)}</p>`;
 }
 const FOOD_MAX = 120;
@@ -6150,12 +6151,14 @@ async function aiCall(messages, { json = false, max = 1400, timeout = 60000 } = 
   if (c.prov === 'openrouter') { headers['HTTP-Referer'] = appUrl(); headers['X-Title'] = 'Raptor Gym'; }
   // v1.38.1 : les modèles gratuits « réfléchissent » dans max_tokens → marge large, réflexion réduite (OpenRouter), 1 nouvel essai si réponse vide
   // v1.64.2 : panne du fournisseur ou modèle saturé → 2 nouveaux essais (openrouter/free choisit à chaque fois un modèle au hasard)
+  // v1.92 : Groq gratuit = 8 000 jetons par minute pour la demande ET la réponse réservée → réflexion coupée, marge courte (sinon erreur 413 sur une photo)
+  const groq = c.prov === 'groq' && c.model.startsWith('qwen/');
   let model = c.model, left = 2;
-  const go = async (withFmt, withThink = c.prov === 'openrouter', retried = false) => {
+  const go = async (withFmt, withThink = c.prov === 'openrouter' || groq, retried = false) => {
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), timeout);
     try {
-      const body = { model, messages, temperature: 0.2, max_tokens: max + 3000 };
-      if (withThink) body.reasoning = { effort: 'low' };
+      const body = { model, messages, temperature: 0.2, max_tokens: max + (groq ? 500 : 3000) };
+      if (withThink) Object.assign(body, groq ? { reasoning_effort: 'none' } : { reasoning: { effort: 'low' } });
       if (withFmt) body.response_format = { type: 'json_object' };
       const r = await fetch(c.url.replace(/\/+$/, '') + '/chat/completions', { method: 'POST', headers, body: JSON.stringify(body), signal: ctl.signal, credentials: 'omit' });
       let j = null; try { j = await r.json(); } catch (e) { /* pas de JSON */ }
@@ -6173,11 +6176,15 @@ async function aiCall(messages, { json = false, max = 1400, timeout = 60000 } = 
         }
         if (withFmt && r.status === 400 && /response_format|json/i.test(msg)) return go(false, withThink, retried);
         if (withThink && r.status === 400 && /reasoning/i.test(msg)) return go(withFmt, false, retried);
-        throw new AiErr(daily ? 'quota' : busy ? 'busy' : code === 401 || code === 403 ? 'key' : code === 404 ? 'model' : 'http', msg);
+        throw new AiErr(daily ? 'quota' : busy ? 'busy' : code === 401 || code === 403 ? 'key' : code === 404 ? 'model' : code === 413 ? 'quota' : 'http', msg);
       }
       const txt = j?.choices?.[0]?.message?.content;
       const out = (Array.isArray(txt) ? txt.map(x => x.text || '').join('') : String(txt || '')).replace(/<think>[\s\S]*?<\/think>/g, '').trim();
-      if (!out) { if (!retried) return go(withFmt, withThink, true); throw new AiErr('empty'); }
+      // v1.92 : réponse vide ou sans le JSON demandé → 1 nouvel essai (openrouter/free change de modèle à chaque appel)
+      let unreadable = false;
+      if (out && json) try { aiJson(out); } catch (e) { unreadable = true; }
+      if ((!out || unreadable) && !retried) return go(withFmt, withThink, true);
+      if (!out) throw new AiErr('empty');
       return out;
     } catch (e) {
       if (e instanceof AiErr) throw e;
