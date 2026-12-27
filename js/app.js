@@ -17,7 +17,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.93'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.94'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -2069,9 +2069,12 @@ const segHtml = (list, cur, a) => `<div class="pad seg-top"><div class="seg seg-
 A.exDetail = d => {
   const id = d.id;
   if (exMus.id !== id) exMus = { id, k: '', prev: null };
+  // v1.94 : une fiche ouverte par-dessus une autre rend ses réglages à celle du dessous en se fermant
+  const under = sheets.some(x => x.exId) ? { exTab, exWhy, exMus: { ...exMus } } : null;
   exTab = d.v || 'do'; exWhy = '';
   openSheet(() => sheetHead(L(exById(id).name), '', doneBtn()) + `<div class="sheet-body has-seg">${segHtml(EXTABS, exTab, 'exTab')}<div id="exIn">${exBody(id)}</div></div>`, {
     exId: id,
+    onClose: () => { if (under) ({ exTab, exWhy, exMus } = under); },
     after: wrap => {
       zoomSvg(wrap.querySelector('.ex-fig svg'), exMus.id === id ? exMus.prev : null, v => { if (exMus.id === id) exMus.prev = v; });
       startTempo(wrap);
@@ -2217,16 +2220,21 @@ function zoomSvg(svg, prev, done) {
   requestAnimationFrame(step);
 }
 function zoomAnat() {
-  const sh = sheets.find(x => x.render === renderAnat);
+  const sh = sheets.findLast(x => x.render === renderAnat); // v1.94 : la fiche du dessus
   zoomSvg(sh?.wrap.querySelector('.anat-zoom svg'), anatVB, v => { anatVB = v; });
 }
 function anatRefresh() {
-  const i = sheets.findIndex(sh => sh.render === renderAnat);
+  const i = sheets.findLastIndex(sh => sh.render === renderAnat);
   refreshSheet(i);
   const b = sheets[i]?.wrap.querySelector('.sheet-body'); if (b) b.scrollTop = 0;
   requestAnimationFrame(zoomAnat);
 }
-A.openAnat = d => { capOpen.clear(); musTab = 'ex'; anatSel = d.k || ''; anatVB = null; anatFromEx = d.from === 'ex'; openSheet(renderAnat); if (anatSel) setTimeout(zoomAnat, 380); };
+A.openAnat = d => {
+  const under = sheets.some(x => x.render === renderAnat) ? { anatSel, anatVB, anatFromEx, musTab } : null; // v1.94 : idem pour deux fiches muscle
+  capOpen.clear(); musTab = 'ex'; anatSel = d.k || ''; anatVB = null; anatFromEx = d.from === 'ex';
+  openSheet(renderAnat, { onClose: () => { if (under) ({ anatSel, anatVB, anatFromEx, musTab } = under); } });
+  if (anatSel) setTimeout(zoomAnat, 380);
+};
 A.muscle = d => {
   const inZoom = !!anatSel;
   if (!inZoom) anatVB = null;
@@ -2375,12 +2383,14 @@ A.wkView = (d, el) => { if (wkView === d.k) return; wkView = d.k; haptic(); segS
 let segJob = 0;
 const segPrev = {}, segKey = sg => { const b = sg.querySelectorAll(':scope > button'); return (b[0].dataset.a || '') + ':' + b.length; };
 function segSwap(el, id, html, after) {
-  const sg = el?.closest?.('.seg'), box = $(id), bs = sg ? [...sg.querySelectorAll(':scope > button')] : [], from = bs.findIndex(b => b.classList.contains('on')), to = bs.indexOf(el);
+  // v1.94 : chercher la zone dans la feuille touchée : deux fiches empilées ont les mêmes id, et $(id) prenait celle du dessous
+  const scope = el?.closest?.('.sheet') || document, find = () => scope.querySelector('#' + id);
+  const sg = el?.closest?.('.seg'), box = find(), bs = sg ? [...sg.querySelectorAll(':scope > button')] : [], from = bs.findIndex(b => b.classList.contains('on')), to = bs.indexOf(el);
   if (!sg || !box || to < 0) { render(); return; }
   bs.forEach((b, i) => b.classList.toggle('on', i === to)); segMove(sg, to);
   const job = ++segJob;
   requestAnimationFrame(() => setTimeout(() => {
-    const cur = $(id); if (job !== segJob || !cur) return;
+    const cur = find(); if (job !== segJob || !cur) return;
     cur.innerHTML = html(); cur.style.setProperty('--dx', (to > from ? 14 : -14) + 'px');
     cur.classList.remove('seg-in'); void cur.offsetWidth; cur.classList.add('seg-in');
     if (progSel && tab === 'progress' && !sheets.length) zoomProg();

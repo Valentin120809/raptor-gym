@@ -2,7 +2,7 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.93 est en ligne (cache v102, prochaine version v103), voir docs/MAJ-1.93.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.94 est en ligne (cache v103, prochaine version v104), voir docs/MAJ-1.94.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
 
 ## Pistes après la 1.93
 - Exercices sans photo fidèle (47) : chercher une autre source libre si Valentin en veut plus.
