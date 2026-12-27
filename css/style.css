@@ -2131,5 +2131,16 @@ html[data-look] :is(.boss-card, .boss-hit) { border-radius: var(--lr, 22px); }
 .scale-tk span:last-child { transform: translateX(-100%); }
 .rcb .scale { padding-bottom: 12px; }
 .mrow-v small.mrow-pct { font-weight: 700; color: var(--label2); opacity: 1; }
+.scale-tk .mid { transform: translateX(-50%) !important; }
+/* v1.86 : rangs par muscle */
+.mrk-row { display: grid; grid-template-columns: 1.7em 1fr auto; align-items: center; gap: 5px 6px; width: 100%; padding: 11px 16px; text-align: left; color: inherit; }
+.mrk-row:active { background: var(--fill); }
+.mrk-n { color: var(--label2); font-size: .85rem; }
+.mrk-m { font-size: .95rem; }
+.mrk-l { font-size: .85rem; }
+.mrk-row .rec-bar, .mrk-row small { grid-column: 2 / -1; }
+.mrk-row small { font-size: .74rem; color: var(--label2); line-height: 1.35; }
+.mrk-top { margin-top: 10px; }
+.mrk-top .stat b { font-size: 1.05rem; }
 .scale-tk .scale-rd { transform: translateX(-80%); }
 .rcb > .scale::before { display: none; }

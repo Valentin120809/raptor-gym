@@ -1,4 +1,5 @@
 import { EXERCISES, MUSCLES, EQUIPMENT, FOODS, MUSCLE_INFO, FOOD_CATS, FOCUS, FOOD_BASE_N } from './data.js';
+import { SL, SL_MAIN } from './strength.js';
 import { SLOTS, SPLITS, slotLists, slotMatch, defRange, slotRest, autoRest, quizPlan, weeklySlotSets, rirTarget, PRIO } from './splits.js';
 import { GEAR, GEAR_KEYS, gearOk, gearLimited, LEGACY_EQ } from './gear.js';
 import { SUPPS, SUPP, suppAdvice, monthCost } from './supps.js';
@@ -16,7 +17,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.85'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.86'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -2243,7 +2244,7 @@ let calBase = null;
 let progSeg = 'week', progSel = '', progVB = null;
 // v1.64 : dans « Semaine », un sélecteur en haut montre soit les séries de la semaine, soit la récupération
 let wkView = 'sets';
-const WKVIEWS = [['sets', 'wkvSets'], ['rec', 'recTitle']];
+const WKVIEWS = [['sets', 'wkvSets'], ['rec', 'recTitle'], ['rank', 'mrkTitle']]; // v1.86 : rangs par muscle
 const PSEGS = [['week', 'pgWeek'], ['history', 'pgHistory'], ['records', 'pgRecords'], ['body', 'pgBody']];
 // Programme suivi : celui de la dernière séance faite depuis un programme, sinon le premier
 function followedProgram() {
@@ -2277,10 +2278,10 @@ function scaleCol(p) {
   return `rgb(${x.map((c, j) => Math.round(c + (y[j] - c) * (v - a) / (b - a))).join(', ')})`;
 }
 // Barre d'échelle : mark = % du muscle choisi ; ready = seuil « prêt » de la récupération
-const scaleBar = ({ mark = null, ready = null } = {}) => {
+const scaleBar = ({ mark = null, ready = null, ticks = null } = {}) => {
   const at = p => `left:${Math.max(0, Math.min(100, p))}%`;
   return `<div class="scale"><div class="scale-bar" style="background:linear-gradient(90deg, ${SCALE.filter(s => s[0] <= 100).map(s => `${scaleCol(s[0])} ${s[0]}%`).join(', ')})">${ready == null ? '' : `<i class="scale-ready" style="${at(ready)}"></i>`}${mark == null ? '' : `<i class="scale-mark" style="${at(mark)};background:${scaleCol(mark)}"></i>`}</div>
-    <div class="scale-tk"><span style="left:0">1 %</span>${ready == null ? `<span style="left:50%">50 %</span>` : `<span class="scale-rd" style="${at(ready)}">${t('scaleReady', ready)}</span>`}<span style="left:100%">100 %</span></div></div>`;
+    <div class="scale-tk">${ticks ? ticks.map(([p, l]) => `<span class="mid" style="${at(p)}">${l}</span>`).join('') + '</div></div>' : `<span style="left:0">1 %</span>${ready == null ? `<span style="left:50%">50 %</span>` : `<span class="scale-rd" style="${at(ready)}">${t('scaleReady', ready)}</span>`}<span style="left:100%">100 %</span></div></div>`}`;
 };
 function ring(pct, big, small = '', col = '') {
   const r = 27, c = 2 * Math.PI * r, v = Math.max(0, Math.min(100, pct));
@@ -2291,6 +2292,7 @@ const pgLegend = mark => scaleBar({ mark }) + `<div class="legend pg-legend"><sp
 function weekHero(ws, thisWeek) {
   const sw = `<div class="pad"><div class="seg wk-seg">${WKVIEWS.map(([k, l]) => `<button class="${wkView === k ? 'on' : ''}" data-a="wkView" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
   if (wkView === 'rec') return sw + recoveryHtml();
+  if (wkView === 'rank') return sw + ranksHtml();
   const wd = weekData(), lv = lvlMap(wd), fill = fillMap(wd), vol = thisWeek.reduce((a, w) => a + E.volume(w), 0);
   // En haut : stats discrètes en pastilles (à gauche) et anneau d'avancement (dans le coin)
   const x = progSel && wd.per[progSel], pct = x ? Math.round(100 * x.r) : 0;
@@ -6592,35 +6594,61 @@ A.ivEnd = () => { ivStop(); refreshSheet(); };
 function ivStop() { clearInterval(ivTimer); ivTimer = null; iv.run = null; try { ivLock?.release(); } catch (e) { /* rien */ } ivLock = null; }
 
 // ================= Niveaux de force (repères approximatifs, 1RM estimé ÷ poids de corps) =================
-const SL = {
-  bench_press: { m: [0.5, 0.75, 1, 1.5, 2], f: [0.25, 0.5, 0.75, 1, 1.5] },
-  squat: { m: [0.75, 1.25, 1.5, 2.25, 2.75], f: [0.5, 0.75, 1.25, 1.5, 2] },
-  deadlift: { m: [1, 1.5, 2, 2.5, 3], f: [0.5, 1, 1.25, 1.75, 2.5] },
-  ohp: { m: [0.35, 0.55, 0.8, 1.05, 1.35], f: [0.2, 0.35, 0.5, 0.75, 1] },
-  barbell_row: { m: [0.5, 0.75, 1, 1.5, 1.75], f: [0.25, 0.4, 0.65, 0.9, 1.2] },
-};
 const SL_N = ['slBeg', 'slNov', 'slInt', 'slAdv', 'slEli'];
+const slRound = kg => { const q = kg < 30 ? 0.5 : 2.5; return Math.ceil(kg / q) * q; }; // petites charges : paliers de 0,5 kg
 function slOf(id, e1rm) {
   const s = SL[id], bw = latestBw(); if (!s || !bw || !e1rm) return null;
   const st = s[mySex() === 'f' ? 'f' : 'm'], r = e1rm / bw; let lv = -1; st.forEach((v, i) => { if (r >= v) lv = i; });
-  return { r, lv, st, bw, next: lv < 4 ? Math.ceil(st[lv + 1] * bw / 2.5) * 2.5 : null };
+  return { r, lv, st, bw, est: !!s.est, next: lv < 4 ? slRound(st[lv + 1] * bw) : null };
 }
-function slBar(x) {
-  const pos = Math.max(0, Math.min(100, x.lv < 0 ? 10 * x.r / x.st[0] : x.lv >= 4 ? 100 : 20 * x.lv + 10 + 20 * (x.r - x.st[x.lv]) / (x.st[x.lv + 1] - x.st[x.lv])));
-  return `<div class="sl-bar">${SL_N.map((n, i) => `<span class="${i <= x.lv ? 'on' : ''}">${t(n)}</span>`).join('')}<i style="left:${f1(pos)}%"></i></div>`;
-}
+const slPos = x => Math.max(0, Math.min(100, x.lv < 0 ? 10 * x.r / x.st[0] : x.lv >= 4 ? 90 + 10 * Math.min(1, (x.r - x.st[4]) / (x.st[4] - x.st[3])) : 20 * x.lv + 10 + 20 * (x.r - x.st[x.lv]) / (x.st[x.lv + 1] - x.st[x.lv])));
+const slBar = x => `<div class="sl-bar">${SL_N.map((n, i) => `<span class="${i <= x.lv ? 'on' : ''}">${t(n)}</span>`).join('')}<i style="left:${f1(slPos(x))}%"></i></div>`;
 function strengthHtml(e, rec) {
   if (!SL[e.id]) return '';
   const x = slOf(e.id, rec.e1rm);
   if (!x) return sec(t('slSec')) + `<div class="group"><div class="empty">${t(latestBw() ? 'slNoRec' : 'slNoBw')}</div></div>`;
-  return sec(t('slSec')) + `<div class="group sl-card"><div class="row"><div class="row-main"><div class="row-title"><b class="acc">${x.lv < 0 ? t('slBelow') : t(SL_N[x.lv])}</b> · <span class="mono">${nf(x.r, 2)} × ${t('slBw')}</span></div><div class="row-sub">${x.next ? t('slNext', t(SL_N[x.lv + 1]), nf(x.next)) : t('slTop')}</div></div></div>${slBar(x)}</div><p class="foot">${t('slFoot', nf(x.bw))}</p>`;
+  return sec(t('slSec')) + `<div class="group sl-card"><div class="row"><div class="row-main"><div class="row-title"><b class="acc">${x.lv < 0 ? t('slBelow') : t(SL_N[x.lv])}</b> · <span class="mono">${nf(x.r, 2)} × ${t('slBw')}</span></div><div class="row-sub">${x.next ? t('slNext', t(SL_N[x.lv + 1]), nf(x.next)) : t('slTop')}</div></div></div>${slBar(x)}</div><p class="foot">${t('slFoot', nf(x.bw))}${x.est ? ' ' + t('mrkEstFoot') : ''}</p>`;
 }
 A.slOpen = () => openSheet(() => {
   let h = sheetHead(t('slSec'), '', doneBtn()) + '<div class="sheet-body">';
   if (!latestBw()) h += `<p class="foot top">${t('slNoBw')}</p>`;
-  h += `<div class="group top">${Object.keys(SL).map(id => { const r = E.records(E.sessionsFor(S.workouts, id)), x = slOf(id, r.e1rm); return `<button class="row sl-row" data-a="exDetail" data-id="${id}"><div class="row-main"><div class="row-title">${esc(exName(id))}</div><div class="row-sub">${x ? `${x.lv < 0 ? t('slBelow') : t(SL_N[x.lv])} · ${kw(r.e1rm)} (${nf(x.r, 2)} × ${t('slBw')})` : r.e1rm ? kw(r.e1rm) : t('slNoData')}</div>${x ? slBar(x) : ''}</div><span class="chev">${ic.chev}</span></button>`; }).join('')}</div>`;
+  h += `<div class="group top">${SL_MAIN.map(id => { const r = E.records(E.sessionsFor(S.workouts, id)), x = slOf(id, r.e1rm); return `<button class="row sl-row" data-a="exDetail" data-id="${id}"><div class="row-main"><div class="row-title">${esc(exName(id))}</div><div class="row-sub">${x ? `${x.lv < 0 ? t('slBelow') : t(SL_N[x.lv])} · ${kw(r.e1rm)} (${nf(x.r, 2)} × ${t('slBw')})` : r.e1rm ? kw(r.e1rm) : t('slNoData')}</div>${x ? slBar(x) : ''}</div><span class="chev">${ic.chev}</span></button>`; }).join('')}</div>`;
   return h + `<p class="foot">${t('slFoot', nf(latestBw()))}</p></div>`;
 });
+
+// ================= Rangs par muscle (v1.86) =================
+// Rang d'un muscle = meilleur niveau de force parmi les exercices qui le ciblent (coefficient 1) et qui ont un repère dans strength.js.
+// On compare des niveaux (position 0 à 100 entre Débutant et Élite), jamais des kilos : sinon les jambes gagneraient toujours.
+function muscleRanks() {
+  if (!latestBw()) return [];
+  const best = {};
+  for (const id of new Set(S.workouts.flatMap(w => w.exercises.map(e => e.exId)))) {
+    if (!SL[id]) continue;
+    const ex = exById(id), e1 = E.records(E.sessionsFor(S.workouts, id)).e1rm, x = ex && slOf(id, e1); if (!x) continue;
+    const pos = slPos(x);
+    for (const m of Object.keys(MUSCLES)) if (E.coefOf(ex, m) === 1 && !(best[m]?.pos >= pos)) best[m] = { m, id, e1, x, pos };
+  }
+  return Object.values(best).sort((a, b) => b.pos - a.pos);
+}
+const mrkName = x => x.lv < 0 ? t('slBelow') : t(SL_N[x.lv]);
+// Exercices à faire pour obtenir le rang d'un muscle : ceux du programme suivi d'abord, sinon les 2 premiers repères
+function mrkHow(m) {
+  const ids = Object.keys(SL).filter(id => exById(id) && E.coefOf(exById(id), m) === 1), pr = new Set((followedProgram()?.days || []).flatMap(d => d.items.map(i => i.exId)));
+  return [...ids.filter(id => pr.has(id)), ...ids.filter(id => !pr.has(id))].slice(0, 2);
+}
+function ranksHtml() {
+  let h = `<p class="foot rec-how">${t('mrkHow')}</p>`;
+  if (!latestBw()) return h + `<div class="group"><div class="empty">${t('slNoBw')}</div></div>`;
+  const list = muscleRanks(), fill = Object.fromEntries(list.map(r => [r.m, scaleCol(r.pos)]));
+  h += `<div class="group rcb mrk-body"><div class="anat">${['front', 'back'].map(v => `<figure>${bodySvg(v, { fill, act: 'mrkTap' })}</figure>`).join('')}</div>${scaleBar({ ticks: [[10, t('slBeg')], [50, t('slInt')], [90, t('slEli')]] })}</div>`;
+  const a = list[0], z = list.at(-1), short = m => esc(L(MUSCLES[m]).replace(/ \(.*/, ''));
+  if (list.length >= 3 && a.pos - z.pos >= 10) h += `<div class="stats two mrk-top"><div class="stat"><b>${short(a.m)}</b><span>${t('mrkStrong')}</span></div><div class="stat"><b>${short(z.m)}</b><span>${t('mrkLate')}</span></div></div>`;
+  h += sec(t('mrkList')) + (list.length ? `<div class="group mrk-list">${list.map((r, i) => `<button class="mrk-row" data-a="exDetail" data-id="${esc(r.id)}"><span class="mrk-n mono">${i + 1}</span><span class="mrk-m">${esc(L(MUSCLES[r.m]))}</span><b class="mrk-l">${r.x.est ? '≈ ' : ''}${mrkName(r.x)}</b><span class="rec-bar"><i style="width:${Math.max(4, r.pos)}%;background:${scaleCol(r.pos)}"></i></span><small>${esc(exName(r.id))} · ${kw(r.e1)} (${nf(r.x.r, 2)} × ${t('slBw')})${r.x.next ? ' · ' + t('mrkNext', t(SL_N[r.x.lv + 1]), nf(r.x.next, 1)) : ''}</small></button>`).join('')}</div>` : `<div class="group"><div class="empty">${t('mrkNone')}</div></div>`);
+  const got = new Set(list.map(r => r.m)), miss = Object.keys(MUSCLES).filter(m => !got.has(m)).map(m => [m, mrkHow(m)]).filter(x => x[1].length);
+  if (miss.length) h += sec(t('mrkMiss')) + `<div class="group">${miss.map(([m, ids]) => row({ title: esc(L(MUSCLES[m])), sub: esc(ids.map(exName).join(', ')), a: 'exDetail', data: { id: ids[0] }, chev: true })).join('')}</div>`;
+  return h + `<p class="foot">${t('mrkFoot', nf(latestBw()))}${knownSex() ? '' : ' ' + t('mrkSex')}</p>`;
+}
+A.mrkTap = d => { const r = muscleRanks().find(x => x.m === d.k); toast(`${L(MUSCLES[d.k]) || d.k} · ${r ? (r.x.est ? '≈ ' : '') + mrkName(r.x) : t('mrkNo')}`); };
 
 // ================= Tendance du poids + masse grasse estimée =================
 function bodyFat(b) {
