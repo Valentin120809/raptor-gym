@@ -2,13 +2,14 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.86 est en ligne (cache v95, prochaine version v96), voir docs/MAJ-1.86.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.87 est en ligne (cache v96, prochaine version v97), voir docs/MAJ-1.87.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+
+## Pistes après la 1.87
+- Couleurs des rangs : laissées comme en 1.86, à décider avec Valentin (« pour les rangs c'est autre chose »).
+- Sans repère : 7 exercices à l'élastique et la planche de Copenhague.
 
 ## Pistes après la 1.86
-- Rangs : jamais testés sur iPhone. Suites possibles : évolution du rang dans le temps, muscle en retard ajouté d’un geste aux muscles prioritaires, tractions et dips lestés (il faudrait compter le poids du corps).
-
-## Pistes après la 1.85
-- Couleurs du dégradé choisies par Claude (sans orange), à ajuster dans `SCALE` selon le ressenti de Valentin ; jamais testé sur iPhone.
+- Rangs : jamais testés sur iPhone. Suites possibles : évolution du rang dans le temps, muscle en retard ajouté d’un geste aux muscles prioritaires.
 
 ## Pistes après la 1.83
 - Quêtes de la semaine, titre et quêtes de boss : jamais testés sur iPhone ; seuils et récompenses choisis par Claude.

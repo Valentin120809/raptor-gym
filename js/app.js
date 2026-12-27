@@ -17,7 +17,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.86'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.87'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -208,30 +208,30 @@ if (!('switch' in HTMLInputElement.prototype)) document.documentElement.classLis
 const mkP = (bg, card, label, o) => ({ '--bg': bg, '--card': card, '--label': label, '--label2': o.l2, '--label3': o.l3, '--sep': o.sep, '--fill': o.fill, '--glass': o.glass, '--glass-border': o.gb, '--shadow': o.sh, '--red': o.red, '--green': o.green, '--purple': o.pur });
 const LOOKS = {
   classic: { emo: '🍎', force: null, acc: null, halo: null },
-  beast: { emo: '🔥', force: 'dark', acc: ['#E5202E', '#E5202E'], onacc: '#fff', halo: ['#E5202E', '#6E0D14'], halos: { workout: ['#E5202E', '#6E0D14'], progress: ['#FF2D55', '#3A0A12'], nutrition: ['#E5202E', '#8A8A8E'], avatar: ['#9B111E', '#E5202E'], settings: ['#5A5A5E', '#E5202E'] }, font: '-apple-system, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif', lr: 8, lb: 8,
+  beast: { sc: [null, ['#4A1A20', '#A01622', '#FF3B4A']], emo: '🔥', force: 'dark', acc: ['#E5202E', '#E5202E'], onacc: '#fff', halo: ['#E5202E', '#6E0D14'], halos: { workout: ['#E5202E', '#6E0D14'], progress: ['#FF2D55', '#3A0A12'], nutrition: ['#E5202E', '#8A8A8E'], avatar: ['#9B111E', '#E5202E'], settings: ['#5A5A5E', '#E5202E'] }, font: '-apple-system, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif', lr: 8, lb: 8,
     dark: mkP('#0A0A0B', '#161618', '#F5F5F5', { l2: 'rgba(245,245,245,.62)', l3: 'rgba(245,245,245,.32)', sep: 'rgba(255,255,255,.1)', fill: 'rgba(255,255,255,.09)', glass: 'rgba(20,20,22,.74)', gb: 'rgba(229,32,46,.28)', sh: '0 8px 32px rgba(0,0,0,.7)', red: '#FF453A', green: '#3DDC84', pur: '#B866FF' }) },
-  clean: { emo: '🌸', force: null, acc: ['#E27D96', '#F0A0B5'], onacc: '#fff', halo: ['#F6B8C8', '#D9C2F0'], halos: { workout: ['#F6B8C8', '#D9C2F0'], progress: ['#F9C9D6', '#BFE6D8'], nutrition: ['#F7C6D0', '#FFF0B8'], avatar: ['#E2C4F4', '#F6B8C8'], settings: ['#EBDDD7', '#F6B8C8'] }, font: '"Avenir Next", ui-rounded, -apple-system, system-ui, sans-serif', lr: 24, lb: 999,
+  clean: { sc: [['#FBE4EA', '#F0A9BC', '#CF6484'], ['#4C343D', '#A8667B', '#F7B3C5']], emo: '🌸', force: null, acc: ['#E27D96', '#F0A0B5'], onacc: '#fff', halo: ['#F6B8C8', '#D9C2F0'], halos: { workout: ['#F6B8C8', '#D9C2F0'], progress: ['#F9C9D6', '#BFE6D8'], nutrition: ['#F7C6D0', '#FFF0B8'], avatar: ['#E2C4F4', '#F6B8C8'], settings: ['#EBDDD7', '#F6B8C8'] }, font: '"Avenir Next", ui-rounded, -apple-system, system-ui, sans-serif', lr: 24, lb: 999,
     light: mkP('#FBF5F0', '#FFFFFF', '#3B2F2F', { l2: 'rgba(80,55,55,.62)', l3: 'rgba(80,55,55,.3)', sep: 'rgba(150,100,100,.16)', fill: 'rgba(226,160,170,.16)', glass: 'rgba(255,250,246,.78)', gb: 'rgba(255,255,255,.85)', sh: '0 10px 30px rgba(226,125,150,.2)', red: '#E0566B', green: '#5DB985', pur: '#B48AD8' }),
     dark: mkP('#1B1417', '#291F24', '#F7ECEE', { l2: 'rgba(247,236,238,.62)', l3: 'rgba(247,236,238,.32)', sep: 'rgba(255,200,215,.14)', fill: 'rgba(255,170,195,.13)', glass: 'rgba(41,31,36,.7)', gb: 'rgba(255,255,255,.1)', sh: '0 10px 30px rgba(0,0,0,.5)', red: '#FF6B84', green: '#6FD39B', pur: '#C9A0EE' }) },
-  neon: { emo: '⚡', force: 'dark', acc: ['#00E5FF', '#00E5FF'], onacc: '#001318', halo: ['#00E5FF', '#C77DFF'], halos: { workout: ['#00E5FF', '#C77DFF'], progress: ['#00F5A0', '#00E5FF'], nutrition: ['#FF4DD8', '#FFE34D'], avatar: ['#C77DFF', '#FF4DD8'], settings: ['#4D7CFF', '#00E5FF'] }, font: '-apple-system, "SF Pro Display", system-ui, sans-serif', lr: 16, lb: 14,
+  neon: { sc: [null, ['#2F2560', '#6E62F0', '#00E5FF']], emo: '⚡', force: 'dark', acc: ['#00E5FF', '#00E5FF'], onacc: '#001318', halo: ['#00E5FF', '#C77DFF'], halos: { workout: ['#00E5FF', '#C77DFF'], progress: ['#00F5A0', '#00E5FF'], nutrition: ['#FF4DD8', '#FFE34D'], avatar: ['#C77DFF', '#FF4DD8'], settings: ['#4D7CFF', '#00E5FF'] }, font: '-apple-system, "SF Pro Display", system-ui, sans-serif', lr: 16, lb: 14,
     dark: mkP('#050508', '#0E0E15', '#F2F6FF', { l2: 'rgba(222,228,255,.64)', l3: 'rgba(222,228,255,.32)', sep: 'rgba(130,150,255,.18)', fill: 'rgba(150,130,255,.14)', glass: 'rgba(12,12,20,.72)', gb: 'rgba(0,229,255,.3)', sh: '0 0 26px rgba(0,229,255,.14)', red: '#FF4D6D', green: '#00F5A0', pur: '#C77DFF' }) },
-  jurassic: { emo: '🦖', force: 'dark', acc: ['#B6F23A', '#B6F23A'], onacc: '#0B1A0E', halo: ['#B6F23A', '#1F7A3A'], halos: { workout: ['#B6F23A', '#1F7A3A'], progress: ['#3DDC84', '#0F5132'], nutrition: ['#E8D44D', '#2E7D32'], avatar: ['#5FBF3A', '#B6F23A'], settings: ['#2E5E3A', '#B6F23A'] }, font: '"Avenir Next Condensed", "Avenir Next", -apple-system, system-ui, sans-serif', lr: 12, lb: 10,
+  jurassic: { sc: [null, ['#1F4429', '#4B9A3C', '#B6F23A']], emo: '🦖', force: 'dark', acc: ['#B6F23A', '#B6F23A'], onacc: '#0B1A0E', halo: ['#B6F23A', '#1F7A3A'], halos: { workout: ['#B6F23A', '#1F7A3A'], progress: ['#3DDC84', '#0F5132'], nutrition: ['#E8D44D', '#2E7D32'], avatar: ['#5FBF3A', '#B6F23A'], settings: ['#2E5E3A', '#B6F23A'] }, font: '"Avenir Next Condensed", "Avenir Next", -apple-system, system-ui, sans-serif', lr: 12, lb: 10,
     dark: mkP('#07120B', '#112219', '#EAF5E4', { l2: 'rgba(214,236,206,.62)', l3: 'rgba(214,236,206,.32)', sep: 'rgba(170,215,140,.18)', fill: 'rgba(150,200,120,.14)', glass: 'rgba(14,30,20,.72)', gb: 'rgba(182,242,58,.2)', sh: '0 8px 30px rgba(0,0,0,.6)', red: '#FF5A4F', green: '#7DD56F', pur: '#B58CF0' }) },
-  mono: { emo: '⚫', force: null, acc: ['#0B0B0B', '#F4F4F2'], onacc: ['#fff', '#0B0B0B'], halo: null, font: 'ui-serif, "New York", Georgia, serif', lr: 6, lb: 6,
+  mono: { sc: [['#DEDEDB', '#8C8C89', '#0B0B0B'], ['#3A3A3A', '#8E8E8C', '#F4F4F2']], emo: '⚫', force: null, acc: ['#0B0B0B', '#F4F4F2'], onacc: ['#fff', '#0B0B0B'], halo: null, font: 'ui-serif, "New York", Georgia, serif', lr: 6, lb: 6,
     light: mkP('#F4F4F2', '#FFFFFF', '#0B0B0B', { l2: 'rgba(0,0,0,.58)', l3: 'rgba(0,0,0,.3)', sep: 'rgba(0,0,0,.14)', fill: 'rgba(0,0,0,.06)', glass: 'rgba(255,255,255,.82)', gb: 'rgba(0,0,0,.12)', sh: '0 2px 10px rgba(0,0,0,.07)', red: '#D0021B', green: '#1B7F3B', pur: '#5A2CA0' }),
     dark: mkP('#0B0B0B', '#171717', '#F4F4F2', { l2: 'rgba(244,244,242,.6)', l3: 'rgba(244,244,242,.3)', sep: 'rgba(255,255,255,.16)', fill: 'rgba(255,255,255,.09)', glass: 'rgba(23,23,23,.8)', gb: 'rgba(255,255,255,.16)', sh: '0 2px 10px rgba(0,0,0,.5)', red: '#FF5A4F', green: '#4CD97B', pur: '#B58CF0' }) },
-  retro: { emo: '👾', force: 'dark', acc: ['#FFD60A', '#FFD60A'], onacc: '#1B1035', halo: ['#FF4DB8', '#5CE1FF'], halos: { workout: ['#FF4DB8', '#5CE1FF'], progress: ['#5CFF9D', '#5CE1FF'], nutrition: ['#FFD60A', '#FF4DB8'], avatar: ['#B57BFF', '#FF4DB8'], settings: ['#5CE1FF', '#B57BFF'] }, font: 'ui-monospace, "SF Mono", Menlo, monospace', lr: 0, lb: 0,
+  retro: { sc: [null, ['#4B3590', '#A64BC9', '#FF5CBE']], emo: '👾', force: 'dark', acc: ['#FFD60A', '#FFD60A'], onacc: '#1B1035', halo: ['#FF4DB8', '#5CE1FF'], halos: { workout: ['#FF4DB8', '#5CE1FF'], progress: ['#5CFF9D', '#5CE1FF'], nutrition: ['#FFD60A', '#FF4DB8'], avatar: ['#B57BFF', '#FF4DB8'], settings: ['#5CE1FF', '#B57BFF'] }, font: 'ui-monospace, "SF Mono", Menlo, monospace', lr: 0, lb: 0,
     dark: mkP('#1B1035', '#2B1B55', '#F4EEFF', { l2: 'rgba(244,238,255,.68)', l3: 'rgba(244,238,255,.34)', sep: 'rgba(244,238,255,.24)', fill: 'rgba(244,238,255,.12)', glass: 'rgba(43,27,85,.94)', gb: 'rgba(0,0,0,.7)', sh: '4px 4px 0 rgba(0,0,0,.6)', red: '#FF4D6A', green: '#5CFF9D', pur: '#B57BFF' }) },
   // v1.54 : 4 esthétiques en plus
-  cosmos: { emo: '🌌', force: 'dark', acc: ['#9D8CFF', '#9D8CFF'], onacc: '#0B0820', halo: ['#7B5CFF', '#28C8FF'], halos: { workout: ['#7B5CFF', '#28C8FF'], progress: ['#28C8FF', '#5CFFC8'], nutrition: ['#FF6BD5', '#7B5CFF'], avatar: ['#B45CFF', '#FF6BD5'], settings: ['#3A4BFF', '#9D8CFF'] }, font: 'ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif', lr: 22, lb: 999,
+  cosmos: { sc: [null, ['#2B2566', '#7B5CFF', '#6FD3FF']], emo: '🌌', force: 'dark', acc: ['#9D8CFF', '#9D8CFF'], onacc: '#0B0820', halo: ['#7B5CFF', '#28C8FF'], halos: { workout: ['#7B5CFF', '#28C8FF'], progress: ['#28C8FF', '#5CFFC8'], nutrition: ['#FF6BD5', '#7B5CFF'], avatar: ['#B45CFF', '#FF6BD5'], settings: ['#3A4BFF', '#9D8CFF'] }, font: 'ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif', lr: 22, lb: 999,
     dark: mkP('#05041A', '#100E2C', '#EEEAFF', { l2: 'rgba(225,220,255,.64)', l3: 'rgba(225,220,255,.32)', sep: 'rgba(160,140,255,.18)', fill: 'rgba(157,140,255,.14)', glass: 'rgba(16,14,44,.72)', gb: 'rgba(157,140,255,.28)', sh: '0 10px 36px rgba(40,20,120,.45)', red: '#FF5C7A', green: '#5CFFC8', pur: '#C89CFF' }) },
-  zen: { emo: '⛩️', force: null, acc: ['#C8302A', '#E5483B'], onacc: '#fff', halo: ['#E5483B', '#F2D7C9'], halos: { workout: ['#E5483B', '#F2D7C9'], progress: ['#6E8B5E', '#E8E0C8'], nutrition: ['#D9A441', '#E5483B'], avatar: ['#B56FA3', '#F2D7C9'], settings: ['#8A8378', '#E5483B'] }, font: '"Hiragino Mincho ProN", "Songti SC", "Yu Mincho", ui-serif, Georgia, serif', lr: 4, lb: 4,
+  zen: { sc: [['#EFDFD2', '#D99A8E', '#B92B26'], ['#43302A', '#93433A', '#EE5A4C']], emo: '⛩️', force: null, acc: ['#C8302A', '#E5483B'], onacc: '#fff', halo: ['#E5483B', '#F2D7C9'], halos: { workout: ['#E5483B', '#F2D7C9'], progress: ['#6E8B5E', '#E8E0C8'], nutrition: ['#D9A441', '#E5483B'], avatar: ['#B56FA3', '#F2D7C9'], settings: ['#8A8378', '#E5483B'] }, font: '"Hiragino Mincho ProN", "Songti SC", "Yu Mincho", ui-serif, Georgia, serif', lr: 4, lb: 4,
     light: mkP('#F4EEE2', '#FFFCF5', '#1F1B16', { l2: 'rgba(31,27,22,.6)', l3: 'rgba(31,27,22,.3)', sep: 'rgba(31,27,22,.13)', fill: 'rgba(120,90,60,.08)', glass: 'rgba(255,252,245,.84)', gb: 'rgba(31,27,22,.12)', sh: '0 4px 18px rgba(80,60,30,.08)', red: '#C8302A', green: '#4E7D4A', pur: '#7A4E8C' }),
     dark: mkP('#12100D', '#1E1B16', '#F1EADB', { l2: 'rgba(241,234,219,.62)', l3: 'rgba(241,234,219,.3)', sep: 'rgba(241,234,219,.14)', fill: 'rgba(241,234,219,.08)', glass: 'rgba(30,27,22,.82)', gb: 'rgba(241,234,219,.12)', sh: '0 4px 18px rgba(0,0,0,.5)', red: '#E5483B', green: '#7FAE6F', pur: '#B58CC4' }) },
-  glace: { emo: '❄️', force: null, acc: ['#1E9AD6', '#5CC8F2'], onacc: ['#fff', '#04202E'], halo: ['#7FD8FF', '#C7E9FF'], halos: { workout: ['#7FD8FF', '#C7E9FF'], progress: ['#7FFFE0', '#7FD8FF'], nutrition: ['#B8C8FF', '#E6F6FF'], avatar: ['#C7B8FF', '#7FD8FF'], settings: ['#A8C4D6', '#7FD8FF'] }, font: '"Avenir Next", -apple-system, system-ui, sans-serif', lr: 22, lb: 999,
+  glace: { sc: [['#D3ECF9', '#7CC5EA', '#157DB4'], ['#143C52', '#2E86B4', '#8AE2FF']], emo: '❄️', force: null, acc: ['#1E9AD6', '#5CC8F2'], onacc: ['#fff', '#04202E'], halo: ['#7FD8FF', '#C7E9FF'], halos: { workout: ['#7FD8FF', '#C7E9FF'], progress: ['#7FFFE0', '#7FD8FF'], nutrition: ['#B8C8FF', '#E6F6FF'], avatar: ['#C7B8FF', '#7FD8FF'], settings: ['#A8C4D6', '#7FD8FF'] }, font: '"Avenir Next", -apple-system, system-ui, sans-serif', lr: 22, lb: 999,
     light: mkP('#EAF4FA', '#FAFDFF', '#0E2A3B', { l2: 'rgba(14,42,59,.6)', l3: 'rgba(14,42,59,.3)', sep: 'rgba(30,120,170,.14)', fill: 'rgba(30,154,214,.1)', glass: 'rgba(240,249,255,.78)', gb: 'rgba(255,255,255,.95)', sh: '0 10px 30px rgba(30,120,170,.14)', red: '#E5484D', green: '#1FA37A', pur: '#7A6BE0' }),
     dark: mkP('#04111A', '#0C2231', '#E8F6FF', { l2: 'rgba(232,246,255,.62)', l3: 'rgba(232,246,255,.3)', sep: 'rgba(120,210,255,.16)', fill: 'rgba(92,200,242,.12)', glass: 'rgba(8,28,42,.74)', gb: 'rgba(160,225,255,.22)', sh: '0 10px 30px rgba(0,0,0,.5)', red: '#FF6369', green: '#4FE0B0', pur: '#A99CFF' }) },
-  luxe: { emo: '👑', force: 'dark', acc: ['#D4AF37', '#D4AF37'], onacc: '#1A1406', halo: ['#D4AF37', '#5A4A1A'], halos: { workout: ['#D4AF37', '#5A4A1A'], progress: ['#E8D48A', '#3A5A40'], nutrition: ['#D4AF37', '#7A1F2B'], avatar: ['#B8962E', '#3A2A5A'], settings: ['#6E6250', '#D4AF37'] }, font: 'Optima, "Avenir Next", "Gill Sans", -apple-system, system-ui, sans-serif', lr: 3, lb: 3,
+  luxe: { sc: [null, ['#3B321C', '#8F772C', '#F0D26A']], emo: '👑', force: 'dark', acc: ['#D4AF37', '#D4AF37'], onacc: '#1A1406', halo: ['#D4AF37', '#5A4A1A'], halos: { workout: ['#D4AF37', '#5A4A1A'], progress: ['#E8D48A', '#3A5A40'], nutrition: ['#D4AF37', '#7A1F2B'], avatar: ['#B8962E', '#3A2A5A'], settings: ['#6E6250', '#D4AF37'] }, font: 'Optima, "Avenir Next", "Gill Sans", -apple-system, system-ui, sans-serif', lr: 3, lb: 3,
     dark: mkP('#0A0907', '#15120D', '#F3EBDD', { l2: 'rgba(243,235,221,.62)', l3: 'rgba(243,235,221,.3)', sep: 'rgba(212,175,55,.2)', fill: 'rgba(212,175,55,.1)', glass: 'rgba(21,18,13,.84)', gb: 'rgba(212,175,55,.34)', sh: '0 8px 30px rgba(0,0,0,.7)', red: '#E0525E', green: '#8FBF7F', pur: '#B89CD8' }) },
 };
 const LOOK_ORDER = ['classic', 'beast', 'clean', 'neon', 'jurassic', 'mono', 'retro', 'cosmos', 'zen', 'glace', 'luxe'];
@@ -256,6 +256,8 @@ function applyTheme() {
     put('--lf', L.font); put('--lr', L.lr + 'px'); put('--lb', L.lb + 'px');
     if (lookAccOn()) put('--onacc', Array.isArray(L.onacc) ? L.onacc[dark ? 1 : 0] : L.onacc);
   }
+  // v1.87 : dégradé du bonhomme (minimum, milieu, maximum) assorti à l'esthétique ; sinon tiré de la couleur d'accent (style.css)
+  if (lookAccOn()) L.sc[dark ? 1 : 0].forEach((c, i) => put('--sc' + i, c));
   const accent = lookAccOn() ? L.acc[dark ? 1 : 0] : S.settings.accent;
   root.style.setProperty('--accent', accent);
   root.lang = S.settings.lang;
@@ -2021,12 +2023,12 @@ A.exDetail = d => {
     if (sess.length && !noRecords(id)) {
       h += sec(t('records')) + `<div class="stats">${stat(rec.e1rm ? kw(rec.e1rm) : '–', t('e1rm'))}${stat(kw(rec.maxW), t('maxLoad'))}${stat(rec.bestSet ? nw(rec.bestSet.w) + '×' + rec.bestSet.r : '–', t('bestSet'))}</div>`;
       h += goalRow(id, rec.e1rm);
-      h += strengthHtml(e, rec); // v1.38
       if (lightOn(id)) h += `<p class="foot acc">${t('stallActive')}</p>`;
       else if (E.stall(sess)) h += `<p class="foot">${t('stallEx')}</p>`;
       const pts = [...sess].reverse().map(s => ({ x: s.date, y: E.bestE1rm(s.sets) })).filter(p => p.y > 0);
       h += sec(t('e1rmEvolution')) + `<div class="group chart">${lineChart(pts)}</div>`;
     }
+    if (sess.length) h += strengthHtml(e); // v1.38, v1.87 : aussi pour les exercices assistés ou chronométrés
     const rir = rirTarget(e, null);
     if (rir) h += sec(t('effortSec')) + `<div class="group">${row({ title: `<b class="acc">${rirTxt(rir)}</b>`, sub: t(rir[0] === 2 ? 'rirHeavy' : e.category === 'compound' ? 'rirComp' : 'rirIso'), a: 'rirInfo', data: { id }, chev: true, cls: 'wrap-sub' })}</div>`;
     const rm = autoRest(e, defRange(e).min), rs = autoRest(e, defRange(e).min, null, mySex()); // v1.71 : repos conseillé (rm = valeur homme)
@@ -2271,16 +2273,20 @@ function weekData() {
 }
 const lvlOf = (wd, k) => wd.per[k] ? 'p' + E.progLvl(wd.per[k].r) : (wd.done[k] > 0 ? 'px' : 'p0');
 const lvlMap = wd => Object.fromEntries(Object.keys(MUSCLES).map(k => [k, lvlOf(wd, k)]));
-// v1.85 : échelle de couleurs continue de 1 à 100 % (rose → violet → bleu → vert, sans orange), pour les séries et la récupération
-const SCALE = [[0, 244, 63, 94], [25, 217, 70, 239], [50, 139, 92, 246], [75, 14, 165, 233], [100, 16, 185, 129], [150, 4, 120, 87]];
-function scaleCol(p) {
-  const v = Math.max(0, Math.min(150, p)), i = Math.max(1, SCALE.findIndex(s => s[0] >= v)), [a, ...x] = SCALE[i - 1], [b, ...y] = SCALE[i];
+// v1.87 : couleur d'un % entre --sc0 (minimum), --sc1 (milieu) et --sc2 (maximum), posées par applyTheme() selon l'esthétique
+const scaleCol = p => { const v = Math.max(0, Math.min(100, p)), hi = v > 50; return `color-mix(in srgb, var(--sc${hi ? 2 : 1}) ${Math.round(hi ? 2 * v - 100 : 2 * v)}%, var(--sc${hi ? 1 : 0}))`; };
+const SCALE_BG = 'linear-gradient(90deg, var(--sc0), var(--sc1), var(--sc2))';
+// Rangs : couleurs de la 1.86 gardées à part (Valentin : « pour les rangs c'est autre chose »)
+const RANK_SC = [[0, 244, 63, 94], [25, 217, 70, 239], [50, 139, 92, 246], [75, 14, 165, 233], [100, 16, 185, 129]];
+const RANK_BG = `linear-gradient(90deg, ${RANK_SC.map(s => `rgb(${s.slice(1).join(', ')}) ${s[0]}%`).join(', ')})`;
+function rankCol(p) {
+  const v = Math.max(0, Math.min(100, p)), i = Math.max(1, RANK_SC.findIndex(s => s[0] >= v)), [a, ...x] = RANK_SC[i - 1], [b, ...y] = RANK_SC[i];
   return `rgb(${x.map((c, j) => Math.round(c + (y[j] - c) * (v - a) / (b - a))).join(', ')})`;
 }
 // Barre d'échelle : mark = % du muscle choisi ; ready = seuil « prêt » de la récupération
 const scaleBar = ({ mark = null, ready = null, ticks = null } = {}) => {
   const at = p => `left:${Math.max(0, Math.min(100, p))}%`;
-  return `<div class="scale"><div class="scale-bar" style="background:linear-gradient(90deg, ${SCALE.filter(s => s[0] <= 100).map(s => `${scaleCol(s[0])} ${s[0]}%`).join(', ')})">${ready == null ? '' : `<i class="scale-ready" style="${at(ready)}"></i>`}${mark == null ? '' : `<i class="scale-mark" style="${at(mark)};background:${scaleCol(mark)}"></i>`}</div>
+  return `<div class="scale"><div class="scale-bar" style="background:${ticks ? RANK_BG : SCALE_BG}">${ready == null ? '' : `<i class="scale-ready" style="${at(ready)}"></i>`}${mark == null ? '' : `<i class="scale-mark" style="${at(mark)};background:${scaleCol(mark)}"></i>`}</div>
     <div class="scale-tk">${ticks ? ticks.map(([p, l]) => `<span class="mid" style="${at(p)}">${l}</span>`).join('') + '</div></div>' : `<span style="left:0">1 %</span>${ready == null ? `<span style="left:50%">50 %</span>` : `<span class="scale-rd" style="${at(ready)}">${t('scaleReady', ready)}</span>`}<span style="left:100%">100 %</span></div></div>`}`;
 };
 function ring(pct, big, small = '', col = '') {
@@ -2288,7 +2294,7 @@ function ring(pct, big, small = '', col = '') {
   return `<div class="ring p${E.progLvl(pct / 100)}" role="img" aria-label="${pct} %"><svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="${r}"/><circle class="ring-fg" cx="32" cy="32" r="${r}" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}"${col && v ? ` style="stroke:${col}"` : ''}/></svg><span class="ring-t"><b>${big}</b>${small ? `<small>${small}</small>` : ''}</span></div>`;
 }
 const fillMap = wd => Object.fromEntries(Object.entries(wd.per).filter(([, x]) => x.r > 0).map(([m, x]) => [m, scaleCol(100 * x.r)]));
-const pgLegend = mark => scaleBar({ mark }) + `<div class="legend pg-legend"><span><i class="lg" style="background:${scaleCol(150)}"></i>${t('lgP4')}</span><span><i class="lg px"></i>${t('lgPx')}</span></div>`;
+const pgLegend = mark => scaleBar({ mark }) + `<div class="legend pg-legend"><span><i class="lg px"></i>${t('lgPx')}</span></div>`;
 function weekHero(ws, thisWeek) {
   const sw = `<div class="pad"><div class="seg wk-seg">${WKVIEWS.map(([k, l]) => `<button class="${wkView === k ? 'on' : ''}" data-a="wkView" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
   if (wkView === 'rec') return sw + recoveryHtml();
@@ -6596,37 +6602,65 @@ function ivStop() { clearInterval(ivTimer); ivTimer = null; iv.run = null; try {
 // ================= Niveaux de force (repères approximatifs, 1RM estimé ÷ poids de corps) =================
 const SL_N = ['slBeg', 'slNov', 'slInt', 'slAdv', 'slEli'];
 const slRound = kg => { const q = kg < 30 ? 0.5 : 2.5; return Math.ceil(kg / q) * q; }; // petites charges : paliers de 0,5 kg
-function slOf(id, e1rm) {
-  const s = SL[id], bw = latestBw(); if (!s || !bw || !e1rm) return null;
-  const st = s[mySex() === 'f' ? 'f' : 'm'], r = e1rm / bw; let lv = -1; st.forEach((v, i) => { if (r >= v) lv = i; });
-  return { r, lv, st, bw, est: !!s.est, next: lv < 4 ? slRound(st[lv + 1] * bw) : null };
+// v1.87 : meilleure série d'un exercice, dans l'unité de son repère (voir strength.js). Séries longues : Epley jusqu'à 30 reps, marqué « ≈ » au-delà de 12.
+function slBest(id) {
+  const s = SL[id], bw = latestBw(), ex = exById(id); if (!s || !bw || !ex) return null;
+  let b = null;
+  for (const ss of E.sessionsFor(S.workouts, id)) for (const x of ss.sets) {
+    const w = +x.w || 0, n = Math.min(30, +x.r || 0), ep = n > 1 ? 1 + n / 30 : 1; if (!n) continue;
+    let r = 0, v = 0; // r = valeur comparée aux seuils, v = valeur affichée
+    if (s.k === 'reps') r = v = s.frac && w > 0 ? 30 * ((1 + w / (bw * s.frac)) * (1 + n / 30) - 1) : +x.r;
+    else if (s.k === 'sec') r = v = +x.r;
+    else if (s.k === 'hand') { r = w / bw; v = w; }
+    else if (s.k === 'bw') { const tot = (ex.assist ? bw - w : bw + w) * ep; r = tot / bw; v = tot - bw; }
+    else { v = E.epley(w, n) || w * (1 + n / 30); r = v / bw; }
+    if (r > 0 && (!b || r > b.r)) b = { r, v, long: n > 12 && s.k !== 'reps' && s.k !== 'sec' };
+  }
+  return b;
+}
+function slOf(id) {
+  const s = SL[id], b = slBest(id); if (!b) return null;
+  const bw = latestBw(), st = s[mySex() === 'f' ? 'f' : 'm']; let lv = -1; st.forEach((v, i) => { if (b.r >= v) lv = i; });
+  return { ...b, k: s.k || '', lv, st, bw, est: !!s.est || b.long, next: lv < 4 ? st[lv + 1] : null };
+}
+// Meilleure perf et palier suivant, écrits dans l'unité du repère
+const slVal = x => x.k === 'reps' ? tn('nReps', Math.round(x.v)) : x.k === 'sec' ? `${Math.round(x.v)} s` : x.k === 'hand' ? t('slvHand', nf(x.v, 1))
+  : x.k === 'bw' ? t(x.v >= 0 ? 'slvBw' : 'slvBwNeg', nf(Math.abs(x.v), 1)) : `${kw(x.v)} (${nf(x.r, 2)} × ${t('slBw')})`;
+function slNextTxt(x) {
+  if (x.next == null) return '';
+  const n = t(SL_N[x.lv + 1]);
+  if (x.k === 'reps') return t('mrkNextR', n, tn('nReps', Math.ceil(x.next)));
+  if (x.k === 'sec') return t('mrkNextR', n, Math.ceil(x.next) + ' s');
+  if (x.k === 'hand') return t('mrkNextH', n, nf(slRound(x.next * x.bw), 1));
+  if (x.k === 'bw') { const kg = slRound(Math.max(0, x.next - 1) * x.bw), reps = Math.ceil(30 * (x.next - 1)); return reps <= 1 ? t('mrkNextBw0', n) : reps <= 30 ? t('mrkNextBw', n, reps, nf(kg, 1)) : t('mrkNextBwK', n, nf(kg, 1)); }
+  return t('mrkNext', n, nf(slRound(x.next * x.bw), 1));
 }
 const slPos = x => Math.max(0, Math.min(100, x.lv < 0 ? 10 * x.r / x.st[0] : x.lv >= 4 ? 90 + 10 * Math.min(1, (x.r - x.st[4]) / (x.st[4] - x.st[3])) : 20 * x.lv + 10 + 20 * (x.r - x.st[x.lv]) / (x.st[x.lv + 1] - x.st[x.lv])));
 const slBar = x => `<div class="sl-bar">${SL_N.map((n, i) => `<span class="${i <= x.lv ? 'on' : ''}">${t(n)}</span>`).join('')}<i style="left:${f1(slPos(x))}%"></i></div>`;
-function strengthHtml(e, rec) {
+function strengthHtml(e) {
   if (!SL[e.id]) return '';
-  const x = slOf(e.id, rec.e1rm);
+  const x = slOf(e.id);
   if (!x) return sec(t('slSec')) + `<div class="group"><div class="empty">${t(latestBw() ? 'slNoRec' : 'slNoBw')}</div></div>`;
-  return sec(t('slSec')) + `<div class="group sl-card"><div class="row"><div class="row-main"><div class="row-title"><b class="acc">${x.lv < 0 ? t('slBelow') : t(SL_N[x.lv])}</b> · <span class="mono">${nf(x.r, 2)} × ${t('slBw')}</span></div><div class="row-sub">${x.next ? t('slNext', t(SL_N[x.lv + 1]), nf(x.next)) : t('slTop')}</div></div></div>${slBar(x)}</div><p class="foot">${t('slFoot', nf(x.bw))}${x.est ? ' ' + t('mrkEstFoot') : ''}</p>`;
+  return sec(t('slSec')) + `<div class="group sl-card"><div class="row"><div class="row-main"><div class="row-title"><b class="acc">${x.est ? '≈ ' : ''}${mrkName(x)}</b> · <span class="mono">${slVal(x)}</span></div><div class="row-sub wrap">${x.next == null ? t('slTop') : slNextTxt(x)}</div></div></div>${slBar(x)}</div><p class="foot">${t('slFoot', nf(x.bw))}${x.est ? ' ' + t('mrkEstFoot') : ''}</p>`;
 }
 A.slOpen = () => openSheet(() => {
   let h = sheetHead(t('slSec'), '', doneBtn()) + '<div class="sheet-body">';
   if (!latestBw()) h += `<p class="foot top">${t('slNoBw')}</p>`;
-  h += `<div class="group top">${SL_MAIN.map(id => { const r = E.records(E.sessionsFor(S.workouts, id)), x = slOf(id, r.e1rm); return `<button class="row sl-row" data-a="exDetail" data-id="${id}"><div class="row-main"><div class="row-title">${esc(exName(id))}</div><div class="row-sub">${x ? `${x.lv < 0 ? t('slBelow') : t(SL_N[x.lv])} · ${kw(r.e1rm)} (${nf(x.r, 2)} × ${t('slBw')})` : r.e1rm ? kw(r.e1rm) : t('slNoData')}</div>${x ? slBar(x) : ''}</div><span class="chev">${ic.chev}</span></button>`; }).join('')}</div>`;
+  h += `<div class="group top">${SL_MAIN.map(id => { const x = slOf(id); return `<button class="row sl-row" data-a="exDetail" data-id="${id}"><div class="row-main"><div class="row-title">${esc(exName(id))}</div><div class="row-sub">${x ? `${x.est ? '≈ ' : ''}${mrkName(x)} · ${slVal(x)}` : t('slNoData')}</div>${x ? slBar(x) : ''}</div><span class="chev">${ic.chev}</span></button>`; }).join('')}</div>`;
   return h + `<p class="foot">${t('slFoot', nf(latestBw()))}</p></div>`;
 });
 
 // ================= Rangs par muscle (v1.86) =================
-// Rang d'un muscle = meilleur niveau de force parmi les exercices qui le ciblent (coefficient 1) et qui ont un repère dans strength.js.
-// On compare des niveaux (position 0 à 100 entre Débutant et Élite), jamais des kilos : sinon les jambes gagneraient toujours.
+// Rang d'un muscle = meilleur niveau parmi les exercices faits qui le ciblent (coefficient 1) et qui ont un repère dans strength.js.
+// Aucun exercice direct : on prend ceux où il aide (0,5, sinon 0,25), marqués « indirect ». On compare des niveaux (position 0 à 100
+// entre Débutant et Élite), jamais des kilos : sinon les jambes gagneraient toujours.
 function muscleRanks() {
   if (!latestBw()) return [];
   const best = {};
   for (const id of new Set(S.workouts.flatMap(w => w.exercises.map(e => e.exId)))) {
-    if (!SL[id]) continue;
-    const ex = exById(id), e1 = E.records(E.sessionsFor(S.workouts, id)).e1rm, x = ex && slOf(id, e1); if (!x) continue;
-    const pos = slPos(x);
-    for (const m of Object.keys(MUSCLES)) if (E.coefOf(ex, m) === 1 && !(best[m]?.pos >= pos)) best[m] = { m, id, e1, x, pos };
+    const x = SL[id] && slOf(id); if (!x) continue;
+    const pos = slPos(x), ex = exById(id);
+    for (const m of E.coefMuscles(ex)) { const c = E.coefOf(ex, m), b = best[m]; if (c && (!b || c > b.c || (c === b.c && pos > b.pos))) best[m] = { m, id, x, pos, c, est: x.est || c < 1 }; }
   }
   return Object.values(best).sort((a, b) => b.pos - a.pos);
 }
@@ -6639,16 +6673,16 @@ function mrkHow(m) {
 function ranksHtml() {
   let h = `<p class="foot rec-how">${t('mrkHow')}</p>`;
   if (!latestBw()) return h + `<div class="group"><div class="empty">${t('slNoBw')}</div></div>`;
-  const list = muscleRanks(), fill = Object.fromEntries(list.map(r => [r.m, scaleCol(r.pos)]));
-  h += `<div class="group rcb mrk-body"><div class="anat">${['front', 'back'].map(v => `<figure>${bodySvg(v, { fill, act: 'mrkTap' })}</figure>`).join('')}</div>${scaleBar({ ticks: [[10, t('slBeg')], [50, t('slInt')], [90, t('slEli')]] })}</div>`;
-  const a = list[0], z = list.at(-1), short = m => esc(L(MUSCLES[m]).replace(/ \(.*/, ''));
-  if (list.length >= 3 && a.pos - z.pos >= 10) h += `<div class="stats two mrk-top"><div class="stat"><b>${short(a.m)}</b><span>${t('mrkStrong')}</span></div><div class="stat"><b>${short(z.m)}</b><span>${t('mrkLate')}</span></div></div>`;
-  h += sec(t('mrkList')) + (list.length ? `<div class="group mrk-list">${list.map((r, i) => `<button class="mrk-row" data-a="exDetail" data-id="${esc(r.id)}"><span class="mrk-n mono">${i + 1}</span><span class="mrk-m">${esc(L(MUSCLES[r.m]))}</span><b class="mrk-l">${r.x.est ? '≈ ' : ''}${mrkName(r.x)}</b><span class="rec-bar"><i style="width:${Math.max(4, r.pos)}%;background:${scaleCol(r.pos)}"></i></span><small>${esc(exName(r.id))} · ${kw(r.e1)} (${nf(r.x.r, 2)} × ${t('slBw')})${r.x.next ? ' · ' + t('mrkNext', t(SL_N[r.x.lv + 1]), nf(r.x.next, 1)) : ''}</small></button>`).join('')}</div>` : `<div class="group"><div class="empty">${t('mrkNone')}</div></div>`);
+  const list = muscleRanks(), fill = Object.fromEntries(list.map(r => [r.m, rankCol(r.pos)]));
+  h += `<div class="group rcb mrk-body"><div class="anat">${['front', 'back'].map(v => `<figure>${bodySvg(v, { lvl: {}, fill, act: 'mrkTap' })}</figure>`).join('')}</div>${scaleBar({ ticks: [[10, t('slBeg')], [50, t('slInt')], [90, t('slEli')]] })}</div>`;
+  const dir = list.filter(r => r.c === 1), a = dir[0], z = dir.at(-1), short = m => esc(L(MUSCLES[m]).replace(/ \(.*/, ''));
+  if (dir.length >= 3 && a.pos - z.pos >= 10) h += `<div class="stats two mrk-top"><div class="stat"><b>${short(a.m)}</b><span>${t('mrkStrong')}</span></div><div class="stat"><b>${short(z.m)}</b><span>${t('mrkLate')}</span></div></div>`;
+  h += sec(t('mrkList')) + (list.length ? `<div class="group mrk-list">${list.map((r, i) => `<button class="mrk-row" data-a="exDetail" data-id="${esc(r.id)}"><span class="mrk-n mono">${i + 1}</span><span class="mrk-m">${esc(L(MUSCLES[r.m]))}</span><b class="mrk-l">${r.est ? '≈ ' : ''}${mrkName(r.x)}</b><span class="rec-bar"><i style="width:${Math.max(4, r.pos)}%;background:${rankCol(r.pos)}"></i></span><small>${esc(exName(r.id))}${r.c < 1 ? ` (${t('mrkInd')})` : ''} · ${slVal(r.x)}${r.x.next == null ? '' : ' · ' + slNextTxt(r.x)}</small></button>`).join('')}</div>` : `<div class="group"><div class="empty">${t('mrkNone')}</div></div>`);
   const got = new Set(list.map(r => r.m)), miss = Object.keys(MUSCLES).filter(m => !got.has(m)).map(m => [m, mrkHow(m)]).filter(x => x[1].length);
   if (miss.length) h += sec(t('mrkMiss')) + `<div class="group">${miss.map(([m, ids]) => row({ title: esc(L(MUSCLES[m])), sub: esc(ids.map(exName).join(', ')), a: 'exDetail', data: { id: ids[0] }, chev: true })).join('')}</div>`;
   return h + `<p class="foot">${t('mrkFoot', nf(latestBw()))}${knownSex() ? '' : ' ' + t('mrkSex')}</p>`;
 }
-A.mrkTap = d => { const r = muscleRanks().find(x => x.m === d.k); toast(`${L(MUSCLES[d.k]) || d.k} · ${r ? (r.x.est ? '≈ ' : '') + mrkName(r.x) : t('mrkNo')}`); };
+A.mrkTap = d => { const r = muscleRanks().find(x => x.m === d.k); toast(`${L(MUSCLES[d.k]) || d.k} · ${r ? (r.est ? '≈ ' : '') + mrkName(r.x) : t('mrkNo')}`); };
 
 // ================= Tendance du poids + masse grasse estimée =================
 function bodyFat(b) {

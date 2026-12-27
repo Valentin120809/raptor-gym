@@ -849,12 +849,13 @@ svg.body .m.p1 { fill: url(#gp1); }
 svg.body .m.p2 { fill: url(#gp2); }
 svg.body .m.p3 { fill: url(#gp3); }
 svg.body .m.p4 { fill: url(#gp4); }
-svg.body .m.px { fill: color-mix(in srgb, var(--accent) 38%, transparent); }
+svg.body .m.px { fill: color-mix(in srgb, var(--label) 11%, transparent); stroke: color-mix(in srgb, var(--label) 55%, transparent); stroke-dasharray: 3 2; }
 .lg.p1, .mrow-f.p1 { background: linear-gradient(135deg, var(--p1a), var(--p1b)); }
 .lg.p2, .mrow-f.p2 { background: linear-gradient(135deg, var(--p2a), var(--p2b)); }
 .lg.p3, .mrow-f.p3 { background: linear-gradient(135deg, var(--p3a), var(--p3b)); }
 .lg.p4, .mrow-f.p4 { background: linear-gradient(135deg, var(--p4a), var(--p4b)); }
-.lg.px, .mrow-f.px { background: color-mix(in srgb, var(--accent) 38%, transparent); }
+.lg.px { background: color-mix(in srgb, var(--label) 11%, transparent); border: 1px dashed color-mix(in srgb, var(--label) 55%, transparent); box-sizing: border-box; }
+.mrow-f.px { background: color-mix(in srgb, var(--label) 38%, transparent); }
 .mrow-f.p0 { background: none; }
 svg.body.pg .m.on { stroke: color-mix(in srgb, var(--label) 55%, transparent); stroke-width: 2; }
 svg.body.zoom.pg .m:not(.on) { opacity: .4; }
@@ -1443,7 +1444,7 @@ html:not(.dark) #halo { opacity: .7; }
 .rec-v { text-align: right; font-size: .85rem; color: var(--label2); }
 .rec-row small { grid-column: 1 / -1; font-size: .74rem; color: var(--label2); }
 .rec-w { grid-column: 1 / -1; font-size: .8rem; font-weight: 600; margin-top: 2px; }
-.rec-w.r1 { color: var(--red); } .rec-w.r2 { color: var(--label); } .rec-w.r3, .rdy-ok { color: var(--green); }
+.rec-w.r3 { color: var(--accent); } .rdy-ok { color: var(--green); }
 .rec-how { margin-bottom: 10px; }
 
 /* Tuiles de stats (statistiques, régularité, import) */
@@ -2144,3 +2145,5 @@ html[data-look] :is(.boss-card, .boss-hit) { border-radius: var(--lr, 22px); }
 .mrk-top .stat b { font-size: 1.05rem; }
 .scale-tk .scale-rd { transform: translateX(-80%); }
 .rcb > .scale::before { display: none; }
+/* v1.87 : dégradé par défaut, tiré de la couleur d'accent (chaque esthétique pose le sien : LOOKS[x].sc) */
+:root { --sc0: color-mix(in srgb, var(--accent) 20%, var(--card)); --sc1: color-mix(in srgb, var(--accent) 58%, var(--card)); --sc2: var(--accent); }
