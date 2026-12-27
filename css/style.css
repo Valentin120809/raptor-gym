@@ -24,10 +24,10 @@ html, body { margin: 0; background: var(--bg); color: var(--label); }
 body {
   font: 1rem/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
-  min-height: 100vh; padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  min-height: 100vh; padding-bottom: calc(var(--tabb) + 94px);
   overscroll-behavior-y: none;
 }
-body.has-timer { padding-bottom: calc(172px + env(safe-area-inset-bottom)); }
+body.has-timer { padding-bottom: calc(var(--tabb) + 162px); }
 body.noscroll { overflow: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; }
@@ -103,7 +103,7 @@ label.row { cursor: pointer; }
 /* Barre d'onglets flottante */
 .tabbar {
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 20;
-  bottom: calc(10px + env(safe-area-inset-bottom)); width: min(calc(100% - 24px), 520px);
+  bottom: var(--tabb); width: min(calc(100% - 42px), 520px); /* v1.90 : placée comme les barres d'iOS */
   display: flex; padding: 5px; border-radius: 999px;
 }
 .tabbar button {
@@ -115,7 +115,7 @@ label.row { cursor: pointer; }
 .tabbar button.on { color: var(--accent); background: var(--fill); }
 
 /* Minuteur de repos flottant */
-#timer { position: fixed; left: 50%; transform: translateX(-50%); z-index: 19; bottom: calc(82px + env(safe-area-inset-bottom)); width: min(calc(100% - 24px), 520px); }
+#timer { position: fixed; left: 50%; transform: translateX(-50%); z-index: 19; bottom: calc(var(--tabb) + 72px); width: min(calc(100% - 24px), 520px); }
 .timer-pill { position: relative; display: flex; align-items: center; gap: 6px; padding: 7px; border-radius: 999px; overflow: hidden; }
 .tfill { position: absolute; left: 0; top: 0; bottom: 0; background: color-mix(in srgb, var(--accent) 22%, transparent); transition: width .5s linear; pointer-events: none; }
 .tmid { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
@@ -1454,13 +1454,6 @@ html:not(.dark) #halo { opacity: .7; }
 .stt b { display: block; font-size: 1.12rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stt span { display: block; font-size: .7rem; color: var(--label2); line-height: 1.2; margin-top: 2px; }
 .seg.sm button { font-size: .8rem; }
-.reg-box { padding: 12px 10px 12px; margin-top: 12px; }
-.reg-svg { width: 100%; height: auto; display: block; stroke: none; }
-.reg-svg text { font-size: 5px; fill: var(--label2); }
-.reg-svg .rg0, .rgl0 { fill: var(--fill); background: var(--fill); }
-.reg-svg .rg1, .rgl1 { fill: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 45%, transparent); }
-.reg-svg .rg2, .rgl2 { fill: color-mix(in srgb, var(--accent) 75%, transparent); background: color-mix(in srgb, var(--accent) 75%, transparent); }
-.reg-svg .rg3, .rgl3 { fill: var(--accent); background: var(--accent); }
 
 /* Nutrition : semaine en anneaux */
 .wr-row { display: flex; justify-content: space-between; padding: 2px 18px 10px; }
@@ -1488,7 +1481,7 @@ html:not(.dark) #halo { opacity: .7; }
 @media (prefers-reduced-motion: reduce) {
   .sb *, .adv.now, .sb-ch.win, :root[data-season] .tabbar::before { animation: none !important; }
 }
-.wt > * + *::before, .rec-list > * + *::before, .reg-box > * + *::before { display: none; }
+.wt > * + *::before, .rec-list > * + *::before, .ym-box > * + *::before { display: none; }
 
 /* ===== v1.38 : IA, Open Food Facts, photos d'exercices, récupération, Ton année, minuteur, niveaux de force, courses ===== */
 .warn { color: #C98A00; }
@@ -2026,7 +2019,7 @@ body.noscroll #upd { display: none; }
 .sg-prio, .sg-more .txt { display: inline-flex; align-items: center; gap: 6px; }
 .sg-more { text-align: center; }
 .sg-prio svg, .sg-more svg { width: 18px; height: 18px; }
-.sg-go { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); z-index: 5; }
+.sg-go { position: sticky; bottom: calc(var(--tabb) + 86px); z-index: 5; }
 .sg-go .btn-primary { box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
 .sg-row .icon-btn { flex: none; }
 .sg-row .sg-x { color: var(--label2); }
@@ -2240,3 +2233,42 @@ html.dark .sheet .ex-fact { background: #2c2c2e; }
 @keyframes dotpop { from { transform: scale(0); } }
 @keyframes dotwave { 0%, 30%, 100% { transform: none; } 15% { transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) { .fl-sparks, .fl-snow { display: none; } }
+
+/* ---------- v1.90 ---------- */
+:root { --tabb: max(10px, calc(env(safe-area-inset-bottom, 0px) - 12px)); }
+/* Haut de l'appli : le décor part de la couleur de la zone de l'heure (plus de bande), et le contenu s'y fond en défilant */
+#halo, #lookfx { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 90px); mask-image: linear-gradient(to bottom, transparent 0, #000 90px); }
+body::after { content: ''; position: fixed; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top, 0px) + 14px); background: linear-gradient(var(--bg) 20%, transparent); z-index: 9; pointer-events: none; }
+/* Corps : les deux bandes d'onglets rapprochées, séparées par une barre fine */
+.wk-pad { padding-top: 0; padding-bottom: 0; margin-top: 0; }
+.wk-pad::before { content: ''; display: block; height: 1px; margin: 6px 28px; background: color-mix(in srgb, var(--label) 18%, transparent); }
+.wk-pad .wk-seg { margin-top: 0; }
+#wkIn { padding-top: 6px; }
+/* Calendrier : de l'air entre le mois et les jours */
+.cal-head { padding-bottom: 12px; }
+.cal-wd { padding: 12px 0 6px; }
+/* Flamme et régularité */
+.fl-main { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.fl-main .fl-art { width: 84px; height: 62px; }
+.fl-main > div:last-child { display: grid; text-align: left; max-width: 190px; }
+.fl-main > div:last-child b { font-size: 2.5rem; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.fl-main > div:last-child span { color: var(--label2); font-size: .82rem; line-height: 1.2; }
+.fl-main .fl-art > svg { width: 46px; height: 46px; }
+.fl-main .fl-art > .fl-emo { font-size: 44px; }
+.fl-main .fl-art span i { margin-left: -18px; }
+.fl-hero .fl-dots { margin: 8px 0 4px; }
+.reg-strip { display: grid; grid-template-columns: repeat(4, 1fr); margin: 10px 16px 0; text-align: center; }
+.reg-strip > div { padding: 0 4px; min-width: 0; }
+.reg-strip > div + div { border-left: 1px solid var(--sep); }
+.reg-strip b { display: block; font-size: 1.02rem; font-weight: 700; }
+.reg-strip span { display: block; font-size: .66rem; line-height: 1.2; color: var(--label2); margin-top: 1px; }
+.ym-box { padding: 12px 8px; }
+.ym-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 8px; }
+.ym { min-width: 0; }
+.ym > b { display: block; font-size: .8rem; margin-bottom: 4px; text-transform: capitalize; color: var(--accent); }
+.ym-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; }
+.ym-d { aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; font-size: .55rem; font-variant-numeric: tabular-nums; min-width: 0; padding: 0; line-height: 1; }
+.ym-d.has, .ym-lg.has { background: var(--accent); color: var(--onacc, #fff); font-weight: 700; }
+.ym-d.pz:not(.has), .ym-lg.pz { box-shadow: inset 0 0 0 1px var(--label3); color: var(--label3); }
+.ym-d.today:not(.has) { color: var(--accent); font-weight: 800; box-shadow: inset 0 0 0 1px var(--accent); }
+.ym-d.next { opacity: .35; }

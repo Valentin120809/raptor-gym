@@ -2,7 +2,10 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.89 est en ligne (cache v98, prochaine version v99), voir docs/MAJ-1.89.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.90 est en ligne (cache v99, prochaine version v100), voir docs/MAJ-1.90.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+
+## Pistes après la 1.90
+- À vérifier sur le vrai iPhone : hauteur de la barre du bas, haut de l’appli, taille des 12 mois (3 par ligne ; 2 par ligne si trop petit).
 
 ## Pistes après la 1.89
 - À vérifier sur iPhone : animations, pastilles de l'Accueil. Critères de la série nutrition choisis par Claude.

@@ -1646,12 +1646,10 @@ export const T = {
   stSetsN: ['{0} séries', '{0} sets', '{0} serie'], stSetsN1: ['1 série', '1 set', '1 serie'],
   stFoot: ['Séries pondérées = séries validées hors échauffement × coefficient du muscle pour l’exercice (1 cible, 0,5 ou 0,25 synergiste, 0 stabilisateur). Tonnage = poids × reps.', 'Weighted sets = completed sets excluding warm-ups; each set is weighted by the muscle’s coefficient for the exercise (1 target, 0.5 or 0.25 synergist, 0 stabilizer). Volume = weight × reps.', 'Serie ponderate = serie completate escluso il riscaldamento; ogni serie è ponderata col coefficiente del muscolo per l’esercizio (1 bersaglio, 0,5 o 0,25 sinergista, 0 stabilizzatore). Volume = peso × ripetizioni.'],
   regTitle: ['Régularité', 'Consistency', 'Costanza'],
-  regSub: ['Flamme : {0} jours · grille de l’année', 'Flame: {0} days · year grid', 'Fiamma: {0} giorni · griglia dell’anno'],
-  regSub1: ['Flamme : 1 jour · grille de l’année', 'Flame: 1 day · year grid', 'Fiamma: 1 giorno · griglia dell’anno'],
+  regSub: ['Flamme : {0} jours · 12 derniers mois', 'Flame: {0} days · last 12 months', 'Fiamma: {0} giorni · ultimi 12 mesi'],
+  regSub1: ['Flamme : 1 jour · 12 derniers mois', 'Flame: 1 day · last 12 months', 'Fiamma: 1 giorno · ultimi 12 mesi'],
   regCur: ['jours de flamme', 'day flame', 'giorni di fiamma'], regBest: ['meilleure flamme', 'best flame', 'fiamma migliore'], regWeeks: ['semaines d’affilée', 'weeks in a row', 'settimane di fila'],
   regYear: ['séances en {0}', 'workouts in {0}', 'allenamenti nel {0}'], regAvg: ['par semaine (12 sem.)', 'per week (12 wk)', 'a settimana (12 sett.)'],
-  regLess: ['Moins', 'Less', 'Meno'], regMore: ['Plus', 'More', 'Più'],
-  regFoot: ['Une case par jour sur les 12 derniers mois ; plus elle est foncée, plus il y a eu de séances ce jour-là. « Semaines d’affilée » = semaines avec au moins une séance.', 'One square per day over the last 12 months; the darker, the more workouts that day. “Weeks in a row” = weeks with at least one workout.', 'Una casella al giorno negli ultimi 12 mesi; più è scura, più allenamenti quel giorno. «Settimane di fila» = settimane con almeno un allenamento.'],
   water: ['Eau', 'Water', 'Acqua'],
   waterGoalQ: ['Objectif d’eau par jour (litres)', 'Daily water goal (liters)', 'Obiettivo d’acqua al giorno (litri)'],
   waterGoalMsg: ['Laisse vide pour le calcul auto : l’EFSA conseille 2,5 L d’eau par jour pour un homme et 2 L pour une femme, dont environ 20 % viennent des aliments, soit ~2 L / 1,6 L à boire, + 0,5 L les jours de séance.', 'Leave empty for the automatic goal: EFSA advises 2.5 L of water a day for men and 2 L for women, about 20% of it from food, so ~2 L / 1.6 L to drink, + 0.5 L on workout days.', 'Lascia vuoto per il calcolo automatico: l’EFSA consiglia 2,5 L d’acqua al giorno per gli uomini e 2 L per le donne, di cui circa il 20 % dai cibi, quindi ~2 L / 1,6 L da bere, + 0,5 L nei giorni di allenamento.'],
@@ -2260,4 +2258,8 @@ export const T = {
   pzDone: ['Flamme en pause', 'Flame paused', 'Fiamma in pausa'],
   pzBack: ['Content de te revoir !', 'Welcome back!', 'Bentornato!'],
   pzPast: ['Cette durée est déjà passée', 'That period is already over', 'Quel periodo è già passato'],
+  // v1.90
+  ymTitle: ['Les 12 derniers mois', 'Last 12 months', 'Gli ultimi 12 mesi'],
+  ymDone: ['jour réussi', 'day done', 'giorno riuscito'],
+  nkYear: ['jours réussis en {0}', 'days done in {0}', 'giorni riusciti nel {0}'],
 };

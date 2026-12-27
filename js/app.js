@@ -17,7 +17,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.89'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.90'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -2326,7 +2326,7 @@ function ring(pct, big, small = '', col = '') {
 const fillMap = wd => Object.fromEntries(Object.entries(wd.per).filter(([, x]) => x.r > 0).map(([m, x]) => [m, scaleCol(100 * x.r)]));
 const pgLegend = mark => scaleBar({ mark }) + `<div class="legend pg-legend"><span><i class="lg px"></i>${t('lgPx')}</span></div>`;
 function weekHero() {
-  const sw = `<div class="pad"><div class="seg wk-seg seg-drag">${WKVIEWS.map(([k, l]) => `<button class="${wkView === k ? 'on' : ''}" data-a="wkView" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
+  const sw = `<div class="pad wk-pad"><div class="seg wk-seg seg-drag">${WKVIEWS.map(([k, l]) => `<button class="${wkView === k ? 'on' : ''}" data-a="wkView" data-k="${k}">${t(l)}</button>`).join('')}</div></div>`;
   return sw + `<div id="wkIn">${weekHtml()}</div>`;
 }
 function weekHtml() {
@@ -2436,10 +2436,15 @@ function pauseBlock(x) {
 }
 function flameView(kind) {
   const x = streak(kind), left = Math.max(0, x.need - x.done), man = x.n ? S.settings.nkGoal : S.settings.wkGoal;
-  let h = sheetHead(t(x.n ? 'nkTitle' : 'flTitle'), '', doneBtn()) + '<div class="sheet-body">';
+  let h = sheetHead(t(x.n ? 'nkTitle' : 'regTitle'), '', doneBtn()) + '<div class="sheet-body">';
   const spark = x.f.cur && !x.pz ? `<span class="fl-sparks">${'<i></i>'.repeat(7)}</span>` : x.pz ? `<span class="fl-snow">${'<i>❄</i>'.repeat(7)}</span>` : '';
-  h += `<div class="fl-hero ${kind}${x.f.cur ? ' lit' : ''}${x.pz ? ' paused' : ''}${!x.pz && x.done >= x.need && x.done ? ' full' : ''}"><div class="fl-art">${flameIc(x)}${spark}</div><b class="fl-num" data-to="${x.f.cur}">${x.f.cur}</b><span>${x.pz ? t('pzOn') : tn(x.n ? 'nkDays' : 'flDays', x.f.cur)}</span><div class="fl-dots">${Array.from({ length: Math.max(x.need, x.done) }, (_, i) => `<i class="${i < x.done ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</div><small>${x.pz ? t('pzKept') : t(x.n ? 'nkWeek' : 'flWeek', x.done, x.need) + ' · ' + (left ? tn(x.n ? 'nkLeft' : 'flLeft', left) : t('flOk'))}</small></div>`;
-  h += `<div class="stats two"><div class="stat"><b>${x.f.best}</b><span>${t(x.n ? 'nkBest' : 'flBest')}</span></div><div class="stat"><b>${x.n ? nutDaysOk().length : E.weekStreak(S.workouts)}</b><span>${t(x.n ? 'nkTotal' : 'regWeeks')}</span></div></div>`;
+  h += `<div class="fl-hero ${kind}${x.f.cur ? ' lit' : ''}${x.pz ? ' paused' : ''}${!x.pz && x.done >= x.need && x.done ? ' full' : ''}"><div class="fl-main"><div class="fl-art">${flameIc(x)}${spark}</div><div><b class="fl-num" data-to="${x.f.cur}">${x.f.cur}</b><span>${x.pz ? t('pzOn') : tn(x.n ? 'nkDays' : 'flDays', x.f.cur)}</span></div></div><div class="fl-dots">${Array.from({ length: Math.max(x.need, x.done) }, (_, i) => `<i class="${i < x.done ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</div><small>${x.pz ? t('pzKept') : t(x.n ? 'nkWeek' : 'flWeek', x.done, x.need) + ' · ' + (left ? tn(x.n ? 'nkLeft' : 'flLeft', left) : t('flOk'))}</small></div>`;
+  // Les autres chiffres, en petit, puis les 12 derniers mois en grand
+  const days = x.n ? nutDaysOk() : S.workouts, year = new Date().getFullYear(), day0 = new Date(); day0.setHours(0, 0, 0, 0);
+  const inYear = days.filter(w => new Date(w.start).getFullYear() === year).length, per = days.filter(w => w.start >= day0.getTime() - 84 * 864e5).length / 12;
+  h += `<div class="reg-strip">${[[x.f.best, t(x.n ? 'nkBest' : 'flBest')], x.n ? [days.length, t('nkTotal')] : [E.weekStreak(S.workouts), t('regWeeks')], [inYear, t(x.n ? 'nkYear' : 'regYear', year)], [nf(per, 1), t('regAvg')]].map(([v, l]) => `<div><b class="mono">${v}</b><span>${esc(l)}</span></div>`).join('')}</div>`;
+  const cnt = {}; days.forEach(w => { const k = dayKey(w.start); cnt[k] = (cnt[k] || 0) + 1; });
+  h += sec(t('ymTitle')) + yearGrid(cnt, pausedDay(x.n), x.n ? '' : 'calDay');
   h += pauseBlock(x);
   const seg = (list, cur, a, lab) => `<div class="seg sm">${list.map(k => `<button class="${cur === k ? 'on' : ''}" data-a="${a}" data-k="${k}">${lab(k)}</button>`).join('')}</div>`;
   if (x.n) {
@@ -2448,7 +2453,6 @@ function flameView(kind) {
     return h + `<p class="foot">${t('nkFoot')}</p></div>`;
   }
   h += sec(t('flGoal')) + `<div class="group"><div class="frow col-f">${seg([0, 1, 2, 3, 4, 5, 6, 7], man || 0, 'flameGoal', k => k || t('flAuto'))}</div></div><p class="foot">${man ? t('flGoalMan') : followedProgram() ? t('flGoalAuto', followedProgram().name, planN(followedProgram())) : t('flGoalNone')}</p>`;
-  h += `<div class="group">${row({ title: `<span class="row-ic">${ic.grid}</span><span class="acc">${t('regTitle')}</span>`, a: 'regOpen', chev: true })}</div>`;
   return h + `<p class="foot">${t('flFoot')}</p></div>`;
 }
 // Le grand chiffre défile jusqu'à sa valeur à l'ouverture
@@ -5859,24 +5863,24 @@ function recoveryHtml() {
   return h + `<p class="foot">${t('recFoot')}</p>`;
 }
 
-// ---------- Régularité : grille de l'année (une case par jour) ----------
-A.regOpen = () => openSheet(() => {
-  const ws = S.workouts, day0 = new Date(); day0.setHours(0, 0, 0, 0);
-  const cnt = {}; ws.forEach(w => { const k = dayKey(w.start); cnt[k] = (cnt[k] || 0) + 1; });
-  const end = day0.getTime(), dow = (day0.getDay() + 6) % 7, nDays = 52 * 7 + dow + 1; // v1.69 : jour par jour au calendrier (un décalage d'une case apparaissait en été)
-  let cells = '', months = '', lastM = -1;
-  for (let i = 0; i < nDays; i++) {
-    const d = new Date(day0.getFullYear(), day0.getMonth(), day0.getDate() - (nDays - 1 - i)), col = Math.floor(i / 7), rw = i % 7, c = cnt[dayKey(d)] || 0;
-    cells += `<rect x="${col * 6.2}" y="${rw * 6.2 + 10}" width="5.2" height="5.2" rx="1.3" class="rg${Math.min(3, c)}"/>`;
-    if (d.getDate() <= 7 && rw === 0 && d.getMonth() !== lastM) { lastM = d.getMonth(); months += `<text x="${col * 6.2}" y="7">${esc(d.toLocaleDateString(loc(), { month: 'short' }).replace('.', ''))}</text>`; }
+// ---------- Régularité : réunie avec la flamme depuis la 1.90 (chiffres en petit, 12 derniers mois en grand) ----------
+A.regOpen = () => A.flameOpen();
+// Les 12 derniers mois en petits calendriers, du mois en cours au plus ancien (3 par ligne)
+function yearGrid(cnt, paused, a) {
+  const now = new Date(), today = dayKey(now.getTime());
+  let h = '<div class="group ym-box"><div class="ym-grid">';
+  for (let i = 0; i < 12; i++) {
+    const m = new Date(now.getFullYear(), now.getMonth() - i, 1), y = m.getFullYear(), mo = m.getMonth(), first = (m.getDay() + 6) % 7, n = new Date(y, mo + 1, 0).getDate();
+    let c = '<i></i>'.repeat(first);
+    for (let d = 1; d <= n; d++) {
+      const dt = new Date(y, mo, d), k = dayKey(dt.getTime()), v = cnt[k] || 0;
+      const cls = `ym-d${v ? ' has' : ''}${paused(E.dayNum(dt.getTime())) ? ' pz' : ''}${k === today ? ' today' : ''}${dt > now ? ' next' : ''}`;
+      c += v && a ? `<button class="${cls}" data-a="${a}" data-k="${k}">${d}</button>` : `<span class="${cls}">${d}</span>`;
+    }
+    h += `<div class="ym"><b>${esc(m.toLocaleDateString(loc(), mo === 0 || i === 0 ? { month: 'short', year: 'numeric' } : { month: 'short' }))}</b><div class="ym-days">${c}</div></div>`;
   }
-  const yr = ws.filter(w => new Date(w.start).getFullYear() === day0.getFullYear()).length;
-  const w12 = ws.filter(w => w.start >= end - 84 * 864e5).length / 12;
-  let h = sheetHead(t('regTitle'), '', doneBtn()) + `<div class="sheet-body">`;
-  h += `<div class="stat-tiles top">${[[flameNow().cur, t('regCur')], [flameNow().best, t('regBest')], [E.weekStreak(ws), t('regWeeks')], [yr, t('regYear', day0.getFullYear())], [nf(w12, 1), t('regAvg')]].map(([v, l]) => `<div class="stt"><b class="mono">${v}</b><span>${esc(l)}</span></div>`).join('')}</div>`;
-  h += `<div class="group reg-box"><svg class="reg-svg" viewBox="0 0 ${53 * 6.2} ${7 * 6.2 + 10}">${months}${cells}</svg><div class="legend"><span>${t('regLess')}</span>${[0, 1, 2, 3].map(i => `<i class="lg rgl${i}"></i>`).join('')}<span>${t('regMore')}</span></div></div>`;
-  return h + `<p class="foot">${t('regFoot')}</p></div>`;
-});
+  return h + `</div><div class="legend"><span><i class="lg ym-lg has"></i>${t('ymDone')}</span><span><i class="lg ym-lg pz"></i>${t('pzSec')}</span></div></div>`;
+}
 
 // ---------- Statistiques : 12 semaines / 6 mois / 1 an ----------
 let stP = '12w', stM = 'n';

@@ -81,7 +81,7 @@ try:
         ok(top().locator('.chart-svg rect').count() == 12 and 'kg' in top().inner_text(), 'statistiques : 1 an, tonnage')
         pg.screenshot(path='/tmp/t137_stats.png'); close()
         pg.locator('[data-a="regOpen"]').click(); pg.wait_for_timeout(500)
-        ok(top().locator('.reg-svg rect').count() >= 365 and top().locator('.reg-svg .rg1').count() >= 20, 'régularité : grille de l’année')
+        ok(top().locator('.ym').count() == 12 and top().locator('.ym-d.has').count() >= 20, 'régularité : 12 derniers mois')
         pg.screenshot(path='/tmp/t137_reg.png'); close()
         # Nutrition : anneaux + eau
         pg.locator('[data-tab="nutrition"]').click(); pg.wait_for_timeout(500)
