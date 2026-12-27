@@ -1265,7 +1265,7 @@ export const T = {
   featDone: ['Exploit réussi !', 'Feat completed!', 'Impresa riuscita!'],
   featDoneSub: ['Récupère ta récompense dans l’onglet Avatar.', 'Claim your reward in the Avatar tab.', 'Riscuoti la ricompensa nella scheda Avatar.'],
   avWeekQ: ['Bonus de la semaine', 'This week’s bonus', 'Bonus della settimana'],
-  avWeekFoot: ['Remis à zéro chaque lundi. Aucune pression : c’est du bonus, rien ne se perd si tu ne les fais pas.', 'Reset every Monday. No pressure: it’s a bonus, nothing is lost if you skip them.', 'Si azzerano ogni lunedì. Nessuna pressione: è un bonus, non perdi niente se non li fai.'],
+  avWeekFoot: ['3 quêtes de séances et 4 autres qui changent chaque lundi. Aucune pression : rien ne se perd si tu ne les fais pas.', '3 workout quests and 4 others that change every Monday. No pressure: nothing is lost if you skip them.', '3 missioni di allenamento e altre 4 che cambiano ogni lunedì. Nessuna pressione: non perdi niente se non le fai.'],
   avStartQ: ['Pour bien démarrer', 'Getting started', 'Per iniziare'],
   avLongQ: ['Objectifs', 'Goals', 'Obiettivi'],
   avDoneN: ['{0} quêtes accomplies.', '{0} quests completed.', '{0} missioni completate.'],

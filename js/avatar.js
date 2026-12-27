@@ -1,3 +1,4 @@
+// v1.83 : bonus de la semaine qui changent, quêtes de boss, d'eau et de check-list, titre « Tueur de boss »
 // v1.77 : les dinos compagnons gagnent des niveaux et évoluent (3 formes chacun)
 // v1.21 : l'avatar existe en version masculine et féminine (même progression, seul le dessin change),
 // coffres en bois / argent / or, piments (XP doublée à la prochaine séance), plus de dinos, d'objets et de quêtes.
@@ -299,6 +300,10 @@ export const QUESTS = [
   ...MIL('long', 'q_evo', [[1, 60, 40, 'w'], [4, 150, 90, 's'], [10, 300, 200, 'g']], s => s.evo, g => g === 1 ? ['Faire évoluer un dino', 'Evolve a dino', 'Fai evolvere un dino'] : [`${g} évolutions de dinos`, `${g} dino evolutions`, `${g} evoluzioni di dino`]),
   ...MIL('long', 'q_food', [[7, 50, 30], [30, 120, 80, 'w'], [100, 300, 200, 's']], s => s.nutriDays, g => [`${g} jours de repas notés`, `${g} days of meals logged`, `${g} giorni di pasti annotati`]),
   ...MIL('long', 'q_body', [[4, 40, 30], [12, 90, 60, 'w'], [30, 180, 120]], s => s.bodyN, g => [`Noter ton poids ${g} fois`, `Log your weight ${g} times`, `Annota il tuo peso ${g} volte`]),
+  // v1.83
+  ...MIL('long', 'q_boss', [[1, 80, 50, 'w'], [3, 150, 100, 's'], [6, 300, 200, 's'], [12, 800, 500, 'g']], s => s.bosses, g => g === 1 ? ['Battre le boss du mois', 'Beat the boss of the month', 'Sconfiggi il boss del mese'] : [`Battre ${g} boss différents`, `Beat ${g} different bosses`, `Sconfiggi ${g} boss diversi`]),
+  ...MIL('long', 'q_water', [[7, 40, 30], [30, 120, 80, 'w'], [90, 250, 160, 's']], s => s.waterDays, g => [`Objectif d’eau atteint ${g} jours`, `Water goal reached on ${g} days`, `Obiettivo d’acqua raggiunto per ${g} giorni`]).map(q => ({ ...q, show: s => s.has.water })),
+  ...MIL('long', 'q_check', [[1, 40, 30], [5, 120, 80, 'w'], [15, 250, 160, 's']], s => s.checks, g => g === 1 ? ['Réussir un défi de ta check-list', 'Complete a challenge from your checklist', 'Completa una sfida della tua check-list'] : [`${g} défis de ta check-list réussis`, `${g} checklist challenges completed`, `${g} sfide della check-list completate`]),
   // v1.63 : quêtes du jour (3 tirées chaque jour parmi celles qui te concernent)
   Q('d_workout', 'day', 'Faire une séance aujourd’hui', 'Do a workout today', 'Fai un allenamento oggi', s => s.day.sessions, 1, 15, 15),
   Q('d_sets', 'day', '12 séries de travail aujourd’hui', '12 working sets today', '12 serie allenanti oggi', s => s.day.sets, 12, 15, 15),
@@ -306,7 +311,7 @@ export const QUESTS = [
   Q('d_prot', 'day', 'Atteindre tes protéines du jour', 'Hit today’s protein goal', 'Raggiungi le proteine di oggi', s => s.day.prot, 1, 15, 15, 0, s => s.has.macros),
   Q('d_water', 'day', 'Boire ton objectif d’eau', 'Drink your water goal', 'Bevi il tuo obiettivo d’acqua', s => s.day.water, 1, 10, 10),
   Q('d_supps', 'day', 'Cocher un de tes compléments', 'Tick one of your supplements', 'Spunta un tuo integratore', s => s.day.supps, 1, 5, 5, 0, s => s.has.mySupps),
-  // Bonus de la semaine (remis à zéro chaque lundi, jamais de pénalité)
+  // Bonus de la semaine (remis à zéro chaque lundi, jamais de pénalité). v1.83 : les 3 de WEEK_FIX tout le temps + WEEK_N tirés parmi les autres
   Q('w_s2', 'week', '2 séances cette semaine', '2 workouts this week', '2 allenamenti questa settimana', s => s.wk.sessions, 2, 40, 30),
   Q('w_s3', 'week', '3 séances cette semaine', '3 workouts this week', '3 allenamenti questa settimana', s => s.wk.sessions, 3, 60, 40),
   Q('w_s4', 'week', '4 séances cette semaine', '4 workouts this week', '4 allenamenti questa settimana', s => s.wk.sessions, 4, 80, 50, 'w'),
@@ -318,7 +323,17 @@ export const QUESTS = [
   Q('w_food', 'week', 'Noter tes repas 3 jours cette semaine', 'Log your meals 3 days this week', 'Annota i pasti 3 giorni questa settimana', s => s.wk.nutri, 3, 40, 30),
   Q('w_prot', 'week', 'Atteindre ton objectif de protéines 3 jours', 'Hit your protein goal on 3 days', 'Raggiungi l’obiettivo di proteine per 3 giorni', s => s.wk.prot, 3, 50, 30, 0, s => s.has.macros),
   Q('w_body', 'week', 'Noter ton poids cette semaine', 'Log your weight this week', 'Annota il tuo peso questa settimana', s => s.wk.body, 1, 20, 15),
+  // v1.83 (WEEK_NEW : pas montrés la semaine de la mise à jour, où l'ancienne liste reste entière)
+  Q('w_ex6', 'week', '6 exercices différents cette semaine', '6 different exercises this week', '6 esercizi diversi questa settimana', s => s.wk.exN, 6, 40, 30),
+  Q('w_boss', 'week', 'Attaquer 2 fois le boss du mois', 'Attack the boss of the month twice', 'Attacca 2 volte il boss del mese', s => s.wk.boss, 2, 50, 30, 0, s => s.has.boss),
+  Q('w_prio', 'week', '10 séries pour un muscle prioritaire', '10 sets for a priority muscle', '10 serie per un muscolo prioritario', s => s.wk.prio, 10, 60, 40, 0, s => s.has.prio),
+  Q('w_water', 'week', 'Atteindre ton objectif d’eau 4 jours', 'Hit your water goal on 4 days', 'Raggiungi l’obiettivo d’acqua per 4 giorni', s => s.wk.water, 4, 40, 30, 0, s => s.has.water),
+  Q('w_micro', 'week', '10 micronutriments couverts le même jour', '10 micronutrients covered on the same day', '10 micronutrienti coperti nello stesso giorno', s => s.wk.micro, 10, 50, 30, 0, s => s.has.food),
+  Q('w_supps', 'week', 'Cocher un complément 4 jours', 'Tick a supplement on 4 days', 'Spunta un integratore per 4 giorni', s => s.wk.supps, 4, 30, 20, 0, s => s.has.mySupps),
+  Q('w_check', 'week', 'Réussir un défi de ta check-list', 'Complete a challenge from your checklist', 'Completa una sfida della tua check-list', s => s.wk.check, 1, 60, 40, 0, s => s.has.check),
 ];
+export const WEEK_FIX = ['w_s2', 'w_s3', 'w_s4'], WEEK_N = 4;
+export const WEEK_NEW = ['w_ex6', 'w_boss', 'w_prio', 'w_water', 'w_micro', 'w_supps', 'w_check'];
 export const QUEST = Object.fromEntries(QUESTS.map(q => [q.id, q]));
 // v1.22 : quêtes qui offrent une salle (décor)
 ITEMS.filter(x => x.quest).forEach(x => { if (QUEST[x.quest]) QUEST[x.quest].bg = x.id; else throw new Error('quête inconnue ' + x.quest); });
@@ -334,6 +349,7 @@ export const TITLES = [
   TT('food', 'Carnet nickel', 'Spotless log', 'Diario impeccabile', s => s.nutriDays, [7, 30, 100], ['jours de repas notés', 'days of meals logged', 'giorni di pasti annotati']),
   TT('dino', 'Meute de dinos', 'Dino pack', 'Branco di dino', s => s.dinoAll, [3, 8, 13], ['dinos dans la collection', 'dinos in the collection', 'dino nella collezione']),
   TT('evo', 'Dresseur de dinos', 'Dino trainer', 'Addestratore di dino', s => s.evo, [1, 4, 10], ['évolutions de dinos', 'dino evolutions', 'evoluzioni di dino']),
+  TT('boss', 'Tueur de boss', 'Boss slayer', 'Ammazzaboss', s => s.bosses, [1, 6, 12], ['boss différents vaincus', 'different bosses defeated', 'boss diversi sconfitti']),
 ];
 export const titleRank = (x, st) => x.tiers.filter(n => x.get(st) >= n).length;
 

@@ -2,13 +2,17 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.82 est en ligne (cache v91, prochaine version v92), voir docs/MAJ-1.82.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.83 est en ligne (cache v92, prochaine version v93), voir docs/MAJ-1.83.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+
+## Pistes après la 1.83
+- Quêtes de la semaine, titre et quêtes de boss : jamais testés sur iPhone ; seuils et récompenses choisis par Claude.
+- Marques : revérifier vitamine D, magnésium et oméga-3 (pas faits en 1.83), et le reste au printemps 2027.
 
 ## Pistes après la 1.82
 - Bienvenue, proposés et pas encore décidés : homme / femme (change les repos conseillés et l’avatar ; sans le calcul des macros, l’appli suppose « homme »), RIR ou RPE, notifications de séance.
 
 ## Pistes après la 1.80
-- Boss du mois : en ligne le 27 déc. 2026, jamais testé sur iPhone. Choix faits par Claude, à ajuster selon le ressenti de Valentin : 80 % des séances attendues, dégâts 100 / 120 / 150, +50 pour un record, coffre en or. Idées : titre pour 12 boss vaincus, quête « battre le boss ».
+- Boss du mois : en ligne le 27 déc. 2026, jamais testé sur iPhone. Choix faits par Claude, à ajuster selon le ressenti de Valentin : 80 % des séances attendues, dégâts 100 / 120 / 150, +50 pour un record, coffre en or. Titre et quêtes de boss : faits en 1.83.
 
 ## Décidé : pas de « repos plus long quand les reps chutent » (26 déc. 2026)
 Demandé seulement si une source solide le justifie. Ce n'est pas le cas :
@@ -113,13 +117,13 @@ Demandé seulement si une source solide le justifie. Ce n'est pas le cas :
 - 1.59 : vraies notifications (séance, repas, eau) par Web Push + Cloudflare Worker gratuit.
 - 1.52 : plusieurs profils (3 max, en haut des Réglages, clé IA partagée) ; exercices en alternance dans un programme (A/B/C par séance faite, changement à la main en séance).
 
-## Étoffer la partie Avatar (idée de Valentin, 20 déc. 2026, en attente de son choix)
-Quêtes du jour / de la semaine qui tournent ; chaînes de quêtes avec titre ; titres et badges sous le nom ; quêtes liées à l'eau, aux micronutriments, à la check-list, aux muscles prioritaires ; boss du mois ; plus de dinos et de tenues par esthétique ; avatar qui s'entraîne pendant une séance ; un avatar par profil, défis entre amis par code.
+## Étoffer la partie Avatar (idée de Valentin, 20 déc. 2026)
+Fait en 1.63, 1.65, 1.66, 1.80 et 1.83 : quêtes du jour et de la semaine, titres, quêtes eau / micronutriments / check-list / muscles prioritaires, boss. Reste : plus de dinos et de tenues par esthétique, défis entre amis par code.
 
 ## Autres pistes
 - Tasty Crousty : affiner les estimations si Valentin pèse une barquette (Daily / Original).
 - Confirmer que « Archer » = l'exercice qu'il voulait.
-- Marques pour protéine végétale, caséine, électrolytes (prix français fiables à trouver) ; revérifier les prix de js/brands.js tous les quelques mois.
+- Revérifier les prix de js/brands.js tous les quelques mois.
 - Photos d'exercices : 38 sans photo (aucune photo fidèle dans free-exercise-db).
 - Tester l'IA avec une vraie clé sur l'iPhone (analyse de repas, coach, idées de repas, analyse de séance).
 - Pas / sommeil par raccourci iOS : bloqué (le raccourci ouvre Safari, données séparées de l'appli installée).

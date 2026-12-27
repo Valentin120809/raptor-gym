@@ -20,7 +20,7 @@ try:
         pg.locator('[data-tab="avatar"]').first.click(); pg.wait_for_timeout(800)
         ok('Choisir un titre' in pg.locator('.av-title').inner_text(), 'bouton sous le nom')
         pg.locator('.av-title').click(); pg.wait_for_timeout(700)
-        ok(pg.locator('.row.tt').count() == 9, '9 titres')
+        ok(pg.locator('.row.tt').count() == 10, '10 titres')
         ok(pg.locator('.row.tt[data-id]').count() == 1, 'seul « Pilier de salle » débloqué (12 séances)')
         pg.locator('.row.tt[data-id="workouts"]').click(); pg.wait_for_timeout(500)
         pg.screenshot(path='/tmp/t166_sheet.png')

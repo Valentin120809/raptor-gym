@@ -75,7 +75,7 @@ Le bonhomme de la semaine montre, muscle par muscle, le pourcentage de séries f
 
 ## Avatar
 Un gars (ou une fille, au choix, modifiable dans les réglages) en pixel art qui évolue en 5 formes au fil de tes séances. Touche-le : il gonfle les muscles. Le bouton rond en bas à droite (ou glisser le doigt sur la scène) le fait se retourner.
-- **Quêtes du jour** : 3 nouvelles chaque jour (1.63).
+- **Quêtes du jour** : 3 nouvelles chaque jour (1.63). **Bonus de la semaine** : 3 quêtes de séances et 4 autres qui changent chaque lundi (1.83).
 - **Quêtes** (touche une quête pour aller là où elle se fait), **exploits** personnalisés selon tes records, **niveaux** et **griffes** (la monnaie).
 - **Dinos** à faire éclore (18). Touche un dino gagné pour voir sa fiche, lui donner un surnom (touche son nom) et le choisir comme compagnon : il gagne la même XP que ton avatar à chaque séance terminée avec lui (25 XP), évolue au niveau 3 (8 séances ensemble) puis au niveau 6 (30 séances), et garde son niveau si tu en changes (1.77).
 - **Boss du mois** : un nouveau chaque mois. Chaque séance terminée avec ton dino lui enlève des points de vie (plus si le dino a évolué ou si tu bats un record). S'il tombe avant la fin du mois, tu gagnes un coffre en or ; sinon il s'en va et tu ne perds rien.

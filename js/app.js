@@ -16,7 +16,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.82'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.83'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -3844,24 +3844,50 @@ function gameStats() {
   const day = { sessions: td.length, sets: td.reduce((a, w) => a + cs(w), 0), foods: dl.length,
     prot: tg && tg.p && dl.reduce((a, x) => a + (+x.p || 0), 0) >= tg.p * 0.95 ? 1 : 0,
     water: (S.nutri.water?.[today] || 0) >= waterGoal(today) ? 1 : 0, supps: (S.nutri.mySupps || []).some(id => SUPP[id] && supTook(id, today)) ? 1 : 0 };
+  // v1.83 : calculs paresseux (lus seulement si la quête est affichée)
+  const memo = {}, lazy = (k, f) => k in memo ? memo[k] : (memo[k] = f());
+  const wetDays = () => lazy('wet', () => { const tr = new Set(ws.map(w => dayKey(w.start))); return Object.entries(S.nutri.water || {}).filter(([k, ml]) => ml > 0 && ml >= waterGoal(k, tr.has(k))).map(([k]) => k); });
+  const inWk = k => E.weekStart(keyToTs(k)) === wk, cl = (S.checklist || []).filter(x => x.done), wkDays = Array.from({ length: 7 }, (_, i) => dayKey(wk + i * 864e5 + 432e5));
   return {
+    bosses: new Set(Object.keys(g.bossWon || {}).map(k => k.slice(5))).size, checks: cl.length, get waterDays() { return wetDays().length; },
     workouts: ws.length, sets: ws.reduce((a, w) => a + cs(w), 0), kg: ws.reduce((a, w) => a + E.volume(w), 0), prs: prCount(), weeks: E.weekStreak(ws), nutriDays: days.length,
     reps, exN: allEx.size, bestWeek: Math.max(0, ...Object.values(perWeek)), bodyN: S.body.length,
     day, feats: g.featN || 0, pullFeats: g.pullN || 0, dinos: dn.filter(id => id !== 'gold').length, dinoAll: dn.length, evo: dn.reduce((a, id) => a + petLv(id).form, 0), babies: AV.BABIES.filter(id => dn.includes(id)).length,
     has: { program: S.programs.length > 0, gear: gearSet(), macros: !!S.nutri.targets, supps: !!S.suppA, body: S.body.length > 0, photo: PHOTOS.length > 0, food: days.length > 0,
+      water: S.settings.water !== false, check: (S.checklist || []).length > cl.length, prio: myPrio().length > 0, boss: !!petId() && !g.bossWon?.[today.slice(0, 7)],
       mySupps: (S.nutri.mySupps || []).length > 0, scan: Object.keys(S.nutri.scanned || {}).length > 0, fromProg: ws.some(w => w.programId), named: !!g.name },
     wk: { sessions: tw.length, sets: tw.reduce((a, w) => a + cs(w), 0), ring: weekData().pct, nutri: days.filter(([k]) => E.weekStart(keyToTs(k)) === wk).length,
-      prs: prCount(wk), newEx: tw.some(w => w.exercises.some(e => !before.has(e.exId))) ? 1 : 0, prot: protDays, body: S.body.some(b => (b.ts || b.date || 0) >= wk) ? 1 : 0 },
+      prs: prCount(wk), newEx: tw.some(w => w.exercises.some(e => !before.has(e.exId))) ? 1 : 0, prot: protDays, body: S.body.some(b => (b.ts || b.date || 0) >= wk) ? 1 : 0,
+      exN: new Set(tw.flatMap(w => w.exercises.filter(e => E.countSets(e)).map(e => e.exId))).size, check: cl.filter(x => x.done >= wk).length,
+      boss: Object.values(g.bossWon || {}).some(d => d >= wk) ? 2 : tw.filter(w => w.bd).length,
+      get prio() { return lazy('prio', () => { const v = E.muscleVolume(ws, exById, wk).w; return Math.max(0, ...myPrio().map(k => v[PRIO[k].main] || 0)); }); },
+      get water() { return wetDays().filter(inWk).length; },
+      get supps() { return wkDays.filter(k => (S.nutri.mySupps || []).some(id => SUPP[id] && supTook(id, k))).length; },
+      // même seuil que les jauges vertes : 90 % du besoin ; le sel (maximum) n'est pas compté
+      get micro() { return lazy('micro', () => { const nd = microNeed().v; return Math.max(0, ...wkDays.filter(k => S.nutri.log[k]?.length).map(k => { const v = withSupps(MC.dayMicros(S.nutri.log[k]), k).v; return MC.NUTR.filter(n => !n.max && nd[n.k] > 0 && v[n.k] >= 0.9 * nd[n.k]).length; })); }); } },
   };
 }
 const curWeek = () => E.weekStart(Date.now());
 // Tirage du jour : stable toute la journée, différent le lendemain
 const dayHash = s => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
 const dayPicks = st => { const k = dayKey(Date.now()); return AV.QUESTS.filter(q => q.grp === 'day' && (!q.show || q.show(st))).sort((a, b) => dayHash(k + a.id) - dayHash(k + b.id)).slice(0, 3); };
+// v1.83 : bonus de la semaine = les 3 quêtes de séances + 4 tirées, gardées jusqu'au lundi (g.wkPick) ; celles de la semaine d'avant passent en dernier
+const wkHash = s => { let h = dayHash(s); h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return (h ^ h >>> 16) >>> 0; };
+function weekPicks(st) {
+  const g = S.game, ws = curWeek();
+  // La semaine de la mise à jour garde l'ancienne liste (rien de déjà réussi ne disparaît). Ici et pas dans gameFix : le 1er affichage passe avant.
+  g.wkFrom ??= S.workouts.length || g.wk?.ws === ws ? ws : 0;
+  if (g.wkPick?.ws !== ws) {
+    const old = g.wkPick?.ids || [], ok = AV.QUESTS.filter(q => q.grp === 'week' && (!q.show || q.show(st))).map(q => q.id);
+    const pool = ok.filter(id => !AV.WEEK_FIX.includes(id)).sort((a, b) => old.includes(a) - old.includes(b) || wkHash(dayKey(ws) + a) - wkHash(dayKey(ws) + b));
+    g.wkPick = { ws, ids: g.wkFrom === ws ? ok.filter(id => !AV.WEEK_NEW.includes(id)) : [...AV.WEEK_FIX, ...pool.slice(0, AV.WEEK_N)] }; save();
+  }
+  return g.wkPick.ids;
+}
 const qClaimed = q => q.grp === 'day' ? S.game.dq?.d === dayKey(Date.now()) && S.game.dq.ids.includes(q.id) : q.grp === 'week' ? S.game.wk.ws === curWeek() && S.game.wk.ids.includes(q.id) : !!S.game.claimed[q.id];
 const qVal = (q, st) => Math.min(q.goal, Math.floor(q.get(st) || 0));
 const hatchable = (st = gameStats()) => AV.DINOS.filter(d => !S.game.dinos.includes(d.id) && d.get(st) >= d.goal);
-const qShown = (q, st) => q.grp === 'day' ? dayPicks(st).includes(q) : !q.show || q.show(st);
+const qShown = (q, st) => q.grp === 'day' ? dayPicks(st).includes(q) : q.grp === 'week' ? weekPicks(st).includes(q.id) : !q.show || q.show(st);
 function claimable(st = gameStats()) { syncFeats(); return AV.QUESTS.filter(q => qShown(q, st) && !qClaimed(q) && q.get(st) >= q.goal).length + featList().filter(f => f.done).length + hatchable(st).length; }
 const totalXp = () => (S.game?.xp || 0) + 25 * S.workouts.length;
 const avLvl = () => AV.levelOf(totalXp()).lvl;
@@ -4002,6 +4028,9 @@ A.questGo = d => {
     st_name: () => A.avRename(),
     d_food: () => questTab('nutrition', () => A.addFood()), d_prot: () => questTab('nutrition', () => A.addFood()),
     d_water: () => questTab('nutrition'), d_supps: () => questTab('nutrition'),
+    q_boss: () => A.bossOpen(), w_boss: () => A.bossOpen(),
+    q_water: () => questTab('nutrition'), w_water: () => questTab('nutrition'), w_supps: () => questTab('nutrition'), w_micro: () => questTab('nutrition', () => A.addFood()),
+    q_check: () => { progSeg = 'records'; questTab('progress', () => A.clOpen()); }, w_check: () => { progSeg = 'records'; questTab('progress', () => A.clOpen()); },
     q_dino: () => { avSeg = 'dinos'; render(); window.scrollTo(0, 0); }, q_evo: () => { avSeg = 'dinos'; render(); window.scrollTo(0, 0); },
   }[k] || W)();
 };
@@ -5683,10 +5712,10 @@ function weekRings() {
   }).join('')}</div>`;
 }
 A.nDayGo = d => { if (d.k > dayKey(Date.now())) return; nDay = d.k; haptic(); render(); };
-function waterGoal(k = nDay) {
+function waterGoal(k = nDay, trained = null) {
   if (S.nutri.waterGoal) return S.nutri.waterGoal;
   const sex = S.nutri.profile?.sex || S.game?.sex, base = sex === 'f' ? 1600 : 2000;
-  return base + (S.workouts.some(w => dayKey(w.start) === k) ? 500 : 0);
+  return base + (trained ?? S.workouts.some(w => dayKey(w.start) === k) ? 500 : 0);
 }
 function waterHtml() {
   if (S.settings.water === false) return '';

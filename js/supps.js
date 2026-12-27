@@ -13,7 +13,7 @@ const T3 = (fr, en, it) => ({ fr, en, it });
 // goals : muscle, force, endu, fat, health, sleep, joint ; minor : 'no' (déconseillé avant 18 ans), 'doc' (avis médical), 'ok'
 // avoid : situations où il faut s'en passer (kidney, heart, preg, meds, caffeine, thyroid)
 export const SUPPS = [
-  { id: 'whey', tier: 1, ic: 'muscle', lvl: 'A', goals: ['muscle', 'force', 'fat'], price: [20, 40], minor: 'ok', avoid: [],
+  { id: 'whey', tier: 1, ic: 'muscle', lvl: 'A', goals: ['muscle', 'force', 'fat'], price: [30, 55], minor: 'ok', avoid: [],
     name: T3('Whey (protéine de lait en poudre)', 'Whey (milk protein powder)', 'Whey (proteine del latte in polvere)'),
     when: T3('Si tu n’arrives pas à manger assez de protéines (objectif du calculateur) avec la nourriture.', 'If you can’t eat enough protein (calculator target) from food.', 'Se non riesci a mangiare abbastanza proteine (obiettivo del calcolatore) col cibo.'),
     what: T3('Des protéines pratiques, comme un aliment : un shaker = l’équivalent d’un steak.', 'Convenient protein, like a food: one shake ≈ one steak.', 'Proteine pratiche, come un alimento: uno shaker ≈ una bistecca.'),
