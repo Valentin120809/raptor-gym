@@ -829,6 +829,8 @@ export const T = {
   obLookTitle: ['Ton style', 'Your style', 'Il tuo stile'],
   obLookTxt: ['Choisis l’ambiance de l’appli. Tout se change plus tard dans Réglages → Apparence.', 'Pick the feel of the app. You can change it all later in Settings.', 'Scegli l’atmosfera dell’app. Potrai cambiare tutto più tardi nelle Impostazioni.'],
   obLangTxt: ['Commençons par la langue de l’appli.', 'Let’s start with the app’s language.', 'Iniziamo dalla lingua dell’app.'],
+  obSex: ['Tu es', 'You are', 'Sei'],
+  obSexTxt: ['Pour les repos conseillés, ton avatar et tes besoins.', 'For suggested rest, your avatar and your needs.', 'Per i recuperi consigliati, l’avatar e il fabbisogno.'],
   obRestTxt: ['Combien de temps te reposes-tu entre deux séries ?', 'How long do you rest between two sets?', 'Quanto recuperi tra una serie e l’altra?'],
   obReco: ['Conseillé', 'Recommended', 'Consigliato'],
   obRestAutoSub: ['Plus long sur les gros mouvements, plus court sur l’isolation', 'Longer on heavy lifts, shorter on isolation', 'Più lungo sui grandi esercizi, più corto sull’isolamento'],

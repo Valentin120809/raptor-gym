@@ -16,7 +16,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.83'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.84'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -2844,7 +2844,7 @@ A.recRemove = async () => {
 
 // ================= Vitamines et minéraux (v1.32) =================
 // Sous les macros de Nutrition : jauges du jour ou moyenne des 7 derniers jours remplis ; fiche par nutriment
-const microNeed = () => MC.needs(S.nutri.profile, currentTargets()?.kcal, E.ageFromBirth, S.game?.sex);
+const microNeed = () => MC.needs(S.nutri.profile, currentTargets()?.kcal, E.ageFromBirth, S.game?.sex || S.settings.sex);
 const MG = [['min', 'microMin'], ['vit', 'microVit'], ['other', 'microOther']];
 // v1.63 : quantité apportée par les compléments cochés ce jour-là (seulement si la quantité par unité est renseignée)
 function suppMicros(k) {
@@ -3442,7 +3442,7 @@ const ACT = [1.2, 1.375, 1.55, 1.725, 1.9];
 A.openCalc = d => {
   if (!S.nutri.profile && !d?.form) { A.macroQuiz(d); return; }
   const old = d?.pre || S.nutri.profile || {};
-  cp = { sex: 'm', birth: '', height: 178, weight: 72, activity: 1.55, goalPct: 0, prot: 'auto', fat: 'auto', ...old };
+  cp = { sex: mySex(), birth: '', height: 178, weight: 72, activity: 1.55, goalPct: 0, prot: 'auto', fat: 'auto', ...old };
   if (old.protPerKg != null && old.prot == null) cp.prot = old.protPerKg;
   delete cp.protPerKg; delete cp.fatPerKg; delete cp.age;
   openSheet(() => {
@@ -3533,7 +3533,7 @@ const mzSteps = () => ['sex', 'birth', 'size', 'act', 'goal', ...(mz.a.goal === 
 const mzAge = () => E.ageFromBirth(mz.a.birth);
 A.macroQuiz = d => {
   const o = S.nutri.profile || {};
-  mz = { step: 0, onb: !!d?.onb, anim: true, a: { sex: o.sex || '', birth: o.birth || '', height: o.height || '', weight: o.weight || '', activity: o.activity || null, goal: o.goal || '', rate: o.rate || null, goalKg: o.goalKg ?? 5, prot: 'auto', fat: 'auto' } };
+  mz = { step: 0, onb: !!d?.onb, anim: true, a: { sex: o.sex || knownSex(), birth: o.birth || '', height: o.height || '', weight: o.weight || '', activity: o.activity || null, goal: o.goal || '', rate: o.rate || null, goalKg: o.goalKg ?? 5, prot: 'auto', fat: 'auto' } };
   openSheet(mzView, { mz: true });
 };
 const mzNextBtn = (ok, a = 'mzNext') => `<div class="pad top"><button class="btn-primary" data-a="${a}"${ok ? '' : ' disabled'}>${t('continue')}</button></div>`;
@@ -3658,7 +3658,7 @@ A.suppOpen = d => openSheet(() => {
 const SQ = [
   { k: 'goals', q: 'sqGoals', multi: 3, sub: 'sqGoalsSub', o: [['muscle', 'sgMuscleL', '', 'muscle'], ['force', 'sgForceL', '', 'bolt'], ['endu', 'sgEnduL', '', 'wave'], ['fat', 'sgFatL', '', 'flame'], ['health', 'sgHealthL', '', 'sun'], ['sleep', 'sgSleepL', '', 'moon'], ['joint', 'sgJointL', '', 'joint']] },
   { k: 'minor', q: 'sqAge', age: true, o: [[1, 'sqAgeMinor', '', 'spark'], [0, 'sqAgeAdult', '', 'body']] },
-  { k: 'sex', q: 'sqSex', ask: () => !S.nutri.profile?.sex, o: [['m', 'male', '', 'body'], ['f', 'female', '', 'body']] },
+  { k: 'sex', q: 'sqSex', ask: () => !knownSex(), o: [['m', 'male', '', 'body'], ['f', 'female', '', 'body']] },
   { k: 'prot', q: 'sqProt', ask: a => (a.goals || []).some(k => ['muscle', 'force', 'fat'].includes(k)), o: [['yes', 'sqProtYes', 'sqProtYesSub', 'check'], ['some', 'sqProtSome', '', 'equal'], ['no', 'sqProtNo', 'sqProtNoSub', 'down2'], ['unk', 'sqProtUnk', 'sqProtUnkSub', 'info']] },
   // v1.29 : appétit (gainer), sauté si l'objectif des macros est de perdre du poids
   { k: 'appetite', q: 'sqApp', ask: a => (a.goals || []).some(k => ['muscle', 'force'].includes(k)) && S.nutri.profile?.goal !== 'lose', o: [[0, 'sqAppNo', '', 'check'], [1, 'sqAppYes', 'sqAppYesSub', 'nutrition']] },
@@ -3677,7 +3677,7 @@ const SQ = [
 let sq = null;
 const sqSteps = () => SQ.filter(q => (!q.age || sq.askAge) && (!q.ask || q.ask(sq.a)));
 // Grossesse : proposée seulement aux femmes (ou si le sexe est inconnu)
-const sqOpts = q => q.o.filter(o => o[0] !== 'preg' || (S.nutri.profile?.sex || sq.a.sex) !== 'm');
+const sqOpts = q => q.o.filter(o => o[0] !== 'preg' || (knownSex() || sq.a.sex) !== 'm');
 A.suppQuiz = d => {
   const age = E.ageFromBirth(S.nutri.profile?.birth);
   sq = { step: 0, anim: true, onb: !!d?.onb, askAge: age == null, a: { goals: [], health: [], ...(age != null ? { minor: age < 18 ? 1 : 0 } : {}) } };
@@ -3696,7 +3696,7 @@ function sqView() {
   if (q.multi) h += `<div class="pad top"><button class="btn-primary" data-a="sqNext"${!q.none && !cur.length ? ' disabled' : ''}>${t(q.none && !cur.length ? 'sqNone' : 'continue')}</button></div>`;
   return h + '</div></div>';
 }
-const sqAnswers = () => { const a = sq.a; return { ...a, minor: !!+a.minor, fish: !!+a.fish, sun: !!+a.sun, mg: a.mg == null ? undefined : !!+a.mg, lactose: a.lactose == null ? false : !!+a.lactose, appetite: a.appetite == null ? undefined : !!+a.appetite, sweat: a.sweat == null ? undefined : !!+a.sweat, budget: +a.budget || 0, prot: a.prot === 'unk' ? 'some' : a.prot === undefined ? 'yes' : a.prot, sex: S.nutri.profile?.sex || a.sex }; };
+const sqAnswers = () => { const a = sq.a; return { ...a, minor: !!+a.minor, fish: !!+a.fish, sun: !!+a.sun, mg: a.mg == null ? undefined : !!+a.mg, lactose: a.lactose == null ? false : !!+a.lactose, appetite: a.appetite == null ? undefined : !!+a.appetite, sweat: a.sweat == null ? undefined : !!+a.sweat, budget: +a.budget || 0, prot: a.prot === 'unk' ? 'some' : a.prot === undefined ? 'yes' : a.prot, sex: knownSex() || a.sex }; };
 const sqGo = () => { sq.step++; sq.anim = true; refreshSheet(); qzTop(); };
 A.sqPick = d => {
   const q = sqSteps()[sq.step], o = q.o.find(x => String(x[0]) === d.v);
@@ -3953,12 +3953,12 @@ const avStage = () => AV.stageOf(S.workouts.length);
 // v1.26 : rotation 360° de l'avatar sur 8 directions (glisser le doigt sur la scène, ou bouton = un tour complet)
 let avDir = 0;
 const avScene = (o = {}) => AV.sceneHtml(S.game, avStage(), { aura: avOpen('aura'), dir: avDir, turn: true, petForm: S.game.pet ? petLv(S.game.pet).form : 0, ...o });
-let avPickSex = 'm';
+let avPickSex = ''; // vide : suit le choix de la bienvenue
 let avSeg = 'quests', avSlot = 'head';
 function vAvatar() {
   let h = titleBar(t('tabAvatar'));
   if (!gameReady()) {
-    const opt = k => `<button class="av-sex${avPickSex === k ? ' on' : ''}" data-a="avPickSex" data-k="${k}" aria-pressed="${avPickSex === k}"><span class="av-sex-row">${[0, 2, 4].map(i => AV.heroHtml(i, {}, 0.62, { sex: k })).join('')}</span><b>${t(k === 'f' ? 'avSexF' : 'avSexM')}</b><span class="check${avPickSex === k ? ' on' : ''}">${ic.check}</span></button>`;
+    const opt = k => `<button class="av-sex${(avPickSex || mySex()) === k ? ' on' : ''}" data-a="avPickSex" data-k="${k}" aria-pressed="${(avPickSex || mySex()) === k}"><span class="av-sex-row">${[0, 2, 4].map(i => AV.heroHtml(i, {}, 0.62, { sex: k })).join('')}</span><b>${t(k === 'f' ? 'avSexF' : 'avSexM')}</b><span class="check${(avPickSex || mySex()) === k ? ' on' : ''}">${ic.check}</span></button>`;
     h += `<div class="av-intro"><div class="av-egg">${AV.itemHtml('egg', 'wob')}</div><h2 class="qz-q">${t('avIntroQ')}</h2><p class="qz-sub">${t('avIntroSub')}</p><p class="qz-step">${t('avChooseSex')}</p><div class="av-sexes">${opt('m')}${opt('f')}</div><div class="av-intro-row">${AV.dinoHtml('raptor', 0.8)}${AV.dinoHtml('braptor', 0.8)}${AV.dinoHtml('mraptor', 0.8)}</div><div class="pad top"><button class="btn-primary" data-a="avStart">${t('avStart')}</button></div><p class="foot center">${t('avIntroFoot')}</p></div>`;
     return h;
   }
@@ -4106,7 +4106,7 @@ function avChests() {
   h += sec(t('avCollection', got, pool.length)) + `<div class="it-grid">${pool.map(x => { const own = g.owned.includes(x.id); return `<div class="it-card${own ? '' : ' locked'}${x.slot === 'bg' ? ' bg' : ''}" style="--rar:${AV.RAR_COL[x.rar]}"><span class="it-prev">${own ? AV.itemHtml(x.id) : AV.itemHtml(x.id, 'shadow')}</span><b>${own ? esc(L(x.name)) : '???'}</b><span class="it-rar">${t('rar_' + x.rar)}</span></div>`; }).join('')}</div>`;
   return h;
 }
-A.avStart = () => { gameInit(avPickSex); save(); haptic(); render(); setTimeout(checkLevel, 400); };
+A.avStart = () => { gameInit(avPickSex || mySex()); save(); haptic(); render(); setTimeout(checkLevel, 400); };
 A.avPickSex = d => { avPickSex = d.k === 'f' ? 'f' : 'm'; haptic(); render(); };
 A.avPepInfo = () => toast(t('avPepSub'));
 // Réglages : passer de l'avatar masculin au féminin (ou l'inverse) à tout moment ; la progression ne change pas
@@ -4762,6 +4762,8 @@ function setupView() {
   if (wlPage === 'lang') {
     head = `<img class="wl-logo" src="${appIcon()}" alt=""><h1 class="ob-title">${t('welcomeTitle')}</h1><p class="ob-txt">${t('obLangTxt')}</p>`;
     body = `<div class="ob-cards">${[['fr', 'Français', 'FR'], ['en', 'English', 'EN'], ['it', 'Italiano', 'IT']].map(([k, l, c]) => obCard(st.lang === k, 'welcomeLang', { k }, c, l, '')).join('')}</div><p class="ob-lbl">${t('weightUnit')}</p><div class="seg">${['kg', 'lb'].map(u => `<button class="${uW() === u ? 'on' : ''}" data-a="setUnit" data-k="${u}">${u}</button>`).join('')}</div>`;
+    // v1.84 : homme / femme (repos conseillés, avatar, besoins)
+    body += `<p class="ob-lbl">${t('obSex')}</p><div class="seg">${[['m', 'male'], ['f', 'female']].map(([k, l]) => `<button class="${knownSex() === k ? 'on' : ''}" data-a="wlSex" data-k="${k}">${t(l)}</button>`).join('')}</div><p class="ob-note">${t('obSexTxt')}</p>`;
   } else if (wlPage === 'look') {
     // v1.82 : apparence dès la bienvenue (mêmes réglages que Réglages → Apparence)
     head = `<div class="ob-icon">${ic.spark}</div><h1 class="ob-title">${t('obLookTitle')}</h1><p class="ob-txt">${t('obLookTxt')}</p>`;
@@ -4818,6 +4820,8 @@ A.wlRest = d => { S.settings.rest = d.k === 'fixed' ? (+S.settings.restFixed || 
 A.welcomeNext = () => { if (!gearSet()) A.gearOpen(); else if (!S.programs.length) A.quizOpen({ onb: 1 }); else if (!S.nutri.targets) A.macroQuiz({ onb: 1 }); else A.suppQuiz({ onb: 1 }); };
 A.welcomeLater = () => { S.welcome = 'later'; closeSheet(); };
 A.welcomeDone = () => { S.welcome = 'done'; closeSheet(); haptic(); };
+// le choix suit partout où le sexe est déjà enregistré (macros, avatar)
+A.wlSex = d => { const s = d.k === 'f' ? 'f' : 'm'; S.settings.sex = s; if (S.nutri.profile) S.nutri.profile.sex = s; if (gameReady()) S.game.sex = s; save(); haptic(); refreshSheet(); };
 A.welcomeLang = d => { S.settings.lang = d.k; save(); render(); refreshSheet(); };
 
 // v1.16 : migration unique du repos. Réglage 1:30 d'origine → auto ; repos de programme égaux au calcul
@@ -5714,7 +5718,7 @@ function weekRings() {
 A.nDayGo = d => { if (d.k > dayKey(Date.now())) return; nDay = d.k; haptic(); render(); };
 function waterGoal(k = nDay, trained = null) {
   if (S.nutri.waterGoal) return S.nutri.waterGoal;
-  const sex = S.nutri.profile?.sex || S.game?.sex, base = sex === 'f' ? 1600 : 2000;
+  const sex = knownSex(), base = sex === 'f' ? 1600 : 2000;
   return base + (trained ?? S.workouts.some(w => dayKey(w.start) === k) ? 500 : 0);
 }
 function waterHtml() {
@@ -5851,7 +5855,8 @@ ic.star = sv('<path d="M12 3.8l2.5 5.2 5.6.7-4.1 3.9 1 5.6L12 16.5l-5 2.7 1-5.6-
 // ---------- Outils communs ----------
 const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif';
 const latestBw = () => [...S.body].filter(b => +b.w > 0).sort((a, b) => b.ts - a.ts)[0]?.w || +S.nutri.profile?.weight || 0;
-const mySex = () => S.nutri.profile?.sex || S.game?.sex || 'm';
+const knownSex = () => S.nutri.profile?.sex || S.game?.sex || S.settings.sex || ''; // v1.84 : settings.sex = choisi à la bienvenue
+const mySex = () => knownSex() || 'm';
 // Photo choisie → JPEG réduit (côté max 1024 px) en data URL, pour l'IA
 function shrinkImage(file, max = 1024) {
   return new Promise((res, rej) => {

@@ -30,6 +30,12 @@ try:
         top().locator('[data-a="setUnit"][data-k="lb"]').click(); pg.wait_for_timeout(300)
         ok(st(pg)['settings']['unit'] == 'lb' and 'on' in top().locator('[data-a="setUnit"][data-k="lb"]').get_attribute('class'), 'unité lb choisie sur l’écran 1')
         top().locator('[data-a="setUnit"][data-k="kg"]').click(); pg.wait_for_timeout(300)
+        # 1.84 : homme / femme
+        ok(top().locator('[data-a="wlSex"].on').count() == 0, 'sexe inconnu : rien de coché')
+        top().locator('[data-a="wlSex"][data-k="f"]').click(); pg.wait_for_timeout(300)
+        ok(st(pg)['settings']['sex'] == 'f' and 'on' in top().locator('[data-a="wlSex"][data-k="f"]').get_attribute('class'), 'Femme choisie et cochée')
+        ok(pg.evaluate("(() => { const m = document.querySelector('.sheet-wrap.open .ob-main'); return m.scrollHeight <= m.clientHeight + 1 })()"), 'écran 1 tient sans défiler')
+        shot('1b_sex')
         nxt()
         # écran « Ton style » (1.82)
         ok('Ton style' in top().inner_text() and top().locator('[data-a="setLook"]').count() == 11, 'écran 2 = style (11 esthétiques)')
