@@ -16,7 +16,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.81'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.82'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -584,11 +584,12 @@ function refreshSheet(i = sheets.length - 1) {
     return;
   }
   const el = sh.wrap.querySelector('.sheet');
-  const st = el.querySelector('.sheet-body')?.scrollTop || 0;
+  const st = el.querySelector('.sheet-body')?.scrollTop || 0, om = el.querySelector('.ob-main')?.scrollTop || 0; // ob-main : écrans de bienvenue
   const ae = document.activeElement, key = el.contains(ae) ? focusKey(ae) : null;
   let s0 = null, s1 = null; try { s0 = ae.selectionStart; s1 = ae.selectionEnd; } catch {}
   el.innerHTML = sh.render();
   const nb = el.querySelector('.sheet-body'); if (nb) nb.scrollTop = st;
+  const no = el.querySelector('.ob-main'); if (no) no.scrollTop = om;
   if (key) { const n = el.querySelector(key); if (n) { n.focus({ preventScroll: true }); try { if (s0 != null) n.setSelectionRange(s0, s1); } catch {} } }
   if (sh.after) requestAnimationFrame(() => sh.after(sh.wrap));
 }
@@ -1227,7 +1228,7 @@ function syncRow(i, j) {
 }
 C.wName = (d, el) => { S.active.name = el.value.trim() || t('freeWorkout'); save(); };
 C.wNotes = (d, el) => { S.active.notes = el.value; save(); };
-A.setUnit = d => { S.settings.unit = d.k === 'lb' ? 'lb' : 'kg'; save(); haptic(); render(); };
+A.setUnit = d => { S.settings.unit = d.k === 'lb' ? 'lb' : 'kg'; save(); haptic(); render(); if (sheets.length) refreshSheet(); };
 C.setW = (d, el) => { AX(d).sets[+d.j].w = wIn(el.value); el.defaultValue = el.value; save(); };
 C.setR = (d, el) => { const v = pn(el.value); AX(d).sets[+d.j].r = v === '' ? '' : Math.round(v); el.defaultValue = el.value; save(); };
 C.setRpe = (d, el) => { AX(d).sets[+d.j].rpe = el.value === '' ? '' : +el.value; save(); };
@@ -4558,7 +4559,7 @@ function lookCard(k) {
 }
 const lookSection = () => sec(t('lookSec')) + `<div class="lk-grid">${LOOK_ORDER.map(lookCard).join('')}</div>` +
   (curLook() === 'classic' ? '' : `<div class="group top"><label class="frow"><span>${t('lookAccSet')}</span><input type="checkbox" switch class="switch" data-c="setLookAcc"${S.settings.lookAcc !== false ? ' checked' : ''}></label></div><p class="foot">${t('lookAccFoot')}</p>`) + `<p class="foot">${t('lookFoot')}</p>`;
-A.setLook = d => { S.settings.look = d.k; save(); applyTheme(); applyHalo(); haptic(); render(); };
+A.setLook = d => { S.settings.look = d.k; save(); applyTheme(); applyHalo(); haptic(); render(); if (sheets.length) refreshSheet(); };
 C.setLookAcc = (d, el) => { S.settings.lookAcc = el.checked; save(); applyTheme(); applyHalo(); haptic(); render(); };
 A.setTheme = d => { S.settings.theme = d.k; save(); applyTheme(); refreshSheet(); };
 A.setAccent = d => { S.settings.accent = d.k; save(); applyTheme(); haptic(); refreshSheet(); };
@@ -4719,10 +4720,10 @@ C.importFile = async (d, el) => {
 // ================= Bienvenue (premier lancement, v1.15) =================
 // Page d'accueil : 2 étapes facultatives (programme conseillé, macros), « Plus tard » possible
 const appIcon = () => document.querySelector('link[rel="apple-touch-icon"]')?.href || 'icons/icon-180.png';
-// v1.34 : réglages de base en 4 écrans plein écran, d'affilée (langue → repos entre les séries → fin du repos → écran allumé),
+// v1.34 : réglages de base en écrans plein écran, d'affilée (langue et unité → style, v1.82 → repos entre les séries → fin du repos → écran allumé),
 // puis « Pour bien démarrer » (4 questionnaires). Chaque choix s'applique tout de suite (mêmes réglages que Réglages → Minuteur) ;
 // « Passer » garde ceux de base. Ancien utilisateur : la bienvenue s'ouvre directement sur « Pour bien démarrer ».
-const WL = ['lang', 'rest', 'end', 'awake', 'steps'];
+const WL = ['lang', 'look', 'rest', 'end', 'awake', 'steps'];
 let wlPage = 'steps';
 const obCard = (on, a, data, ico, title, sub, badge = '') => `<button class="ob-card${on ? ' on' : ''}" data-a="${a}"${Object.entries(data).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('')}><span class="ob-ico">${ico}</span><span class="ob-tx"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}${badge ? `<i class="ob-badge">${badge}</i>` : ''}</span><span class="ob-chk">${ic.check}</span></button>`;
 const obTog = (ico, title, sub, on, c) => `<label class="ob-card ob-tog"><span class="ob-ico">${ico}</span><span class="ob-tx"><b>${title}</b><small>${sub}</small></span><input type="checkbox" switch class="switch" data-c="${c}"${on ? ' checked' : ''}></label>`;
@@ -4731,7 +4732,14 @@ function setupView() {
   let head = '', body = '';
   if (wlPage === 'lang') {
     head = `<img class="wl-logo" src="${appIcon()}" alt=""><h1 class="ob-title">${t('welcomeTitle')}</h1><p class="ob-txt">${t('obLangTxt')}</p>`;
-    body = `<div class="ob-cards">${[['fr', 'Français', 'FR'], ['en', 'English', 'EN'], ['it', 'Italiano', 'IT']].map(([k, l, c]) => obCard(st.lang === k, 'welcomeLang', { k }, c, l, '')).join('')}</div>`;
+    body = `<div class="ob-cards">${[['fr', 'Français', 'FR'], ['en', 'English', 'EN'], ['it', 'Italiano', 'IT']].map(([k, l, c]) => obCard(st.lang === k, 'welcomeLang', { k }, c, l, '')).join('')}</div><p class="ob-lbl">${t('weightUnit')}</p><div class="seg">${['kg', 'lb'].map(u => `<button class="${uW() === u ? 'on' : ''}" data-a="setUnit" data-k="${u}">${u}</button>`).join('')}</div>`;
+  } else if (wlPage === 'look') {
+    // v1.82 : apparence dès la bienvenue (mêmes réglages que Réglages → Apparence)
+    head = `<div class="ob-icon">${ic.spark}</div><h1 class="ob-title">${t('obLookTitle')}</h1><p class="ob-txt">${t('obLookTxt')}</p>`;
+    // les blocs gardent la même hauteur quelle que soit l'esthétique (sinon la liste saute au toucher)
+    body = `<p class="ob-lbl">${t('theme')}</p><div class="seg${lookForce() ? ' dis' : ''}">${[['auto', 'themeAuto'], ['light', 'themeLight'], ['dark', 'themeDark']].map(([k, l]) => `<button class="${(lookForce() || st.theme) === k ? 'on' : ''}" data-a="setTheme" data-k="${k}">${t(l)}</button>`).join('')}</div><p class="ob-note">${lookForce() ? t('lookForced') : '&nbsp;'}</p>`;
+    body += `<p class="ob-lbl">${t('accent')}</p><div class="swatches ob-sw${lookAccOn() ? ' dis' : ''}">${ACCENTS.map(([c, l]) => `<button class="sw${st.accent === c ? ' on' : ''}" style="--sw:${c}" data-a="setAccent" data-k="${c}" aria-label="${t(l)}">${st.accent === c ? ic.check : ''}</button>`).join('')}</div><p class="ob-note">${lookAccOn() ? t('lookAccFollows') : '&nbsp;'}</p>`;
+    body += `<p class="ob-lbl">${t('lookSec')}</p><div class="lk-grid">${LOOK_ORDER.map(lookCard).join('')}</div>`;
   } else if (wlPage === 'rest') {
     head = `<div class="ob-icon">${ic.timer}</div><h1 class="ob-title">${t('setupRest')}</h1><p class="ob-txt">${t('obRestTxt')}</p>`;
     body = `<div class="ob-cards">${obCard(!fixed, 'wlRest', { k: 'auto' }, ic.spark, t('restAutoOpt'), t('obRestAutoSub'), t('obReco'))}${obCard(fixed, 'wlRest', { k: 'fixed' }, ic.clock, t('restFixedOpt'), t('obRestFixedSub'))}</div>`;
@@ -4772,7 +4780,7 @@ A.welcomeOpen = d => {
   wlPage = d?.from === 'lang' || (S.welcome === 'todo' && !S.settings.setupDone) ? 'lang' : 'steps';
   openSheet(welcomeView, { hub: true, cls: 'wl-sheet', onClose: () => { if (S.welcome !== 'done') S.welcome = wlAll() ? 'done' : 'later'; S.settings.setupDone = true; save(); render(); } });
 };
-const wlGo = p => { const fwd = WL.indexOf(p) > WL.indexOf(wlPage); wlPage = p; if (p === 'steps') S.settings.setupDone = true; save(); refreshSheet(); const b = sheets.at(-1)?.wrap.querySelector('.sheet-body'); if (b) { b.scrollTop = 0; b.classList.add(fwd ? 'wl-in-r' : 'wl-in-l'); } };
+const wlGo = p => { const fwd = WL.indexOf(p) > WL.indexOf(wlPage); wlPage = p; if (p === 'steps') S.settings.setupDone = true; save(); refreshSheet(); const om = sheets.at(-1)?.wrap.querySelector('.ob-main'); if (om) om.scrollTop = 0; const b = sheets.at(-1)?.wrap.querySelector('.sheet-body'); if (b) { b.scrollTop = 0; b.classList.add(fwd ? 'wl-in-r' : 'wl-in-l'); } };
 A.wlNext = () => { haptic(); wlGo(WL[WL.indexOf(wlPage) + 1] || 'steps'); };
 A.wlBack = () => wlGo(WL[Math.max(0, WL.indexOf(wlPage) - 1)]);
 A.wlSkip = () => { haptic(); wlGo('steps'); };

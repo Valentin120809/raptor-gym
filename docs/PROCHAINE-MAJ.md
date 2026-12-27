@@ -2,7 +2,10 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.81 est en ligne (cache v90, prochaine version v91), voir docs/MAJ-1.81.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.82 est en ligne (cache v91, prochaine version v92), voir docs/MAJ-1.82.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+
+## Pistes après la 1.82
+- Bienvenue, proposés et pas encore décidés : homme / femme (change les repos conseillés et l’avatar ; sans le calcul des macros, l’appli suppose « homme »), RIR ou RPE, notifications de séance.
 
 ## Pistes après la 1.80
 - Boss du mois : en ligne le 27 déc. 2026, jamais testé sur iPhone. Choix faits par Claude, à ajuster selon le ressenti de Valentin : 80 % des séances attendues, dégâts 100 / 120 / 150, +50 pour un record, coffre en or. Idées : titre pour 12 boss vaincus, quête « battre le boss ».

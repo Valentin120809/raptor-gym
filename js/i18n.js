@@ -826,6 +826,8 @@ export const T = {
   setupDuring: ['Pendant la séance', 'During the workout', 'Durante l’allenamento'],
   setupAwakeFoot: ['Évite que l’écran se mette en veille entre deux séries.', 'Stops the screen from going to sleep between sets.', 'Evita che lo schermo si spenga tra una serie e l’altra.'],
   setupFoot: ['Rien à remplir ? « Passer » garde les réglages ci-dessus.', 'Nothing to change? “Skip” keeps the settings above.', 'Niente da cambiare? «Salta» tiene le impostazioni qui sopra.'],
+  obLookTitle: ['Ton style', 'Your style', 'Il tuo stile'],
+  obLookTxt: ['Choisis l’ambiance de l’appli. Tout se change plus tard dans Réglages → Apparence.', 'Pick the feel of the app. You can change it all later in Settings.', 'Scegli l’atmosfera dell’app. Potrai cambiare tutto più tardi nelle Impostazioni.'],
   obLangTxt: ['Commençons par la langue de l’appli.', 'Let’s start with the app’s language.', 'Iniziamo dalla lingua dell’app.'],
   obRestTxt: ['Combien de temps te reposes-tu entre deux séries ?', 'How long do you rest between two sets?', 'Quanto recuperi tra una serie e l’altra?'],
   obReco: ['Conseillé', 'Recommended', 'Consigliato'],
