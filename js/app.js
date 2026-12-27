@@ -17,7 +17,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.92'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.93'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
