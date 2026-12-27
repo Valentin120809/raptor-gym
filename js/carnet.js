@@ -1,4 +1,4 @@
-// v1.67 : le carnet de muscu (82 fiches) dans l'appli, réservé à qui a un code.
+// v1.67 : le carnet de muscu (83 fiches) dans l'appli, réservé à qui a un code.
 // Le dépôt est public : le contenu est chiffré (carnet/carnet.bin, AES-256-GCM). Le code ouvre une clé (carnet/acces.json, PBKDF2),
 // gardée ensuite sur ce téléphone, par profil, hors de l'état de l'appli : elle n'est donc jamais exportée ni partagée.
 // Fabrication et ajout d'un code : dev/carnet_build.mjs.

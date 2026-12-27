@@ -39,6 +39,14 @@ try:
             pg.locator('#main [data-a="carnetOpen"]').click(); pg.wait_for_timeout(1500); ok(pg.locator('.carnet-wrap').count() == 1, 'marche hors connexion'); pg.locator('.carnet-bar button').click()
             tab('settings'); pg.locator('[data-a="setOpen"][data-k="about"]').click(); pg.locator('[data-a="carnetLock"]').click(); pg.locator('.alert-btns [data-k="1"]').click(); pg.wait_for_timeout(400)
             ok(pg.locator('[data-a="carnetCode"]').count() == 1 and pg.evaluate("localStorage.getItem('raptorgym.carnet')") is None, 'verrouillage')
+        if srv.poll() is not None:
+            srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8868'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+        # 1.81 : un téléphone resté ouvert avec l'ancienne clé se verrouille et redemande le code
+        cx2 = b.new_context(viewport={'width': 393, 'height': 852}); q = cx2.new_page(); q.set_default_timeout(8000); q.on('pageerror', lambda e: errs.append(str(e)))
+        q.add_init_script(f"if (!sessionStorage.getItem('x')) {{ sessionStorage.setItem('x','1'); localStorage.setItem('raptorgym.v1', {json.dumps(json.dumps(st))}); localStorage.setItem('raptorgym.carnet', btoa('x'.repeat(32))); }}")
+        q.goto('http://localhost:8868/'); q.wait_for_timeout(1500); q.locator('#main [data-a="carnetOpen"]').click(); q.wait_for_timeout(2000)
+        ok(q.locator('.carnet-wrap').count() == 0 and q.evaluate("localStorage.getItem('raptorgym.carnet')") is None, 'ancienne clé : verrouillé')
+        ok('code a changé' in q.inner_text('body') and q.locator('#main [data-a="carnetOpen"]').count() == 0, 'ancienne clé : message, entrée retirée')
         ok(not errs, f'aucune erreur JS {errs}')
 finally:
     srv.terminate()

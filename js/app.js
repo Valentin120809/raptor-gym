@@ -16,7 +16,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.80'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.81'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -4455,7 +4455,10 @@ let cnBusy = false;
 A.carnetOpen = async d => {
   if (cnBusy) return; cnBusy = true;
   const dark = document.documentElement.classList.contains('dark');
-  try { await CN.show(d.n, { dark, title: t('cnTitle'), close: t('done') }); haptic(); } catch (e) { toast(t(navigator.onLine ? 'cnOld' : 'cnNet')); }
+  try { await CN.show(d.n, { dark, title: t('cnTitle'), close: t('done') }); haptic(); } catch (e) {
+    // 1.81 : la clé gardée n'ouvre plus le fichier (nouveau code) : on verrouille pour redemander le code
+    if (e.name === 'OperationError') { CN.lock(); render(); toast(t('cnNew')); } else toast(t(navigator.onLine ? 'cnOld' : 'cnNet'));
+  }
   cnBusy = false;
 };
 setTimeout(() => CN.warm(), 5000);
