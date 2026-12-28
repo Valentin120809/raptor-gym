@@ -17,7 +17,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.96'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.97'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -2809,78 +2809,11 @@ function dayRoll() {
   dayNow = k;
   if (!(tab === 'workout' && S.active && !wkMin)) render();
 }
-// ---- v1.96 : importer ma journée (raccourci iPhone → presse-papiers → Raptor Gym). Tout reste sur le téléphone. ----
-function healthAdj(day, pa, r) {
-  return E.activityAdjust(S.health, day, { activity: +pa.activity || 1.55, bmr: r.bmr, weight: +pa.weight });
-}
-const healthOf = day => { const pa = S.nutri.profile && macroParams(S.nutri.profile); return pa && S.health?.[day] ? healthAdj(day, pa, E.macros(pa)) : null; };
-const healthTxt = e => [e.steps && t('hlSteps', nf(e.steps, 0)), e.kcal && t('hlKcal', nf(e.kcal, 0))].filter(Boolean).join(' · ');
-const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + nf(Math.abs(n), 0);
-function healthRow() {
-  const e = S.health?.[nDay], line = (title, sub, a) => `<button class="row hl-row" data-a="${a}"><span class="row-ic">${ic.flame}</span><div class="row-main"><div class="row-title${e ? '' : ' acc'}">${title}</div>${sub ? `<div class="row-sub wrap">${sub}</div>` : ''}</div><span class="chev">${ic.chev}</span></button>`;
-  if (!e) return nDay === dayKey(Date.now()) ? line(t('hlImport'), '', 'healthImport') : '';
-  const a = healthOf(nDay);
-  return line(esc(healthTxt(e)), !a ? t('hlNeedProfile') : S.settings.actAdj === false ? t('hlOff') : a.delta ? t('hlAdj', signed(currentTargets(nDay).adj)) : t(a.partial ? 'hlSamePartial' : 'hlSame'), 'healthOpen');
-}
-// Lit le texte du raccourci et range la journée ; renvoie faux s'il n'y a rien d'utilisable
-function healthStore(text) {
-  const x = E.parseHealth(text, S.settings.lang), today = dayKey(Date.now());
-  const day = x?.date || today;
-  if (!x || day > today) return false;
-  (S.health ||= {})[day] = { ...(x.steps ? { steps: x.steps } : {}), ...(x.kcal ? { kcal: x.kcal } : {}), at: Date.now() };
-  Object.keys(S.health).sort().slice(0, -90).forEach(k => delete S.health[k]);
-  nDay = day; save(); render(); haptic();
-  toast(day === today ? t('hlDone') : t('hlDoneDay', dStr(keyToTs(day), { weekday: 'long', day: 'numeric', month: 'long' })));
-  return true;
-}
-// iOS affiche une petite bulle « Coller » : il faut la toucher
-async function healthRead() {
-  let text = '';
-  try { text = await navigator.clipboard.readText(); } catch (e) { return false; }
-  return healthStore(text);
-}
-A.healthImport = async () => {
-  if (!Object.keys(S.health || {}).length) { healthSheet(); return; } // la 1re fois : explications
-  if (!await healthRead()) { toast(t('hlBad')); healthSheet(); }
-};
-A.healthRead = async () => { if (await healthRead()) refreshSheet(); else toast(t('hlBad')); };
-A.healthOpen = () => healthSheet();
-A.healthCalc = () => { closeSheet(); A.openCalc(); };
-function healthSheet() {
-  openSheet(() => {
-    const e = S.health?.[nDay], a = e && healthOf(nDay);
-    let h = sheetHead(t('hlTitle'), `<button class="txt" data-a="closeSheet">${t('done')}</button>`) + '<div class="sheet-body">';
-    if (e) {
-      h += sec(dStr(keyToTs(nDay), { weekday: 'long', day: 'numeric', month: 'long' })) + `<div class="group">`;
-      if (e.steps) h += row({ title: t('hlStepsL'), right: `<span class="mono">${nf(e.steps, 0)}</span>` });
-      if (e.kcal) h += row({ title: t('hlKcalL'), right: `<span class="mono">${nf(e.kcal, 0)} kcal</span>` });
-      if (a) {
-        const tg = currentTargets(nDay);
-        h += row({ title: t(a.avg ? 'hlRefAvg' : 'hlRefLevel'), right: `<span class="mono">${nf(a.ref, 0)}${a.src === 'kcal' ? ' kcal' : ''}</span>` });
-        if (S.settings.actAdj !== false) h += row({ title: `<b>${t('hlDayTarget')}</b>`, sub: `<span class="mono">${macroTxt(tg)}</span>`, right: `<b class="mono acc">${nf(tg.kcal, 0)} kcal</b>` }) + row({ title: t('hlDiff'), right: `<span class="mono">${signed(tg.adj)} kcal</span>` });
-      }
-      h += '</div>';
-      if (!a) h += `<p class="foot">${t('hlNeedProfile')}</p><div class="pad"><button class="btn-tinted" data-a="healthCalc">${t('macroCalc')}</button></div>`;
-      else if (a.partial) h += `<p class="foot">${t('hlPartial')}</p>`;
-      if (a && !a.avg) h += `<p class="foot">${t('hlLearn', a.n, E.HEALTH_MIN)}</p>`;
-    }
-    h += `<div class="pad top"><button class="btn-primary" data-a="healthRead">${t(e ? 'hlAgain' : 'hlImport')}</button></div><p class="foot center">${t('hlHow')}</p>`;
-    h += `<div class="group top"><label class="frow"><span>${t('hlToggle')}</span><input type="checkbox" switch class="switch" data-c="actAdj"${S.settings.actAdj !== false ? ' checked' : ''}></label></div><p class="foot">${t('hlWhy')}</p>`;
-    h += sec(t('hlSetupSec')) + `<div class="group"><ol class="steps">${[1, 2, 3, 4, 5, 6].map(i => `<li>${esc(t('hlSet' + i))}</li>`).join('')}</ol></div><p class="foot">${t('hlSetFoot')}</p>`;
-    h += sec(t('hlManualSec')) + `<div class="group"><textarea class="notes hl-paste" rows="3" placeholder="pas=8000&#10;kcal=450" data-c="healthPaste"></textarea></div><p class="foot">${t('hlManualFoot')}</p>`;
-    if (e) h += `<div class="group top">${row({ title: `<span class="danger">${t('hlDel')}</span>`, a: 'healthDel' })}</div>`;
-    return h + '</div>';
-  });
-}
-C.actAdj = (d, el) => { S.settings.actAdj = el.checked; save(); refreshSheet(); render(); };
-C.healthPaste = (d, el) => { if (!el.value.trim()) return; if (healthStore(el.value)) refreshSheet(); else toast(t('hlBad')); };
-A.healthDel = () => { delete S.health?.[nDay]; save(); closeSheet(); render(); haptic(); };
-
 // Macros affichées : [clé, texte, couleur CSS] (couleurs fixes pour s'y retrouver d'un coup d'œil)
 const MACROS = [['p', 'protein', 'var(--m-p)'], ['f', 'fat', 'var(--m-f)'], ['c', 'carbs', 'var(--m-c)'], ['fib', 'fiber', 'var(--m-fib)']];
 const sumLog = log => log.reduce((a, x) => ({ kcal: a.kcal + (+x.kcal || 0), p: a.p + (+x.p || 0), c: a.c + (+x.c || 0), f: a.f + (+x.f || 0), fib: a.fib + (+x.fib || 0) }), { kcal: 0, p: 0, c: 0, f: 0, fib: 0 });
 function vNutrition() {
-  const tg = currentTargets(nDay), log = S.nutri.log[nDay] || [];
+  const tg = currentTargets(), log = S.nutri.log[nDay] || [];
   const tot = sumLog(log);
   const today = dayKey(Date.now()), yest = dayKey(Date.now() - 864e5);
   const label = nDay === today ? t('today') : nDay === yest ? t('yesterday') : dStr(keyToTs(nDay), { weekday: 'long', day: 'numeric', month: 'long' });
@@ -2894,7 +2827,6 @@ function vNutrition() {
   h += `<div class="kcal-big"><span class="mono">${nf(tot.kcal, 0)}</span><small>${tg ? ` / ${nf(tg.kcal, 0)} kcal · ${left < 0 ? t('kcalOver', nf(-left, 0)) : t('kcalLeft', nf(left, 0))}` : ' kcal'}</small></div>`;
   if (tg) h += `<div class="mbar kc-bar"><div class="mbar-track"><div class="mbar-fill" style="width:${Math.min(100, 100 * tot.kcal / tg.kcal)}%;background:var(--m-kcal)"></div></div></div>`;
   h += MACROS.map(([k, l, col]) => mbar(t(l), tot[k], tg?.[k], col)).join('');
-  h += healthRow(); // v1.96
   h += microBlock(); // v1.32
   if (!tg) h += `<button class="row" data-a="openCalc"><div class="row-main"><div class="row-title acc">${t('setTargets')}</div></div><span class="chev">${ic.chev}</span></button>`;
   h += '</div>';
@@ -3755,14 +3687,9 @@ function macroParams(pr) {
 }
 const calcMacros = () => { const pa = macroParams(cp); return pa ? E.macros(pa) : null; };
 // Objectifs affichés en Nutrition : recalculés à chaque ouverture (âge à jour), sinon les anciens objectifs enregistrés
-// v1.96 : avec un jour en argument, l'objectif de ce jour est ajusté à l'activité importée (sinon : objectif de base)
-function currentTargets(day) {
+function currentTargets() {
   const pr = S.nutri.profile, pa = pr && macroParams(pr);
-  if (pa) {
-    const r = E.macros(pa), base = { kcal: r.kcal, p: r.p, c: r.c, f: r.f, fib: r.fib };
-    const a = day && healthAdj(day, pa, r);
-    return a && S.settings.actAdj !== false ? E.adjustTargets(base, a.delta, r.bmr) : base;
-  }
+  if (pa) { const r = E.macros(pa); return { kcal: r.kcal, p: r.p, c: r.c, f: r.f, fib: r.fib }; }
   const tg = S.nutri.targets;
   return tg ? { ...tg, fib: tg.fib ?? E.fiberTarget(tg.kcal) } : null;
 }
@@ -5195,7 +5122,7 @@ const rxName = r => L({ fr: r.name[0], en: r.name[1], it: r.name[2] });
 const L3a = a => L({ fr: a[0], en: a[1], it: a[2] });
 // Macros qui restent aujourd'hui (journal du jour affiché)
 function rxLeft() {
-  const tg = currentTargets(nDay); if (!tg) return null;
+  const tg = currentTargets(); if (!tg) return null;
   const tot = sumLog(S.nutri.log[nDay] || []);
   return { kcal: tg.kcal - tot.kcal, p: tg.p - tot.p, c: tg.c - tot.c, f: tg.f - tot.f };
 }
@@ -6035,9 +5962,9 @@ A.stMet = d => { stM = d.k; haptic(); refreshSheet(); };
 
 // ---------- Nutrition : semaine en anneaux + eau ----------
 function weekRings() {
-  const ws = E.weekStart(keyToTs(nDay)), today = dayKey(Date.now());
+  const tg = currentTargets(), ws = E.weekStart(keyToTs(nDay)), today = dayKey(Date.now());
   return `<div class="wr-row">${Array.from({ length: 7 }, (_, i) => {
-    const ts = ws + i * 864e5 + 3 * 36e5, k = dayKey(ts), log = S.nutri.log[k] || [], tg = currentTargets(k), kc = sumLog(log).kcal, fut = k > today;
+    const ts = ws + i * 864e5 + 3 * 36e5, k = dayKey(ts), log = S.nutri.log[k] || [], kc = sumLog(log).kcal, fut = k > today;
     const p = tg && kc ? kc / tg.kcal : 0, cls = !log.length ? 'e' : !tg ? 'n' : p >= 0.9 && p <= 1.1 ? 'g' : p >= 0.75 && p <= 1.25 ? 'y' : 'r';
     const r = 13, c = 2 * Math.PI * r;
     return `<button class="wr${k === nDay ? ' on' : ''}${fut ? ' fut' : ''}" data-a="nDayGo" data-k="${k}"${fut ? ' disabled' : ''}><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="${r}" class="wr-bg"/><circle cx="16" cy="16" r="${r}" class="wr-fg ${cls}" stroke-dasharray="${f1(c * Math.min(1, p || (log.length ? 1 : 0)))} ${f1(c)}"/></svg><small>${esc(new Date(ts).toLocaleDateString(loc(), { weekday: 'narrow' }))}</small></button>`;
@@ -6493,7 +6420,7 @@ A.aiLabAdd = () => {
 
 // ---- Coach IA (discussion) ----
 function coachContext() {
-  const p = S.nutri.profile, tg = currentTargets(dayKey(Date.now())), ws = [...S.workouts].sort((a, b) => b.start - a.start).slice(0, 6);
+  const p = S.nutri.profile, tg = currentTargets(), ws = [...S.workouts].sort((a, b) => b.start - a.start).slice(0, 6);
   const prog = activePrograms()[0];
   const lines = [];
   lines.push(`Today: ${dayKey(Date.now())}. Sex: ${mySex()}. Body weight: ${latestBw() || '?'} kg.` + (p?.height ? ` Height: ${p.height} cm.` : '') + (p?.birth ? ` Age: ${E.ageFromBirth(p.birth)}.` : ''));

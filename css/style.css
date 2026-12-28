@@ -2285,7 +2285,3 @@ body::after { content: ''; position: fixed; left: 0; right: 0; top: 0; height: c
 .qrow:has(.qg select) .row-main { flex: 1 1 100%; }
 .qrow:has(.qg select) .qg { margin-right: auto; }
 .qrow .qg select { max-width: none; }
-
-/* v1.96 : journée importée */
-.hl-row .row-sub { white-space: normal; }
-.hl-paste { font-family: ui-monospace, Menlo, monospace; }

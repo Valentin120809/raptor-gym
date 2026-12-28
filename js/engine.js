@@ -166,65 +166,6 @@ export function fiberTarget(kcal) {
   return Math.round(14 * kcal / 1000);
 }
 
-// ---- v1.96 : journée importée de l'app Santé (raccourci iPhone → presse-papiers) ----
-// Texte attendu : « date=2026-12-28 », « pas=… » et « kcal=… » (une valeur, ou une par ligne : on les additionne)
-export function parseHealth(text, lang = 'fr') {
-  const out = {}; let key = null, date = null;
-  for (const line of String(text || '').slice(0, 2e5).split(/\r\n|\r|\n/)) {
-    const m = /^\s*(date|pas|steps|passi|kcal)\s*[=:](.*)$/i.exec(line);
-    let v = line;
-    if (m) { const k = m[1].toLowerCase(); key = k === 'date' || k === 'kcal' ? k : 'steps'; v = m[2]; }
-    if (key === 'date') {
-      const d = /(\d{4})-(\d{2})-(\d{2})/.exec(v), e = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(v);
-      if (d) date = `${d[1]}-${d[2]}-${d[3]}`; else if (e) date = `${e[3]}-${e[2].padStart(2, '0')}-${e[1].padStart(2, '0')}`; else if (m && v.trim()) date = '?';
-      continue;
-    }
-    if (!key) continue;
-    const kj = key === 'kcal' && /kj/i.test(v);
-    let s = v.replace(/[\s\u00a0\u202f]/g, '').replace(/[a-zàéè]+\.?$/i, '');
-    if (!/^\d[\d.,]*$/.test(s)) continue;
-    if (key === 'steps' && /^\d{1,3}([.,]\d{3})+$/.test(s) || lang === 'en' && /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(lang === 'en' ? /,/g : /[.,]/g, '');
-    else if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
-    else s = s.replace(',', '.');
-    const n = parseFloat(s);
-    if (isFinite(n)) out[key] = (out[key] || 0) + (kj ? n / 4.184 : n);
-  }
-  const steps = Math.round(out.steps || 0), kcal = Math.round(out.kcal || 0);
-  if ((!steps && !kcal) || steps > 150000 || kcal > 10000 || date === '?') return null;
-  return { date, ...(steps ? { steps } : {}), ...(kcal ? { kcal } : {}) };
-}
-// Ajustement des calories du jour. L'activité habituelle est déjà dans l'objectif (niveau d'activité) :
-// on ne compte que l'écart avec l'habitude, pour ne rien compter deux fois.
-export const HEALTH_SHARE = 0.72; // compensation : ~72 % des kcal d'activité en plus sont vraiment dépensées en plus (Careau 2021, 1 754 adultes)
-export const HEALTH_MIN = 7, HEALTH_UP = 500, HEALTH_DOWN = 300, HEALTH_HOUR = 20;
-const LEVEL_STEPS = { 1.2: 4000, 1.375: 6250, 1.55: 8750, 1.725: 11250, 1.9: 13000 }; // milieux des fourchettes affichées dans le calcul
-const STEP_KCAL = 0.0004; // kcal nettes par pas et par kg (marche : ~0,5 kcal/kg/km, ~1 300 pas par km)
-// Journée complète : importée le soir même (à partir de 20 h) ou un autre jour
-export function healthDone(day, at) {
-  const d = new Date(at), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  return k > day || d.getHours() >= HEALTH_HOUR;
-}
-export function activityAdjust(all, day, { activity, bmr, weight }) {
-  const e = all?.[day]; if (!e || !(bmr > 0)) return null;
-  const src = e.kcal ? 'kcal' : 'steps', from = new Date(day + 'T12:00').getTime() - 28.5 * 864e5;
-  const prev = Object.keys(all).filter(k => k < day && new Date(k + 'T12:00').getTime() >= from && all[k][src] && healthDone(k, all[k].at)).map(k => all[k][src]);
-  const avg = prev.length >= HEALTH_MIN;
-  // Avant 7 journées : habitude déduite du niveau choisi (dépense = métabolisme + 10 % de digestion + activité)
-  const ref = avg ? prev.reduce((a, b) => a + b, 0) / prev.length
-    : src === 'kcal' ? bmr * Math.max(0, 0.9 * activity - 1) : LEVEL_STEPS[activity] || 8750;
-  const diff = (e[src] - ref) * (src === 'kcal' ? 1 : STEP_KCAL * weight);
-  const partial = !healthDone(day, e.at);
-  let delta = Math.max(-HEALTH_DOWN, Math.min(HEALTH_UP, diff * HEALTH_SHARE));
-  if (partial) delta = Math.max(0, delta); // journée pas finie : on n'enlève rien
-  return { delta: Math.round(delta / 10) * 10 || 0, ref: Math.round(ref), src, avg, n: prev.length, partial };
-}
-// Les calories en plus ou en moins vont dans les glucides (carburant de l'effort) ; jamais sous le métabolisme de base
-export function adjustTargets(base, delta, bmr) {
-  const kcal = Math.max(Math.min(base.kcal, bmr), base.kcal + delta), d = kcal - base.kcal;
-  const c = Math.max(0, Math.round(base.c + d / 4));
-  return { ...base, kcal, c, fib: fiberTarget(kcal), adj: d };
-}
-
 // Lundi 00:00 de la semaine d'une date
 export function weekStart(ts) {
   const d = new Date(ts);
