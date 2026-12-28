@@ -2,7 +2,12 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.95 est en ligne (cache v104, prochaine version v105), voir docs/MAJ-1.95.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.96 est en ligne (cache v105, prochaine version v106), voir docs/MAJ-1.96.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+
+## Pistes après la 1.96
+- Étape suivante prévue (attendre son feu vert) : sommeil, puis suivi IA.
+- Jamais testé sur iPhone : le raccourci, la bulle « Coller », les libellés exacts dans Raccourcis. Comparer une fois les pas importés avec ceux de l'app Santé.
+- `dev/t157.py` échoue le lundi (données de test) : à corriger.
 
 ## Pistes après la 1.95
 - Unités par aliment : poids moyens choisis par Claude (tranche de jambon 40 g, rondelle 5 g…), à ajuster selon ce que Valentin mange ; les noms inhabituels (produits scannés) peuvent n'avoir que les grammes.
@@ -155,4 +160,4 @@ Fait en 1.63, 1.65, 1.66, 1.80 et 1.83 : quêtes du jour et de la semaine, titre
 - Revérifier les prix de js/brands.js tous les quelques mois.
 - Photos d'exercices : 47 sans photo (voir docs/MAJ-1.93.md).
 - Tester l'IA avec une vraie clé sur l'iPhone (analyse de repas, coach, idées de repas, analyse de séance).
-- Pas / sommeil par raccourci iOS : bloqué (le raccourci ouvre Safari, données séparées de l'appli installée).
+- Pas par raccourci iOS : fait en 1.96 par le presse-papiers. Sommeil : à faire.
