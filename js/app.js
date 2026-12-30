@@ -17,7 +17,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.97'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.98'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -1956,7 +1956,7 @@ const exListHtml = () => {
   if (s2.length) h += sec(t('alsoWorks')) + `<div class="group">${s2.map(er).join('')}</div>`;
   if (hid) h += `<div class="pad top"><button class="btn-tinted" data-a="exShowAll">${tn('showHidden', hid)}</button></div>`;
   if (gearLim()) h += `<p class="foot center">${t(exAll ? 'gearAllShown' : 'gearFiltered', esc(gearSummary()))}</p>`;
-  return h;
+  return (exQ ? '' : `<div class="pad top"><button class="btn-tinted" data-a="xcOpen">${t('cmpOpen')}</button></div>`) + h; // v1.98
 };
 const libIdx = () => sheets.findIndex(x => x.lib);
 function libView() {
@@ -1985,6 +1985,76 @@ function exMuscleBlock(e, sel) {
   h += `<div class="group top ex-mus"><div class="row"><div class="row-main"><div class="row-title acc bold">${esc(L(MUSCLES[sel]))}<span class="role-tag">${t(e.primaryMuscles.includes(sel) ? 'roleMain' : e.secondaryMuscles.includes(sel) ? 'roleSec' : 'roleNone')}</span>${E.coefMuscles(e).includes(sel) ? cfPill(e, sel) : ''}</div><div class="row-sub wrap">${esc(L(inf.fn))}</div></div></div>${row({ title: `<span class="acc">${t('fullMuscle')}</span>`, a: 'openAnat', data: { k: sel, from: 'ex' }, chev: true })}</div>`;
   return h;
 }
+// ---------- v1.98 : part de chaque muscle et comparateur d'exercices ----------
+// La part vient des coefficients (1.57) : coefficient du muscle / somme des coefficients de l'exercice. Une estimation, pas une mesure.
+const musShare = e => {
+  const l = E.coefMuscles(e).map(m => ({ m, c: E.coefOf(e, m) })).sort((a, b) => b.c - a.c), tot = l.reduce((s, x) => s + x.c, 0) || 1;
+  l.forEach(x => { x.r = x.c / tot * 100; x.p = Math.floor(x.r); });
+  let rest = l.some(x => x.c) ? 100 - l.reduce((s, x) => s + x.p, 0) : 0; // arrondis : le total fait toujours 100 %
+  [...l].sort((a, b) => (b.r - b.p) - (a.r - a.p)).forEach(x => { if (rest > 0 && x.c) { x.p++; rest--; } });
+  return l;
+};
+const cmpBar = (c, cls = '') => `<span class="cmp-bar ${cls}"><i style="width:${c * 100}%"></i></span>`;
+function shareBlock(e, sel) {
+  return sec(t('shTitle')) + `<div class="group sh-list">${musShare(e).map(x => `<button class="row sh-row${x.m === sel ? ' on' : ''}" data-a="exMusTap" data-k="${x.m}"><div class="row-main"><div class="sh-top"><span>${esc(L(MUSCLES[x.m]))}</span><b class="mono">${x.p} %</b></div>${cmpBar(x.c)}<div class="sh-sub">${t('shC' + String(x.c).replace('.', ''))}</div></div></button>`).join('')}</div><p class="foot">${t('shFoot')}</p><div class="pad top"><button class="btn-tinted" data-a="xcOpen" data-id="${esc(e.id)}">${t('cmpWith')}</button></div>`;
+}
+const xc = { a: '', b: '', pick: 'a', q: '' };
+function cmpPickList() {
+  const other = xc[xc.pick === 'a' ? 'b' : 'a'], o = other ? exById(other) : null;
+  const pr = e => row({ title: esc(L(e.name)), sub: exSubTxt(e), a: 'xcPick', data: { id: e.id } });
+  const list = filterEx(xc.q, '', '').filter(e => e.id !== other);
+  if (xc.q.trim() || !o) return list.length ? `<div class="group">${list.map(pr).join('')}</div>` : `<div class="empty center">${t('noResult')}</div>`;
+  const near = list.filter(e => e.primaryMuscles.some(m => o.primaryMuscles.includes(m))), ids = new Set(near.map(e => e.id)), rest = list.filter(e => !ids.has(e.id));
+  return (near.length ? sec(t('cmpNear', L(MUSCLES[o.primaryMuscles[0]]))) + `<div class="group">${near.map(pr).join('')}</div>` : '') + sec(t('cmpOthers')) + `<div class="group">${rest.map(pr).join('')}</div>`;
+}
+function cmpFacts(e) {
+  const d = defRange(e), r = rirTarget(e, null), f = focusOf(e);
+  const sess = E.sessionsFor(S.workouts, e.id), rec = noRecords(e.id) ? {} : E.records(sess);
+  return [
+    [t('cmpType'), t(e.category === 'compound' ? 'compound' : 'isolation')],
+    [t('equipment'), esc(L(EQUIPMENT[e.equipment]))],
+    [t('focus'), f ? esc(L(f.short)) : '–'],
+    [t(e.timed ? 'cmpSecs' : 'reps'), `${d.min}–${d.max}${e.timed ? ' s' : ''}`],
+    [t('restSec'), mmss(autoRest(e, d.min, null, mySex()))],
+    [t('effortSec'), r ? rirTxt(r) : '–'],
+    [t('e1rm'), rec.e1rm ? kw(rec.e1rm) : '–'],
+    [t('cmpDone'), sess.length ? tn('cmpSess', sess.length) : t('cmpNever')],
+  ];
+}
+function cmpView() {
+  if (xc.pick) {
+    return sheetHead(t('cmpTitle'), xc.a && xc.b ? `<button class="txt" data-a="xcBack">${ic.left}${t('cmpTitle')}</button>` : '', doneBtn()) +
+      `<div class="pad search-row"><div class="search">${ic.search}<input type="search" placeholder="${t('search')}" value="${esc(xc.q)}" data-in="xcSearch"></div></div><div class="sheet-body"><p class="foot">${xc[xc.pick === 'a' ? 'b' : 'a'] ? t('cmpPick2', esc(L(exById(xc[xc.pick === 'a' ? 'b' : 'a']).name))) : t('cmpPick1')}</p><div id="cmpList">${cmpPickList()}</div></div>`;
+  }
+  const A_ = exById(xc.a), B = exById(xc.b), sa = musShare(A_), sb = musShare(B), get = (l, m) => l.find(x => x.m === m) || { c: 0, p: 0 };
+  const ms = [...new Set([...sa, ...sb].map(x => x.m))].sort((x, y) => (get(sa, y).c + get(sb, y).c) - (get(sa, x).c + get(sb, x).c));
+  const fig = e => {
+    const prim = E.coefMuscles(e).filter(m => E.coefOf(e, m) === 1), secd = E.coefMuscles(e).filter(m => { const c = E.coefOf(e, m); return c > 0 && c < 1; });
+    return ['front', 'back'].map(v => bodySvg(v, { cls: 'cmp-svg', act: 'none', prim, secd })).join('');
+  };
+  const col = (e, side) => `<div class="cmp-col ${side}"><button class="cmp-name" data-a="exDetail" data-id="${esc(e.id)}"><span class="cmp-dot"></span>${esc(L(e.name))}</button><div class="cmp-fig">${fig(e)}</div><button class="txt cmp-change" data-a="xcChange" data-k="${side}">${t('cmpChange')}</button></div>`;
+  let h = sheetHead(t('cmpTitle'), '', doneBtn()) + `<div class="sheet-body"><div class="cmp-cols">${col(A_, 'a')}${col(B, 'b')}</div>`;
+  // En bref : les muscles que l'un compte plus que l'autre
+  const more = (x, y) => ms.filter(m => get(x, m).c > get(y, m).c).map(m => L(MUSCLES[m])).join(', ');
+  const brief = [[A_, more(sa, sb), 'a'], [B, more(sb, sa), 'b']].filter(x => x[1]);
+  h += sec(t('cmpBrief')) + `<div class="group">${brief.length ? brief.map(([e, l, s]) => `<div class="row cmp-col ${s}"><div class="row-main"><div class="row-title"><span class="cmp-dot"></span>${esc(L(e.name))}</div><div class="row-sub wrap">${t('cmpMore', esc(l))}</div></div></div>`).join('') : `<div class="row"><div class="row-main"><div class="row-sub wrap">${t('cmpSame')}</div></div></div>`}</div>`;
+  const line = (x, s) => `<div class="cmp-line cmp-col ${s}">${cmpBar(x.c)}<span class="mono">×${cfTxt(x.c)}</span><b class="mono">${x.p} %</b></div>`;
+  h += sec(t('cmpMuscles')) + `<div class="group">${ms.map(m => `<div class="row cmp-mus" data-m="${m}"><div class="row-main"><div class="row-title">${esc(L(MUSCLES[m]))}</div>${line(get(sa, m), 'a')}${line(get(sb, m), 'b')}</div></div>`).join('')}</div><p class="foot">${t('cmpNote')}</p>`;
+  const fa = cmpFacts(A_), fb = cmpFacts(B);
+  h += sec(t('cmpInfo')) + `<div class="group">${fa.map(([k, v], i) => `<div class="row cmp-fact"><div class="row-main"><div class="row-sub">${k}</div><div class="cmp-two"><span class="cmp-col a"><span class="cmp-dot"></span>${v}</span><span class="cmp-col b"><span class="cmp-dot"></span>${fb[i][1]}</span></div></div></div>`).join('')}</div>`;
+  return h + '</div>';
+}
+const cmpIdx = () => sheets.map(x => !!x.xc).lastIndexOf(true);
+function cmpRedraw() { const i = cmpIdx(); if (i < 0) return; refreshSheet(i); const b = sheets[i].wrap.querySelector('.sheet-body'); if (b) b.scrollTop = 0; }
+A.xcOpen = d => {
+  Object.assign(xc, { a: d.id || '', b: '', pick: d.id ? 'b' : 'a', q: '' }); haptic();
+  openSheet(cmpView, { xc: true });
+};
+A.xcPick = d => { xc[xc.pick] = d.id; xc.q = ''; xc.pick = xc.a ? (xc.b ? '' : 'b') : 'a'; haptic(); cmpRedraw(); };
+A.xcChange = d => { xc.pick = d.k; xc.q = ''; haptic(); cmpRedraw(); };
+A.xcBack = () => { xc.pick = ''; cmpRedraw(); };
+I.xcSearch = (d, el) => { xc.q = el.value; const sh = sheets[cmpIdx()]; if (sh) sh.wrap.querySelector('#cmpList').innerHTML = cmpPickList(); };
+
 // Animation du rythme d'une répétition (tempo) : un curseur parcourt les 4 phases en boucle
 function tempoAnim(tp) {
   const keys = ['ph_ecc', 'ph_pb', 'ph_con', 'ph_pt'];
@@ -2043,6 +2113,7 @@ function exDoHtml(id) {
 function exMusHtml(id) {
   const e = exById(id), fo = focusOf(e);
   let h = exMuscleBlock(e, exMus.id === id && exMus.k ? exMus.k : e.primaryMuscles[0]);
+  h += shareBlock(e, exMus.id === id && exMus.k ? exMus.k : e.primaryMuscles[0]); // v1.98
   if (fo) h += sec(t('focus')) + `<div class="group ex-focus"><div class="row"><div class="row-main"><div class="row-title">${esc(L(fo.label))}<span class="role-tag">${t('lvl_' + fo.lvl)}</span></div><div class="row-sub wrap">${esc(L(fo.why))}</div></div></div></div><p class="foot">${t('lvlD_' + fo.lvl)}</p>`;
   return h + carnetLink(t('cnMuscle', L(MUSCLES[e.primaryMuscles[0]])), CN.ficheOf(e.primaryMuscles[0])); // v1.67
 }

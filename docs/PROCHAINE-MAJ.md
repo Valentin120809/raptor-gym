@@ -2,11 +2,14 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.97 est en ligne (cache v106, prochaine version v107), voir docs/MAJ-1.97.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 1.98 est en ligne (cache v107, prochaine version v108), voir docs/MAJ-1.98.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
 
 ## Retiré en 1.97
 - Activité de l'app Santé et macros ajustées : essayé en 1.96, Valentin n'en veut pas. Ne pas reproposer (ni sommeil, ni suivi IA lié à ça).
 - `dev/t157.py` échoue le lundi (données de test) : à corriger.
+
+## Pistes après la 1.98
+- Comparateur : jamais testé sur le vrai iPhone. Suite possible : « Remplacer dans mon programme » depuis le comparateur.
 
 ## Pistes après la 1.95
 - Unités par aliment : poids moyens choisis par Claude (tranche de jambon 40 g, rondelle 5 g…), à ajuster selon ce que Valentin mange ; les noms inhabituels (produits scannés) peuvent n'avoir que les grammes.

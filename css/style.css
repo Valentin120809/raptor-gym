@@ -2285,3 +2285,28 @@ body::after { content: ''; position: fixed; left: 0; right: 0; top: 0; height: c
 .qrow:has(.qg select) .row-main { flex: 1 1 100%; }
 .qrow:has(.qg select) .qg { margin-right: auto; }
 .qrow .qg select { max-width: none; }
+
+/* v1.98 : part de chaque muscle et comparateur */
+.cmp-bar { display: block; height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.cmp-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.sh-row .row-main { width: 100%; }
+.sh-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.sh-row.on .sh-top { color: var(--accent); font-weight: 600; }
+.sh-sub { font-size: 0.72rem; color: var(--label2); margin-top: 4px; }
+.cmp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 8px 16px 0; }
+.cmp-col.a { --cmp: var(--accent); }
+.cmp-col.b { --cmp: color-mix(in srgb, var(--accent) 45%, var(--label)); }
+.cmp-cols .cmp-col { display: flex; flex-direction: column; align-items: center; background: var(--card); border-radius: 16px; padding: 10px 8px 4px; min-width: 0; }
+.cmp-name { font: inherit; font-weight: 600; font-size: 0.85rem; line-height: 1.25; color: var(--label); background: none; border: 0; padding: 0; text-align: center; flex: 1; }
+.cmp-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--cmp); margin-right: 6px; flex: none; }
+.cmp-fig { display: flex; justify-content: center; gap: 2px; width: 100%; margin-top: 8px; }
+.cmp-fig svg.body { width: 50%; height: auto; min-width: 0; }
+.cmp-fig svg.body .m.w1 { fill: var(--accent); }
+.cmp-fig svg.body .m.w2 { fill: color-mix(in srgb, var(--accent) 40%, transparent); }
+.cmp-change { font-size: 0.8rem; padding: 8px 12px; }
+.cmp-mus .row-main, .cmp-fact .row-main { width: 100%; }
+.cmp-line { display: grid; grid-template-columns: 1fr 3.2em 3.2em; gap: 8px; align-items: center; margin-top: 6px; font-size: 0.78rem; text-align: right; }
+.cmp-line .cmp-bar i { background: var(--cmp); }
+.cmp-line span.mono { color: var(--label2); }
+.cmp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 3px; }
+.cmp-two .cmp-col { display: flex; align-items: baseline; min-width: 0; }
