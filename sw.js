@@ -73,3 +73,4 @@ self.addEventListener('notificationclick', e => {
   }));
 });
 // 1.49
+// relance du déploiement 1.98
