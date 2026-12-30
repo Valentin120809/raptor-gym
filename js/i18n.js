@@ -117,6 +117,8 @@ export const T = {
   myPrograms: ['Mes programmes', 'My programs', 'I miei programmi'],
   nDays: ['{0} jours', '{0} days', '{0} giorni'],
   noProgram: ['Tu n’as pas encore de programme. Touche + ou copie un split ci-dessous.', 'No programs yet. Tap + or copy a split below.', 'Nessun programma. Tocca + o copia uno split qui sotto.'],
+  creatorSplits: ['Splits du créateur de l’appli', 'Splits by the app’s creator', 'Split del creatore dell’app'],
+  creatorFoot: ['Les programmes du créateur de Raptor Gym, exercices déjà choisis. Une fois ajoutés, tout reste modifiable.', 'The Raptor Gym creator’s own programs, with exercises already picked. Once added, everything stays editable.', 'I programmi del creatore di Raptor Gym, con gli esercizi già scelti. Una volta aggiunti, tutto resta modificabile.'],
   proposedSplits: ['Splits proposés', 'Suggested splits', 'Split proposti'],
   splitsFoot: ['Chaque split dit quel muscle travailler à chaque exercice : tu choisis ensuite l’exercice qui te va. Tout reste modifiable.', 'Each split tells you which muscle to train in each slot: you then pick the exercise you like. Everything stays editable.', 'Ogni split indica quale muscolo allenare in ogni esercizio: poi scegli l’esercizio che preferisci. Tutto resta modificabile.'],
   copyToMine: ['Ajouter à mes programmes', 'Add to my programs', 'Aggiungi ai miei programmi'],

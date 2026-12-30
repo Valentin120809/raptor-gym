@@ -1,6 +1,6 @@
 import { EXERCISES, MUSCLES, EQUIPMENT, FOODS, MUSCLE_INFO, FOOD_CATS, FOCUS, FOOD_BASE_N } from './data.js';
 import { SL, SL_MAIN } from './strength.js';
-import { SLOTS, SPLITS, slotLists, slotMatch, defRange, slotRest, autoRest, quizPlan, weeklySlotSets, rirTarget, PRIO } from './splits.js';
+import { SLOTS, SPLITS, CREATOR, slotLists, slotMatch, defRange, slotRest, autoRest, quizPlan, weeklySlotSets, rirTarget, PRIO } from './splits.js';
 import { GEAR, GEAR_KEYS, gearOk, gearLimited, LEGACY_EQ } from './gear.js';
 import { SUPPS, SUPP, suppAdvice, monthCost } from './supps.js';
 import * as AV from './avatar.js';
@@ -17,7 +17,7 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 
-const VERSION = '1.98'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '1.99'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -1631,6 +1631,7 @@ A.progCreate = () => openSheet(() => sheetHead(t('createProgram'), cancelBtn()) 
     ${row({ title: `<span class="row-ic">${ic.spark}</span><span class="acc">${t('quizTitle')}</span>`, sub: t('quizSub'), a: 'quizOpen', chev: true })}
     ${row({ title: `<span class="row-ic">${ic.edit}</span><span class="acc">${t('ownProgram')}</span>`, sub: t('ownProgramSub'), a: 'newProgram', chev: true })}
     ${row({ title: `<span class="row-ic">${ic.share}</span><span class="acc">${t('importProgram')}</span>`, a: 'openImport', chev: true })}</div>
+  ${sec(t('creatorSplits'))}<div class="group">${CREATOR.map(sp => row({ title: esc(sp.name), sub: esc(L(sp.desc)), a: 'creatorPreview', data: { id: sp.id }, chev: true, cls: 'wrap-sub' })).join('')}</div>
   ${sec(t('proposedSplits'))}<div class="group">${SPLITS.map(sp => row({ title: esc(L(sp.name)), sub: esc(L(sp.desc)), a: 'splitPreview', data: { id: sp.id }, chev: true })).join('')}</div>
   <p class="foot">${t('splitsFoot')}</p></div>`);
 const slotRow = (x, i) => { const sl = SLOTS[x.slot]; return row({ title: `<span class="pi-num">${t('exN', i + 1)}</span>${esc(L(sl.name))}`, sub: esc(L(sl.hint)), right: `<span class="mono">${x.sets} × ${x.min}–${x.max}</span>` }); };
@@ -1644,6 +1645,24 @@ A.copySplit = d => {
   const sp = SPLITS.find(x => x.id === d.id);
   addProgram({ id: uid(), name: L(sp.name), days: sp.days.map(day => ({ id: uid(), name: L(day.name), items: slotItems(day.items) })) });
 };
+
+// v1.99 : splits du créateur : mêmes règles que « Importer un programme reçu », noms des séances dans la langue de l'appli
+const creatorProgram = sp => E.payloadToProgram({ k: 'p', n: sp.name, f: sp.f, d: sp.days.map(day => ({ n: L(day.name), i: day.i })) }, id => EXERCISES.some(e => e.id === id), uid);
+function creatorDay(items) {
+  const line = it => {
+    const alt = (it.alt || []).map(a => { const c = it.altSet?.[a] || it; return `${exName(a)} ${c.sets} × ${c.min === c.max ? c.min : `${c.min}–${c.max}`}`; });
+    return row({ title: esc(exName(it.exId)), sub: alt.length ? esc(`${t('altEvery2')} : ${alt.join(', ')} · ${altModeTxt(it)}`) : '', right: `<span class="mono">${it.sets} × ${it.min === it.max ? it.min : `${it.min}–${it.max}`}</span>`, a: 'exDetail', data: { id: it.exId }, cls: 'wrap-sub wrap-title' });
+  };
+  const blocks = [];
+  items.forEach((it, i) => { const si = ssInfo(items, i), last = blocks.at(-1); if (last && (si ? !si.first : !last.si)) last.rows += line(it); else blocks.push({ si, rows: line(it) }); });
+  return blocks.map(b => `<div class="group cr-g${b.si ? ' ss ss-first ss-last' : ''}">${b.si ? `<div class="ss-tag">${ic.link}<span>${t('superset')} ${b.si.g}</span></div>` : ''}${b.rows}</div>`).join('');
+}
+A.creatorPreview = d => {
+  const sp = CREATOR.find(x => x.id === d.id), p = creatorProgram(sp);
+  openSheet(() => sheetHead(sp.name, cancelBtn()) + `<div class="sheet-body"><p class="foot top">${esc(L(sp.desc))}</p>${p.days.map(day => sec(day.name) + creatorDay(day.items)).join('')}
+    <p class="foot">${t('creatorFoot')}</p><div class="pad top"><button class="btn-primary" data-a="copyCreator" data-id="${sp.id}">${ic.plus}<span>${t('copyToMine')}</span></button></div></div>`);
+};
+A.copyCreator = d => addProgram(creatorProgram(CREATOR.find(x => x.id === d.id)));
 
 // ---- Questionnaire : le split le plus adapté ----
 // Option = [valeur, libellé (clé ou fonction), sous-titre, pastille (icône ou texte)]

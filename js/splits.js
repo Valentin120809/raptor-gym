@@ -324,3 +324,78 @@ export function weeklySlotSets(days) {
   for (const d of days) for (const x of d.items) { const m = SLOTS[x.slot]?.m; if (m) out[m] = (out[m] || 0) + x.sets; }
   return out;
 }
+
+// ---- v1.99 : splits du créateur de l'appli (programmes de Valentin, exercices déjà choisis) ----
+// `d` = contenu d'un code de partage « RG0: » : [exercice, séries, min, max, incrément, repos, superset, créneau,
+// alternance, réglages de l'alternance, semaines par bloc]. Copié par payloadToProgram, comme un programme reçu.
+export const CREATOR = [
+  { id: 'arnold_x2', name: 'Arnold x2', f: 2,
+    desc: T3('3 séances à faire 2 fois par semaine (6 séances)', '3 sessions, each done twice a week (6 sessions)', '3 sedute, ognuna 2 volte a settimana (6 sedute)'), days: [
+      { name: T3('A - Pecs / Dos', 'A - Chest / Back', 'A - Pettorali / Dorso'), i: [
+        ['incline_bench_smith', 3, 6, 10, 2.5, 150, 0],
+        ['lat_pulldown_uni', 3, 8, 12, 2.5, 150, 0, null, ['pull_up'], [[3, 6, 10, 2.5, 150]]],
+        ['bench_press', 2, 6, 10, 2.5, 150, 0, null, ['dips_chest'], [[2, 6, 10, 2.5, 150]]],
+        ['machine_row_pron', 3, 8, 12, 2.5, 150, 0],
+        ['cable_fly_incline', 2, 10, 15, 2.5, 90, 0],
+        ['cable_row_neutral', 2, 8, 12, 2.5, null, 0],
+        ['face_pull', 2, 12, 20, 2.5, 90, 0],
+      ] },
+      { name: T3('B - Épaules / Bras', 'B - Shoulders / Arms', 'B - Spalle / Braccia'), i: [
+        ['db_shoulder_standing', 2, 6, 10, 2.5, 150, 0],
+        ['cable_lateral_raise_uni', 4, 12, 20, 2.5, 90, 0],
+        ['archer_pull', 3, 12, 20, 2.5, 90, 0],
+        ['dips_triceps', 2, 6, 10, 2.5, 150, 0, null, ['overhead_ext'], [[2, 10, 15, 2.5, 150]]],
+        ['incline_curl', 2, 10, 15, 2.5, 90, 0, null, ['bayesian_curl'], [[2, 10, 15, 2.5, 90]]],
+        ['overhead_ext', 2, 10, 15, 2.5, 90, 0, null, ['pushdown_uni'], [[2, 10, 15, 2.5, 90]]],
+        ['hammer_curl', 2, 10, 15, 2.5, 90, 0],
+        ['crunch_machine', 3, 12, 20, 2.5, null, 0, null, ['crunch_decline'], [[3, 12, 20, 2.5, null]]],
+      ] },
+      { name: T3('C - Jambes', 'C - Legs', 'C - Gambe'), i: [
+        ['hack_squat', 3, 6, 10, 5, 150, 0, null, ['leg_press_low'], [[3, 8, 12, 5, 150]]],
+        ['back_extension_weighted', 3, 8, 12, 2.5, 150, 0],
+        ['leg_extension', 3, 12, 15, 5, 90, 0],
+        ['leg_curl_seated', 3, 10, 15, 5, 90, 0, null, ['leg_curl_lying'], [[3, 10, 15, 5, 90]]],
+        ['hip_abduction', 3, 12, 20, 5, 90, 0],
+        ['standing_calf', 4, 10, 15, 5, 90, 0, null, ['calf_press'], [[4, 10, 15, 5, 90]]],
+        ['crunch_machine', 3, 12, 20, 2.5, 90, 0, null, ['hanging_leg_raise'], [[3, 10, 15, 2.5, 90]]],
+      ] },
+    ] },
+  { id: 'arnold_x1', name: 'Arnold x1',
+    desc: T3('3 séances à faire 1 fois par semaine, plus longues', '3 longer sessions, each done once a week', '3 sedute più lunghe, ognuna 1 volta a settimana'), days: [
+      { name: T3('Pecs / Dos', 'Chest / Back', 'Pettorali / Dorso'), i: [
+        ['incline_bench_smith', 4, 6, 10, 2.5, 150, 0],
+        ['lat_pulldown_uni', 4, 8, 12, 2.5, 150, 0, null, ['pull_up'], [[4, 3, 6, 2.5, 150]], 5],
+        ['bench_press', 3, 6, 10, 2.5, 150, 0, null, ['dips_chest'], [[3, 6, 10, 2.5, 150]], 5],
+        ['machine_row_pron', 3, 8, 12, 2.5, 150, 0],
+        ['pec_deck', 3, 10, 15, 2.5, 90, 0],
+        ['cable_row_neutral', 3, 8, 12, 2.5, 150, 0],
+        ['face_pull', 3, 12, 20, 2.5, 90, 0],
+        ['standing_calf', 3, 10, 15, 5, 90, 0],
+        ['hanging_leg_raise', 4, 10, 15, 2.5, 90, 0],
+        ['cable_lateral_raise_uni', 2, 12, 20, 2.5, 90, 0],
+      ] },
+      { name: T3('Épaules / Bras', 'Shoulders / Arms', 'Spalle / Braccia'), i: [
+        ['db_shoulder_standing', 3, 6, 10, 2.5, 150, 0],
+        ['cable_lateral_raise_uni', 4, 12, 20, 2.5, 90, 1],
+        ['archer_pull', 3, 12, 20, 2.5, 90, 0, null, ['rear_delt_machine'], [[3, 12, 20, 2.5, 90]], 5],
+        ['dips_triceps', 3, 6, 10, 2.5, 150, 1, null, ['pushdown_rope'], [[3, 10, 15, 2.5, 90]], 5],
+        ['incline_curl', 3, 10, 15, 2.5, 90, 0, null, ['bayesian_curl'], [[3, 10, 15, 2.5, 90]], 5],
+        ['overhead_ext_uni', 3, 10, 15, 2.5, 90, 1],
+        ['hammer_curl', 3, 10, 15, 2.5, 90, 0],
+        ['crunch_machine', 3, 10, 15, 2.5, 90, 0, null, ['crunch_decline'], [[3, 10, 15, 2.5, 90]], 5],
+        ['leg_curl_lying', 3, 10, 15, 5, 90, 0],
+      ] },
+      { name: T3('Jambes', 'Legs', 'Gambe'), i: [
+        ['deadlift', 3, 5, 5, 2.5, 180, 0, null, ['back_extension_weighted'], [[3, 8, 12, 5, 150]], 12],
+        ['hack_squat', 4, 6, 10, 5, 150, 0, null, ['leg_press_low'], [[4, 8, 12, 5, 150]], 5],
+        ['leg_press_uni', 3, 8, 12, 5, 90, 0],
+        ['leg_curl_seated', 4, 10, 15, 5, 90, 0],
+        ['leg_extension', 3, 12, 15, 5, 90, 0],
+        ['hip_abduction', 3, 12, 20, 5, 90, 0],
+        ['standing_calf', 3, 10, 15, 5, 90, 0],
+        ['crunch_machine', 3, 12, 20, 2.5, 90, 0, null, ['crunch_decline'], [[3, 12, 20, 2.5, 90]], 5],
+        ['cable_lateral_raise_uni', 3, 12, 20, 2.5, 90, 0],
+        ['archer_pull', 2, 12, 20, 2.5, 90, 0, null, ['rear_delt_machine'], [[2, 12, 20, 2.5, 90]], 5],
+      ] },
+    ] },
+];

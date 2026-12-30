@@ -2310,3 +2310,6 @@ body::after { content: ''; position: fixed; left: 0; right: 0; top: 0; height: c
 .cmp-line span.mono { color: var(--label2); }
 .cmp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 3px; }
 .cmp-two .cmp-col { display: flex; align-items: baseline; min-width: 0; }
+
+/* v1.99 : splits du créateur, un peu d’air entre un superset et le reste */
+.group.cr-g + .group.cr-g { margin-top: 12px; }
