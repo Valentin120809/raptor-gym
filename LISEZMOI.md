@@ -36,8 +36,8 @@ L'appli a 4 onglets : **Accueil**, **Corps**, **Nutrition** et **Avatar**. Les r
 
 **Cartes en haut d’Accueil**, seulement quand c'est utile : bilan de la semaine (le lundi), stagnation, rappel de sauvegarde (après ta 1re séance, puis toutes les 2 semaines ; enregistre-la dans Fichiers → iCloud Drive). La croix les fait disparaître.
 
-## Carnet de muscu et « Tes lectures » (2.0)
-83 fiches sourcées (recherche et quiz), ouvertes à tout le monde, lisibles hors connexion : case « Carnet de muscu » sous la bibliothèque. « Tes lectures » propose les fiches qui collent à tes réponses aux questionnaires ; la carte reste sur l'Accueil jusqu'à « Lu », puis la liste est dans Réglages → À propos.
+## Carnet de muscu et « Tes lectures »
+83 fiches sourcées (recherche et quiz), ouvertes à tout le monde, lisibles hors connexion : case « Carnet de muscu » sous la bibliothèque. « Mes lectures conseillées » (juste à côté, et dans Réglages → À propos) propose les fiches qui collent à tes réponses aux questionnaires. « Commencer à lire » les ouvre dans l'ordre ; une fiche n'est cochée qu'avec le bouton tout en bas d'elle. La carte reste sur l'Accueil tant que tout n'est pas lu, et la liste ne disparaît jamais.
 
 ## Programmes (dans Accueil)
 « Créer un programme » : programme perso (Séance 1, Séance 2… renommables et réordonnables), splits proposés où tu choisis l'exercice de chaque muscle, **splits du créateur de l'appli** (Arnold x2 et x1, exercices déjà choisis), ou **QCM** (objectif, jours, matériel, muscles prioritaires) qui crée un programme adapté. Depuis la 1.40, un muscle prioritaire a vraiment plus de séries dans la semaine (réparties sur au moins 2 séances, son exercice passe en début de séance, les autres muscles perdent un peu de séries pour garder la durée) ; l'écran de résultat montre « séries par semaine sans → avec ». Fourchettes de reps et repos logiques par défaut. « Partager » envoie un code à un ami, qui l'importe avec « Importer un programme reçu ».

@@ -2,7 +2,10 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 2.1 est en ligne (cache v110, prochaine version v111), voir docs/MAJ-2.1.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 2.2 est en ligne (cache v111, prochaine version v112), voir docs/MAJ-2.2.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+
+## Pistes après la 2.2
+- « Tes lectures » : à voir sur le vrai iPhone (page, bouton en bas des fiches). Retour à attendre : assez dur de cocher « lu » ?
 
 ## Pistes après la 2.1
 - Gym Girl, Gym Bro, Gothique : à juger sur le vrai iPhone (couleurs, lisibilité des titres gothiques), à ajuster selon son avis.
@@ -87,7 +90,7 @@ Demandé seulement si une source solide le justifie. Ce n'est pas le cas :
 - Pas traité : l'avatar du repos peut encore cacher la coche de la série d'après la suivante ; « L 34 g » peut se couper en fin de ligne dans les recettes.
 
 ## Pistes après la 1.67
-- Carnet : jamais testé sur le vrai iPhone (lecteur plein écran, liens, hors connexion). Suites possibles : lien vers la fiche 48 quand un exercice stagne, fiche 5 pendant le repos, inclure les fiches « lues » dans la sauvegarde.
+- Carnet : jamais testé sur le vrai iPhone (lecteur plein écran, liens, hors connexion). Suites possibles : lien vers la fiche 48 quand un exercice stagne, fiche 5 pendant le repos.
 - Rien n'est payant et rien ne doit l'être avant le 12 août 2027 (décision de Valentin, encore à réfléchir).
 
 ## Pistes après la 1.66
