@@ -1550,7 +1550,7 @@ html.dark .sheet .iv-b svg { background: #2c2c2e; }
 .sl-bar span { font-size: 0.66rem; text-align: center; color: var(--label2); padding-top: 9px; border-top: 6px solid color-mix(in srgb, var(--label) 12%, transparent); border-radius: 3px 3px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sl-bar span.on { border-top-color: var(--accent); color: var(--label); }
 .sl-bar i { position: absolute; top: 4px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--card); border: 3px solid var(--accent); box-sizing: border-box; }
-.tiles .tile:nth-child(n+5) .tile-ic { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+html:not([data-look]) .tiles .tile:nth-child(n+5) .tile-ic { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 @media (prefers-reduced-motion: reduce) { .xp-fig .xp-b { animation: none; opacity: 0; } .yr-c { animation: none; } }
 
 /* ===== v1.39 : caméra IA plein écran ===== */
