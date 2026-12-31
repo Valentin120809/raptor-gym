@@ -18,7 +18,7 @@ import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 import { FICHES, picks } from './reading.js';
 
-const VERSION = '2.0'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '2.1'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -234,8 +234,16 @@ const LOOKS = {
     dark: mkP('#04111A', '#0C2231', '#E8F6FF', { l2: 'rgba(232,246,255,.62)', l3: 'rgba(232,246,255,.3)', sep: 'rgba(120,210,255,.16)', fill: 'rgba(92,200,242,.12)', glass: 'rgba(8,28,42,.74)', gb: 'rgba(160,225,255,.22)', sh: '0 10px 30px rgba(0,0,0,.5)', red: '#FF6369', green: '#4FE0B0', pur: '#A99CFF' }) },
   luxe: { sc: [null, ['#2C6A45', '#25A286', '#86EAE0']], emo: '👑', force: 'dark', acc: ['#D4AF37', '#D4AF37'], onacc: '#1A1406', halo: ['#D4AF37', '#5A4A1A'], halos: { workout: ['#D4AF37', '#5A4A1A'], progress: ['#E8D48A', '#3A5A40'], nutrition: ['#D4AF37', '#7A1F2B'], avatar: ['#B8962E', '#3A2A5A'], settings: ['#6E6250', '#D4AF37'] }, font: 'Optima, "Avenir Next", "Gill Sans", -apple-system, system-ui, sans-serif', lr: 3, lb: 3,
     dark: mkP('#0A0907', '#15120D', '#F3EBDD', { l2: 'rgba(243,235,221,.62)', l3: 'rgba(243,235,221,.3)', sep: 'rgba(212,175,55,.2)', fill: 'rgba(212,175,55,.1)', glass: 'rgba(21,18,13,.84)', gb: 'rgba(212,175,55,.34)', sh: '0 8px 30px rgba(0,0,0,.7)', red: '#E0525E', green: '#8FBF7F', pur: '#B89CD8' }) },
+  // v2.1 : Gym Girl, Gym Bro, Goth (titres avec les polices de fonts/, voir css/style.css)
+  gymgirl: { sc: [['#A9E4D4', '#35ACC4', '#2C55A8'], ['#27608C', '#2FC0C8', '#B4F7D2']], emo: '🎀', force: null, acc: ['#DB1F73', '#FF7AB8'], onacc: ['#fff', '#33071C'], halo: ['#FF6FB5', '#B98CFF'], halos: { workout: ['#FF6FB5', '#B98CFF'], progress: ['#B98CFF', '#7FE3D0'], nutrition: ['#FF8FC8', '#C9F0A8'], avatar: ['#D46CFF', '#FF6FB5'], settings: ['#C9A8E8', '#FF9CCB'] }, font: 'ui-rounded, "SF Pro Rounded", "Fredoka", -apple-system, system-ui, sans-serif', lr: 26, lb: 999,
+    light: mkP('#FFEFF6', '#FFFFFF', '#3D0C27', { l2: 'rgba(61,12,39,.62)', l3: 'rgba(61,12,39,.3)', sep: 'rgba(219,31,115,.15)', fill: 'rgba(255,111,181,.14)', glass: 'rgba(255,244,250,.78)', gb: 'rgba(255,255,255,.95)', sh: '0 10px 30px rgba(219,31,115,.18)', red: '#E5384F', green: '#1FA878', pur: '#8E5AE0' }),
+    dark: mkP('#1A0813', '#2B1022', '#FFEAF4', { l2: 'rgba(255,234,244,.64)', l3: 'rgba(255,234,244,.32)', sep: 'rgba(255,122,184,.18)', fill: 'rgba(255,122,184,.14)', glass: 'rgba(43,16,34,.74)', gb: 'rgba(255,122,184,.28)', sh: '0 10px 32px rgba(0,0,0,.55)', red: '#FF6276', green: '#5FE0AE', pur: '#C3A0FF' }) },
+  gymbro: { sc: [null, ['#1D6152', '#2FAE68', '#C6F36A']], emo: '💪', force: 'dark', acc: ['#2A7FF0', '#2A7FF0'], onacc: '#fff', halo: ['#2A7FF0', '#0B2C63'], halos: { workout: ['#2A7FF0', '#0B2C63'], progress: ['#3FD0FF', '#1B3A78'], nutrition: ['#2A7FF0', '#1E6E4A'], avatar: ['#5B6CFF', '#2A7FF0'], settings: ['#5B6675', '#2A7FF0'] }, font: '-apple-system, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif', lr: 10, lb: 10,
+    dark: mkP('#090C11', '#141A23', '#EDF2F9', { l2: 'rgba(222,232,247,.62)', l3: 'rgba(222,232,247,.32)', sep: 'rgba(150,175,215,.17)', fill: 'rgba(130,165,225,.13)', glass: 'rgba(16,21,30,.76)', gb: 'rgba(150,185,240,.22)', sh: '0 8px 30px rgba(0,0,0,.65)', red: '#FF5A5F', green: '#46D98A', pur: '#9F8CFF' }) },
+  goth: { sc: [null, ['#3A3A8C', '#7377D6', '#CFD8FF']], emo: '🦇', force: 'dark', acc: ['#D4487A', '#D4487A'], onacc: '#fff', halo: ['#8E1F4B', '#3B1C5A'], halos: { workout: ['#8E1F4B', '#3B1C5A'], progress: ['#5A2A86', '#1E2450'], nutrition: ['#8E1F4B', '#2E4438'], avatar: ['#6B2A8E', '#8E1F4B'], settings: ['#55505E', '#8E1F4B'] }, font: 'ui-serif, "New York", Georgia, serif', lr: 6, lb: 4,
+    dark: mkP('#08060A', '#141017', '#EBE5EE', { l2: 'rgba(235,229,238,.62)', l3: 'rgba(235,229,238,.32)', sep: 'rgba(200,192,216,.17)', fill: 'rgba(200,192,216,.1)', glass: 'rgba(18,14,22,.82)', gb: 'rgba(200,192,216,.24)', sh: '0 8px 30px rgba(0,0,0,.75)', red: '#E0495F', green: '#7FB89A', pur: '#A98BE0' }) },
 };
-const LOOK_ORDER = ['classic', 'beast', 'clean', 'neon', 'jurassic', 'mono', 'retro', 'cosmos', 'zen', 'glace', 'luxe'];
+const LOOK_ORDER = ['classic', 'beast', 'gymbro', 'gymgirl', 'clean', 'goth', 'neon', 'jurassic', 'mono', 'retro', 'cosmos', 'zen', 'glace', 'luxe'];
 const curLook = () => LOOKS[S.settings.look] ? S.settings.look : 'classic';
 const lookAccOn = () => curLook() !== 'classic' && S.settings.lookAcc !== false;
 const lookForce = () => LOOKS[curLook()].force;

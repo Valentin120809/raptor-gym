@@ -25,7 +25,7 @@ try:
         def tap(pg, s): pg.locator(s).last.click(); pg.clock.run_for(900)
         def close(pg): tap(pg, '.sheet-wrap.open [data-a="closeSheet"]')
         # barre d'onglets : rien de carré derrière la bulle, dans aucune esthétique
-        for lk in ['classic', 'beast', 'clean', 'neon', 'jurassic', 'mono', 'retro', 'cosmos', 'zen', 'glace', 'luxe']:
+        for lk in ['classic', 'beast', 'gymbro', 'gymgirl', 'clean', 'goth', 'neon', 'jurassic', 'mono', 'retro', 'cosmos', 'zen', 'glace', 'luxe']:
             pg = page(state(look=lk)); c = pg.locator('.tabbar button.on').evaluate('e => { const s = getComputedStyle(e); return [s.backgroundColor, s.boxShadow]; }'); ok(c == ['rgba(0, 0, 0, 0)', 'none'], f'{lk} : bouton actif sans fond ni ombre'); pg.context.close()
         pg = page(state())
         # flamme : semaine du 1er (1 séance dès le mardi, objectif au prorata 3 -> manqué), semaine du 8 tenue (3 sur 3), en cours 1 sur 3
