@@ -13,7 +13,7 @@ try:
         for w in (320, 393):
             pg = b.new_context(viewport={'width': w, 'height': 852}, color_scheme='dark', service_workers='block').new_page(); pg.set_default_timeout(8000)
             pg.on('pageerror', lambda e: errs.append(str(e)))
-            pg.add_init_script("if (!localStorage.getItem('raptorgym.v1')) localStorage.setItem('raptorgym.v1', JSON.stringify({v: 1, welcomeSeen: true, setupHide: true, settings: {lang: 'fr', sex: 'm'}, nutri: {log: {}}, workouts: []}));")
+            pg.add_init_script("if (!localStorage.getItem('raptorgym.v1')) localStorage.setItem('raptorgym.v1', JSON.stringify({v: 1, welcomeSeen: true, reading: { shown: true, full: true, ok: true }, setupHide: true, settings: {lang: 'fr', sex: 'm'}, nutri: {log: {}}, workouts: []}));")
             pg.goto('http://localhost:8893/'); pg.wait_for_timeout(900)
             def tap(s): pg.locator(s).first.click(); pg.wait_for_timeout(450)
             log = lambda: list(pg.evaluate("JSON.parse(localStorage.getItem('raptorgym.v1')).nutri.log").values())[0]

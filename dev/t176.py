@@ -10,7 +10,7 @@ now = 1781600000000; H = 36e5
 done = lambda x, n=3, rpe='': {'exId': x, 'notes': '', 'sets': [{'w': 40, 'r': 10, 'rpe': rpe, 'type': 'n', 'done': True}] * n}
 it = lambda x: {'exId': x, 'sets': 4, 'min': 8, 'max': 12, 'inc': 2.5, 'rest': None, 'ss': False}
 def state(ex, ago=0, lang='fr'):
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True}, 'nutri': {'log': {}},
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True}, 'nutri': {'log': {}},
             'workouts': [{'id': '1', 'start': now - (ago + 1) * H, 'end': now - ago * H, 'name': 's', 'notes': '', 'exercises': ex}],
             'programs': [{'id': 'p', 'name': 'P', 'days': [{'id': 'a', 'name': 'Pecs', 'items': [it('bench_press')]}, {'id': 'b', 'name': 'Mollets', 'items': [it('standing_calf')]}]}]}
 try:

@@ -16,8 +16,9 @@ import { RECIPES, SPICES } from './recipes.js';
 import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
+import { FICHES, picks } from './reading.js';
 
-const VERSION = '1.99'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '2.0'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -32,7 +33,7 @@ function profLoad() {
 const PR = profLoad();
 const profSave = () => { try { localStorage.setItem(PKEY, JSON.stringify(PR)); } catch (e) { /* plein */ } };
 const KEY = profKey(PR.cur);
-PH.useDb(profDb(PR.cur)); CN.useProfile(PR.cur);
+PH.useDb(profDb(PR.cur));
 const ACCENTS = [['#0A84FF', 'accGlacier', 'glacier'], ['#5E5CE6', 'accIndigo', 'indigo'], ['#AF52DE', 'accViolet', 'violet'], ['#FF2D55', 'accPink', 'rose'],
   ['#FF3B30', 'accRed', 'rouge'], ['#32ADE6', 'accCyan', 'cyan'], ['#00C7BE', 'accMint', 'menthe'], ['#30D158', 'accGreen', 'vert'],
   ['#00A86B', 'accEmerald', 'emeraude'], ['#A2845E', 'accBrown', 'brun'], ['#8E8E93', 'accGraphite', 'graphite']];
@@ -607,6 +608,7 @@ function closeSheet() {
   if (sh.onClose) sh.onClose();
   if (sheets.at(-1)?.hub) refreshSheet();
   if (!sheets.length && tab === 'settings') render(); // v1.36 : la page Réglages suit ce qui a changé dans une feuille
+  if (!sheets.length && !S.reading?.full && wlAll()) setTimeout(readMaybe, 600); // v2.0 : configuration finie → « Tes lectures »
 }
 // v1.69 : fermeture demandée par l'utilisateur ; s'il a changé quelque chose dans un formulaire, on demande avant de tout perdre
 async function tryClose() {
@@ -848,9 +850,9 @@ function vWorkout() {
   }
   h += `<div class="group${S.programs.length ? ' gap' : ''}">${S.programs.length ? '' : `<div class="empty">${t('noProgramHint')}</div>`}${row({ title: `<span class="row-ic">${ic.plus}</span><span class="acc">${t('createProgram')}</span>`, a: 'progCreate', chev: true })}</div>`;
   h += `<div class="pad top"><button class="btn-primary" data-a="startEmpty">${ic.play}<span>${t('startEmpty')}</span></button></div>`;
-  h += homeCardsCapped() + mchCard(); // v1.37, v1.38 : Ton année ; sous les séances depuis la 1.43 ; v1.51 : 2 rappels visibles, le reste replié
+  h += readCard() + homeCardsCapped() + mchCard(); // v1.37, v1.38 : Ton année ; sous les séances depuis la 1.43 ; v1.51 : 2 rappels visibles, le reste replié
   // v1.18 : l'ancien onglet Exercices et l'anatomie sont rangés ici, avec les outils, en 4 cases
-  h += sec(t('library')) + `<div class="tiles">${tile(ic.exercises, t('exLib'), t('nExShort', allEx().length), 'openLib')}${tile(ic.body, t('anatomy'), t('nMusShort', Object.keys(MUSCLES).length), 'openAnat')}${tile(ic.plates, t('plateCalc'), t('plateCalcSub2'), 'openPlates')}${tile(ic.gauge, t('rmCalc'), t('rmCalcSub2'), 'openRm')}${tile(ic.timer, t('ivTitle'), t('ivTileSub'), 'ivOpen')}${tile(ic.chat, t('coachTitle'), t('coachTileSub'), 'coachOpen')}</div>` + (CN.isOpen() ? `<div class="group gap">${carnetRow(t('cnTitle'), t('cnSub'), '')}</div>` : ''); // v1.67 : le carnet, si un code l'a ouvert
+  h += sec(t('library')) + `<div class="tiles">${tile(ic.exercises, t('exLib'), t('nExShort', allEx().length), 'openLib')}${tile(ic.body, t('anatomy'), t('nMusShort', Object.keys(MUSCLES).length), 'openAnat')}${tile(ic.plates, t('plateCalc'), t('plateCalcSub2'), 'openPlates')}${tile(ic.gauge, t('rmCalc'), t('rmCalcSub2'), 'openRm')}${tile(ic.timer, t('ivTitle'), t('ivTileSub'), 'ivOpen')}${tile(ic.chat, t('coachTitle'), t('coachTileSub'), 'coachOpen')}</div>` + `<div class="group gap">${carnetRow(t('cnTitle'), t('cnSub'), '')}</div>`; // v2.0 : le carnet, en libre accès
   const recent = [...S.workouts].sort((a, b) => b.start - a.start).slice(0, 3);
   if (recent.length) {
     h += sec(t('recentWorkouts'));
@@ -1739,7 +1741,7 @@ A.qzPick = d => {
 };
 A.qzGear = d => { gearToggle(qz.gear, d.k); haptic(); refreshSheet(); };
 A.qzGearNext = () => { S.settings.gear = qz.gear.length ? [...qz.gear] : ['body']; S.settings.gearAsked = true; save(); qz.step++; qz.anim = true; haptic(); refreshSheet(); qzTop(); };
-A.qzNext = () => { qz.step++; qz.anim = true; haptic(); refreshSheet(); qzTop(); };
+A.qzNext = () => { qz.step++; qz.anim = true; if (qz.step >= qzSteps().length) { S.quizA = { days: qz.a.days, lvl: qz.a.lvl, dur: qz.a.dur, goal: qz.a.goal }; save(); } haptic(); refreshSheet(); qzTop(); };
 A.qzBack = () => { qz.step = Math.max(0, qz.step - 1); qz.anim = true; refreshSheet(); };
 A.qzRestart = () => { qz = { ...qz, step: 0, a: { prio: [] }, anim: true }; refreshSheet(); };
 A.qzCreate = () => {
@@ -4812,31 +4814,70 @@ const SET_PAGES = [
   ['data', 'setPgData', () => ic.save, () => S.lastBackup ? t('lastBackup', dStr(S.lastBackup, { day: 'numeric', month: 'long', year: 'numeric' })) : t('neverBackedUp')],
   ['about', 'about', () => ic.info, () => updNew ? t('updSub', updNew.v) : VERSION],
 ];
-// ---- v1.67 : le carnet de muscu, réservé à qui a un code (js/carnet.js) ----
+// ---- Le carnet de muscu (js/carnet.js), en libre accès depuis la 2.0 ----
 const carnetRow = (title, sub, n) => row({ title: `<span class="row-ic">${ic.book}</span>${esc(title)}`, sub: esc(sub), a: 'carnetOpen', data: { n }, chev: true });
-const carnetLink = (title, n) => CN.isOpen() && n ? sec(t('cnTitle')) + `<div class="group">${carnetRow(title, t('cnLinkSub'), n)}</div>` : '';
-const carnetSet = () => CN.isOpen()
-  ? sec(t('cnTitle')) + `<div class="group">${carnetRow(t('cnRead'), t('cnSub'), '')}${row({ title: `<span class="danger">${t('cnLock')}</span>`, a: 'carnetLock' })}</div><p class="foot">${t('cnFootOn')}</p>`
-  : `<div class="group top">${row({ title: `<span class="acc">${t('cnCode')}</span>`, a: 'carnetCode', chev: true })}</div><p class="foot">${t('cnFootOff')}</p>`;
-A.carnetCode = async () => {
-  const c = await askText(t('cnCode'), { placeholder: 'XXXX-XXXX-XXXX-XXXX', msg: t('cnCodeMsg') }); if (!c) return;
-  toast(t('cnCheck'));
-  let r; try { r = await CN.unlock(c); } catch (e) { r = 'old'; }
-  if (r === 'ok') { CN.warm(); render(); haptic(); }
-  toast(t({ ok: 'cnOk', bad: 'cnBad', net: 'cnNet', old: 'cnOld' }[r]));
-};
-A.carnetLock = async () => { if (await ask(t('cnLockQ'), t('cnLockMsg'), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('cnLock'), value: 1, style: 'destructive' }])) { CN.lock(); render(); haptic(); } };
+const carnetLink = (title, n) => n ? sec(t('cnTitle')) + `<div class="group">${carnetRow(title, t('cnLinkSub'), n)}</div>` : '';
+const carnetSet = () => sec(t('cnTitle')) + `<div class="group">${carnetRow(t('cnRead'), t('cnSub'), '')}${row({ title: `<span class="row-ic">${ic.spark}</span>${t('readRow')}`, a: 'readOpen', chev: true })}</div>`;
 let cnBusy = false;
 A.carnetOpen = async d => {
   if (cnBusy) return; cnBusy = true;
   const dark = document.documentElement.classList.contains('dark');
-  try { await CN.show(d.n, { dark, title: t('cnTitle'), close: t('done') }); haptic(); } catch (e) {
-    // 1.81 : la clé gardée n'ouvre plus le fichier (nouveau code) : on verrouille pour redemander le code
-    if (e.name === 'OperationError') { CN.lock(); render(); toast(t('cnNew')); } else toast(t(navigator.onLine ? 'cnOld' : 'cnNet'));
-  }
+  // à la fermeture : les fiches cochées « lues » dans le carnet apparaissent cochées
+  try { await CN.show(d.n, { dark, title: t('cnTitle'), close: t('done'), onClose: () => { if (sheets.length) refreshSheet(); else render(); } }); haptic(); }
+  catch (e) { toast(t(navigator.onLine ? 'cnOld' : 'cnNet')); }
   cnBusy = false;
 };
-setTimeout(() => CN.warm(), 5000);
+// les clés gardées par l'ancien code d'accès (1.67 à 1.99) ne servent plus
+try { Object.keys(localStorage).filter(k => k.startsWith('raptorgym.carnet')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* rien */ }
+
+// ---- v2.0 : « Tes lectures » (js/reading.js) : les fiches conseillées d'après les réponses aux questionnaires.
+// S.reading = { shown: page déjà affichée, full: affichée avec les 4 questionnaires faits, ok: marquée « lue », lvl: niveau choisi ici }
+const readLvl = () => S.quizA?.lvl || S.reading?.lvl || (S.workouts.length < 20 ? 'b' : 'i');
+function readProfile() {
+  const su = S.suppA;
+  return { lvl: readLvl(), goal: S.quizA?.goal || null, nut: S.nutri.targets ? S.nutri.profile?.goal || 'keep' : null,
+    suppGoals: su?.goals || [], supps: su ? suppAdvice(su).yes.map(x => x.id) : [], diet: su?.diet || null, prio: S.settings.prio || [], gear: gearSet() ? S.settings.gear : null };
+}
+const readIds = () => picks(readProfile()).flatMap(g => g.ids);
+function readCard() {
+  if (!S.welcomeSeen || S.reading?.ok) return '';
+  const ids = readIds(), done = CN.readFiches();
+  return `<div class="pad"><div class="sug home"><span class="sug-ic">${ic.book}</span><span class="sug-txt"><b>${esc(t('readTitle'))}</b><span>${esc(t('readCardSub', ids.length, ids.filter(i => done.has(i)).length))}</span></span><button class="sug-btn" data-a="readOpen">${esc(t('see'))}</button><button class="sug-btn alt" data-a="readDone">${esc(t('readMarkShort'))}</button></div></div>`;
+}
+function readView() {
+  const groups = picks(readProfile()), done = CN.readFiches(), full = !!wlAll();
+  let h = sheetHead('', '', doneBtn()) + '<div class="sheet-body">';
+  h += `<div class="qz-head"><span class="qz-emoji">${ic.book}</span><h2 class="qz-q">${t('readTitle')}</h2><p class="qz-sub">${t(full ? 'readSub' : 'readSubPart')}</p></div>`;
+  if (!full) h += `<div class="pad"><button class="btn-tinted" data-a="readFinish">${t('readFinish')}</button></div>`;
+  if (!S.quizA?.lvl) h += sec(t('readLevel')) + `<div class="pad"><div class="seg">${['b', 'i', 'a'].map(k => `<button class="${readLvl() === k ? 'on' : ''}" data-a="readSetLvl" data-k="${k}">${t('readLvl_' + k)}</button>`).join('')}</div></div>`;
+  for (const g of groups) {
+    h += sec(t('rg_' + g.g)) + `<div class="group">${g.ids.map(id => row({ title: esc(FICHES[id][0]), sub: esc(FICHES[id][1]), right: done.has(id) ? `<span class="wl-ok">${ic.check}</span>` : '', a: 'carnetOpen', data: { n: id }, chev: true, cls: 'wrap-sub wrap-title' })).join('')}</div>`;
+    if (g.g === 'supp' && isMinor()) h += `<p class="foot">${t('readMinor')}</p>`;
+  }
+  h += `<div class="group gap">${carnetRow(t('readAll'), t('cnSub'), '')}</div><p class="foot">${t('readFoot')}</p>`;
+  if (!S.reading?.ok) h += `<div class="pad top"><button class="btn-primary" data-a="readDone">${ic.check}<span>${t('readMark')}</span></button></div><div class="pad"><button class="btn-tinted" data-a="closeSheet">${t('later')}</button></div>`;
+  return h + '</div>';
+}
+A.readOpen = () => {
+  if (sheets.some(x => x.read)) return;
+  const r = S.reading || {}, full = !!wlAll();
+  // tous les questionnaires viennent d'être finis : la liste a changé, elle redevient à lire
+  S.reading = { ...r, shown: true, full: full || !!r.full, ok: full && !r.full ? false : !!r.ok }; save();
+  openSheet(readView, { read: true, onClose: render });
+};
+// La page s'ouvre seule : au lancement si elle n'est jamais apparue, et une fois quand tous les questionnaires sont finis
+function readMaybe() {
+  const r = S.reading || {};
+  if (!S.welcomeSeen || S.active || sheets.length || document.querySelector('.alert-wrap, .carnet-wrap') || (r.shown && (r.full || !wlAll()))) return;
+  A.readOpen();
+}
+A.readDone = () => {
+  S.reading = { ...S.reading, shown: true, full: !!wlAll() || !!S.reading?.full, ok: true }; save(); haptic();
+  if (sheets.at(-1)?.read) closeSheet(); else render();
+  toast(t('readMarked'));
+};
+A.readSetLvl = d => { S.reading = { ...S.reading, lvl: d.k }; save(); haptic(); refreshSheet(); };
+A.readFinish = () => { closeSheet(); A.welcomeOpen(); };
 function vSettings() {
   const html = settingsHtml(), pages = {};
   html.split(/<!--P:(\w+)-->/).forEach((chunk, i, a) => { if (i % 2 === 0 && i > 0) pages[a[i - 1]] = (pages[a[i - 1]] || '') + chunk; });
@@ -4875,7 +4916,7 @@ A.profTap = async d => {
   } else if (v === 'del') {
     const ok = await ask(t('profDelQ', nm), t('profDelMsg'), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('delete'), value: 1, style: 'destructive' }]);
     if (!ok) return;
-    try { localStorage.removeItem(profKey(p.id)); } catch (e) { /* rien */ } CN.forget(p.id);
+    try { localStorage.removeItem(profKey(p.id)); } catch (e) { /* rien */ }
     await PH.dropDb(profDb(p.id));
     PR.list.splice(i, 1); profSave(); render(); haptic(); toast(t('profDeleted'));
   }
@@ -5076,7 +5117,7 @@ C.importFile = async (d, el) => {
     if (!v) return;
     const b = defaults();
     const { photos: _p, ...rest } = data;
-    S = { ...b, ...rest, ai: S.ai, aiChat: S.aiChat, aiChats: S.aiChats, aiCur: S.aiCur, welcome: rest.welcome ?? S.welcome, welcomeSeen: rest.welcomeSeen ?? S.welcomeSeen, setupHide: rest.setupHide ?? S.setupHide, settings: { ...b.settings, ...data.settings }, nutri: { ...b.nutri, ...data.nutri } };
+    S = { ...b, ...rest, ai: S.ai, aiChat: S.aiChat, aiChats: S.aiChats, aiCur: S.aiCur, welcome: rest.welcome ?? S.welcome, welcomeSeen: rest.welcomeSeen ?? S.welcomeSeen, setupHide: rest.setupHide ?? S.setupHide, reading: rest.reading ?? S.reading, settings: { ...b.settings, ...data.settings }, nutri: { ...b.nutri, ...data.nutri } };
     migrateRest(); gameFix(); save();
     // Photos : remplacées seulement si la sauvegarde en contient
     if (phs) {
@@ -7164,6 +7205,8 @@ if (S.welcomeSeen == null && S.welcome === 'later') { S.welcomeSeen = true; save
 // v1.52 : petit message après un changement de profil
 try { const n = sessionStorage.getItem('rgProf'); if (n) { sessionStorage.removeItem('rgProf'); setTimeout(() => toast(t('profNow', n)), 500); } } catch (e) { /* rien */ }
 if (!S.welcomeSeen && !S.active) setTimeout(A.welcomeOpen, 350);
+// v2.0 : « Tes lectures » jamais apparue → à ce lancement (pas quand on arrive d'une notification)
+else if (!new URLSearchParams(location.search).has('add')) setTimeout(readMaybe, 700);
 // Séance en cours au lancement : elle s'ouvrira au lancement suivant
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 setTimeout(() => updCheck(), 1500);

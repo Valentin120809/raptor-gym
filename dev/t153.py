@@ -10,7 +10,7 @@ def state(lang, extra=None):
     day = {'id': 'd1', 'name': 'Jour test', 'items': [{'exId': EX, 'sets': 2, 'min': 8, 'max': 12, 'inc': 2, 'rest': None, 'ss': False}]}
     ws = [{'id': f'w{i}', 'start': now - (1 + i) * D, 'end': now - (1 + i) * D + 3000e3, 'name': 'Jour test', 'programId': 'p1', 'dayId': 'd1', 'notes': '',
            'exercises': [{'exId': EX, 'notes': '', 'sets': [{'w': 18, 'r': 9, 'rpe': 8, 'type': 'n', 'done': True}]}]} for i in range(3)]
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'workouts': ws, 'custom': [], 'body': [{'id': 'b1', 'ts': now - D, 'w': 70}], 'programs': [{'id': 'p1', 'name': 'Prog', 'days': [day]}],
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'workouts': ws, 'custom': [], 'body': [{'id': 'b1', 'ts': now - D, 'w': 70}], 'programs': [{'id': 'p1', 'name': 'Prog', 'days': [day]}],
             'settings': dict({'lang': lang, 'mch': False, 'gear': ['gym'], 'gearAsked': True, 'season': 'auto'}, **(extra or {}))}
 bad = []
 def ok(c, m):

@@ -11,7 +11,7 @@ def state(lang):
             it('bench_press', 5, 8, 12, 90, alt=['pec_deck'], altSet={'pec_deck': {'sets': 3, 'min': 10, 'max': 15, 'inc': 2.5, 'rest': None}}),
             it('hanging_leg_raise', 3, 6, 10),
             {'slot': 'pec_c', **it('bench_press', 4, 6, 10)}]}]}
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'custom': [], 'body': [], 'workouts': [], 'programs': [prog],
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'custom': [], 'body': [], 'workouts': [], 'programs': [prog],
             'settings': {'lang': lang, 'mch': False, 'gear': ['gym'], 'gearAsked': True, 'season': 'off', 'accent': '#0A84FF'}}
 bad = []
 def ok(c, m):

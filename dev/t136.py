@@ -15,7 +15,7 @@ prog = {'id': 'p1', 'name': 'Haut / Bas', 'days': [
     {'id': 'd2', 'name': 'Bas', 'items': [{'exId': 'squat', 'sets': 4, 'min': 5, 'max': 8, 'inc': 5, 'rest': None, 'ss': False}]}]}
 wk = {'id': 'w1', 'name': 'Haut', 'programId': 'p1', 'start': now - 864e5, 'end': now - 864e5 + 3600e3, 'exercises': [
     {'exId': 'bench_press', 'sets': [{'w': 80, 'r': 8, 'done': True}, {'w': 80, 'r': 7, 'done': True}]}]}
-state = {'v': 1, 'welcome': 'done', 'welcomeSeen': True, 'setupHide': True, 'lastBackup': now, 'programs': [prog], 'workouts': [wk], 'custom': [], 'body': [],
+state = {'v': 1, 'welcome': 'done', 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'lastBackup': now, 'programs': [prog], 'workouts': [wk], 'custom': [], 'body': [],
          'nutri': {'profile': None, 'targets': {'kcal': 2600, 'p': 150, 'c': 300, 'f': 80, 'fib': 35}, 'log': {day(0): [{'name': 'Test', 'g': 100, 'kcal': 500, 'p': 20, 'c': 60, 'f': 15, 'fib': 3}]}, 'mySupps': ['whey', 'creatine'], 'ban': {'Thon au naturel': 'no'}},
          'settings': {'lang': 'fr', 'musList': True}}
 bad = []
@@ -39,7 +39,7 @@ try:
         ok('~' in main() and 'min' in main(), 'Accueil : durée prévue des séances')
         # Réglages
         pg.locator('[data-tab="settings"]').click(); pg.wait_for_timeout(500)
-        ok('APPARENCE' in main().upper() and '1.' in main(), 'onglet Réglages affiché (menu des rubriques, 1.51)')
+        ok('APPARENCE' in main().upper() and '2.' in main(), 'onglet Réglages affiché (menu des rubriques, 1.51)')
         pg.locator('#main [data-a="setOpen"][data-k="look"]').click(); pg.wait_for_timeout(300)
         pg.locator('[data-a="setTheme"][data-k="dark"]').click(); pg.wait_for_timeout(300)
         ok(pg.evaluate("document.documentElement.classList.contains('dark')"), 'thème sombre depuis l’onglet')

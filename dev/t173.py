@@ -15,7 +15,7 @@ prog = {'id': 'p', 'name': 'P', 'days': [
     {'id': 'b', 'name': 'Bas', 'items': [it('squat', 4), it('leg_curl', 3), it('calf_raise_standing', 3)]}]}
 wk = lambda i, day, ago, ex, **k: {'id': i, 'start': now - ago * D, 'end': now - ago * D + 36e5, 'name': day, 'programId': 'p', 'dayId': day, 'notes': '', 'exercises': ex, **k}
 def state(ws, prio=None, lang='fr', programs=None):
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True, **({'prio': prio} if prio else {})}, 'workouts': ws, 'nutri': {'log': {}}, 'programs': [prog] if programs is None else programs}
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True, **({'prio': prio} if prio else {})}, 'workouts': ws, 'nutri': {'log': {}}, 'programs': [prog] if programs is None else programs}
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(); errs = []

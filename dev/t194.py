@@ -6,7 +6,7 @@ def ok(c, m):
     print(('OK  ' if c else 'ÉCHEC ') + m)
     if not c: bad.append(m)
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8895'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
-st = {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': 'fr', 'sex': 'm'}, 'nutri': {'log': {}}, 'body': [], 'workouts': [], 'programs': []}
+st = {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': 'fr', 'sex': 'm'}, 'nutri': {'log': {}}, 'body': [], 'workouts': [], 'programs': []}
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(); errs = []

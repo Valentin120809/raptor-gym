@@ -15,7 +15,7 @@ def state(lang):
     i1 = {'exId': 'bench_press', 'sets': 3, 'min': 6, 'max': 10, 'inc': 2.5, 'rest': None, 'ss': False, 'alt': ['dips_chest'],
           'altSet': {'dips_chest': {'sets': 2, 'min': 8, 'max': 12, 'inc': 2.5, 'rest': 120}}}
     i2 = {'exId': 'pec_deck', 'sets': 2, 'min': 10, 'max': 15, 'inc': 2.5, 'rest': None, 'ss': False}
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'custom': [], 'body': [],
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'custom': [], 'body': [],
             'workouts': [wk(0, 10, ['lat_pulldown_uni', 'bench_press']), wk(1, 3, ['lat_pulldown_uni', 'bench_press'])],
             'programs': [{'id': 'p1', 'name': 'Arnold', 'days': [{'id': 'd1', 'name': 'A', 'items': [i0, i1, i2]}]}],
             'settings': {'lang': lang, 'mch': False, 'gear': ['gym'], 'gearAsked': True, 'season': 'off', 'accent': '#0A84FF'}}

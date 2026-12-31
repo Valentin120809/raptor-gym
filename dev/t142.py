@@ -6,7 +6,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv = subprocess.Popen(['python3', '-m', 'http.server', '8782'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 NOW = int(time.mktime((2026, 12, 12, 12, 0, 0, 0, 0, -1)) * 1000)  # samedi
 def state(lang):
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'lastBackup': NOW, 'recapSeen': NOW, 'programs': [], 'workouts': [], 'custom': [], 'body': [],
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'lastBackup': NOW, 'recapSeen': NOW, 'programs': [], 'workouts': [], 'custom': [], 'body': [],
             'nutri': {'profile': {'sex': 'm', 'birth': '2000-08-12', 'height': 178, 'weight': 70, 'activity': 1.55}, 'targets': {'kcal': 2600, 'p': 150, 'c': 300, 'f': 80, 'fib': 35},
                       'log': {}, 'mySupps': ['vitd', 'creatine'], 'supF': {'vitd': 'w1'}, 'suppTaken': {'2026-12-07': ['vitd']}},
             'settings': {'lang': lang, 'form': False, 'mch': False, 'gear': ['gym'], 'gearAsked': True}}

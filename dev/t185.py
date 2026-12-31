@@ -9,7 +9,7 @@ srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8885'], cwd=root, 
 now = 1781600000000; H = 36e5
 done = lambda x, n: {'exId': x, 'notes': '', 'sets': [{'w': 40, 'r': 10, 'rpe': '', 'type': 'n', 'done': True}] * n}
 it = lambda x, n: {'exId': x, 'sets': n, 'min': 8, 'max': 12, 'inc': 2.5, 'rest': None, 'ss': False}
-def state(lang): return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True, 'musList': True}, 'nutri': {'log': {}},
+def state(lang): return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True, 'musList': True}, 'nutri': {'log': {}},
     'workouts': [{'id': '1', 'start': now - 2 * H, 'end': now - H, 'name': 's', 'notes': '', 'programId': 'p', 'exercises': [done('bench_press', 4), done('squat', 1), done('barbell_curl', 6)]}],
     'programs': [{'id': 'p', 'name': 'P', 'days': [{'id': 'a', 'name': 'J', 'items': [it('bench_press', 4), it('squat', 4), it('barbell_curl', 3), it('standing_calf', 4)]}]}]}
 FILL = 'e => e.style.fill'

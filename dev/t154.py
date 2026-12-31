@@ -11,7 +11,7 @@ def state(lang):
     it = lambda e, ss=False: {'exId': e, 'sets': 2, 'min': 8, 'max': 12, 'inc': 2, 'rest': None, 'ss': ss}
     p1 = {'id': 'p1', 'name': 'Prog Un', 'days': [{'id': 'd1', 'name': 'Push Pull', 'items': [it(A, True), it(B2), it(C3)]}]}
     p2 = {'id': 'p2', 'name': 'Prog Deux', 'days': [{'id': 'd2', 'name': 'Jambes', 'items': [it(C3)]}]}
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'workouts': [], 'custom': [], 'body': [], 'programs': [p1, p2],
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'workouts': [], 'custom': [], 'body': [], 'programs': [p1, p2],
             'settings': {'lang': lang, 'mch': False, 'gear': ['gym'], 'gearAsked': True, 'season': 'off'}}
 bad = []
 def ok(c, m):

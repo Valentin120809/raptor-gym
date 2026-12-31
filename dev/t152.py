@@ -13,7 +13,7 @@ def wk(i, ex):
 def state(lang, alt=True):
     it = {'exId': A, 'sets': 3, 'min': 12, 'max': 15, 'inc': 1, 'rest': None, 'ss': False}
     if alt: it['alt'] = [B]
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'workouts': [wk(0, B), wk(1, A)], 'custom': [], 'body': [],
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'workouts': [wk(0, B), wk(1, A)], 'custom': [], 'body': [],
             'programs': [{'id': 'p1', 'name': 'Prog', 'days': [{'id': 'd1', 'name': 'Épaules', 'items': [it]}]}],
             'ai': {'prov': 'groq', 'key': 'gsk_test123', 'model': ''},
             'settings': {'lang': lang, 'mch': False, 'gear': ['gym'], 'gearAsked': True, 'season': 'off', 'accent': '#0A84FF', 'nick': 'Val'}}
@@ -118,7 +118,7 @@ try:
             ok(pg.locator('.wl, .ob-card, [data-a="welcomeLater"], .su-wrap, .setup').count() > 0 or pg.locator('#main').inner_html().count('ob-') > 0, f'{lang} : profil neuf → page de bienvenue')
             # On saute la bienvenue pour le test : état du profil Manon injecté
             nk = 'raptorgym.v1.' + reg['cur']
-            st2 = {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'workouts': [], 'custom': [], 'body': [], 'programs': [], 'settings': {'lang': lang, 'accent': '#FF3B30', 'gear': ['gym'], 'gearAsked': True, 'season': 'off'}}
+            st2 = {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'workouts': [], 'custom': [], 'body': [], 'programs': [], 'settings': {'lang': lang, 'accent': '#FF3B30', 'gear': ['gym'], 'gearAsked': True, 'season': 'off'}}
             pg.evaluate(f"localStorage.setItem('{nk}', {json.dumps(json.dumps(st2))})"); pg.reload(); pg.wait_for_timeout(1500)
             ok('rouge' in pg.evaluate("document.querySelector('link[rel=apple-touch-icon]').href"), f'{lang} : icône de l’écran d’accueil = couleur du profil actif')
             tap('[data-tab="settings"]')

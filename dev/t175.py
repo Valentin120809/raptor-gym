@@ -9,7 +9,7 @@ def ok(c, m):
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8875'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 now = 1781600000000; H = 36e5
 done = lambda rs: {'exId': 'bench_press', 'notes': '', 'sets': [{'w': 60, 'r': r, 'rpe': '', 'type': 'n', 'done': True} for r in rs]}
-st = {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': 'fr', 'rest': 'auto', 'restV2': True, 'notifAsked': True, 'restNotif': False},
+st = {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': 'fr', 'rest': 'auto', 'restV2': True, 'notifAsked': True, 'restNotif': False},
       'workouts': [{'id': '1', 'start': now - 73 * H, 'end': now - 72 * H, 'name': 'x', 'notes': '', 'exercises': [done([10, 9, 8])]}], 'nutri': {'log': {}},
       'programs': [{'id': 'p', 'name': 'P', 'days': [{'id': 'a', 'name': 'Pecs', 'items': [{'exId': 'bench_press', 'sets': 3, 'min': 8, 'max': 12, 'inc': 2.5, 'rest': None, 'ss': False}]}]}]}
 try:

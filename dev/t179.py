@@ -7,7 +7,7 @@ def ok(c, m):
     if not c: bad.append(m)
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8879'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 now = 1781600000000
-st = lambda lang='fr', **g: {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True}, 'nutri': {'log': {}}, 'workouts': [], 'programs': [],
+st = lambda lang='fr', **g: {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True}, 'nutri': {'log': {}}, 'workouts': [], 'programs': [],
     'active': {'id': 'a1', 'start': now - 36e5, 'name': 'Séance', 'notes': '', 'exercises': [{'exId': 'bench_press', 'notes': '', 'rest': None, 'min': 8, 'max': 12, 'inc': 2.5, 'prog': True, 'ss': False, 'sets': [{'w': 40, 'r': 10, 'rpe': '', 'type': 'n', 'done': True}]}]},
     'game': {'v': 2, 'petV': 2, 'name': '', 'sex': 'm', 'eq': {'bg': 'bg_gym'}, 'owned': ['bg_gym'], 'coins': 100, 'xp': 0, 'chests': 0, 'box': {'w': 0, 's': 0, 'g': 0}, 'pep': 0, 'claimed': {}, 'wk': {'ws': 0, 'ids': []}, 'lvlSeen': 99, 'dinos': ['raptor', 'trex'], 'pet': 'raptor', 'feats': {}, 'featN': 0, 'pullN': 0, **g}}
 try:

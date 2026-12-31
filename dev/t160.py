@@ -7,7 +7,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv = subprocess.Popen(['python3', '-m', 'http.server', '8800'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 W = 'https://raptor-gym-push.925th8zhmz.workers.dev'
 def state(lang):
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'custom': [], 'body': [], 'workouts': [], 'programs': [],
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'custom': [], 'body': [], 'workouts': [], 'programs': [],
             'settings': {'lang': lang, 'mch': False, 'season': 'off', 'accent': '#0A84FF'}}
 # Faux navigateur : permission « default », Web Push simulé, service worker simulé
 FAKE = """

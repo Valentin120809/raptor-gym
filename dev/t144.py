@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv = subprocess.Popen(['python3', '-m', 'http.server', '8784'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 def state(lang):
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'workouts': [], 'custom': [], 'body': [], 'programs': [],
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'workouts': [], 'custom': [], 'body': [], 'programs': [],
             'nutri': {'targets': {'kcal': 2600, 'p': 150, 'c': 300, 'f': 80, 'fib': 35}, 'mySupps': ['omega3', 'magnesium', 'vitd', 'creatine', 'multivit', 'whey'], 'log': {}},
             'settings': {'lang': lang, 'form': False, 'mch': False, 'gear': ['gym'], 'gearAsked': True}}
 bad = []

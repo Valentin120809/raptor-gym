@@ -11,7 +11,7 @@ def state(lang, freq=None):
         {'id': 'd1', 'name': 'Haut', 'items': [it('bench_press', 4), it('pec_deck', 2)]},
         {'id': 'd2', 'name': 'Bas', 'items': [it('squat', 3)]}]}
     if freq: prog['freq'] = freq
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'custom': [], 'body': [], 'workouts': [], 'programs': [prog],
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'custom': [], 'body': [], 'workouts': [], 'programs': [prog],
             'settings': {'lang': lang, 'mch': False, 'gear': ['gym'], 'gearAsked': True, 'season': 'off', 'accent': '#0A84FF'}}
 bad = []
 def ok(c, m):

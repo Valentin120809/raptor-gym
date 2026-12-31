@@ -11,7 +11,7 @@ ws = lambda *l: [{'w': w, 'r': r, 'rpe': '', 'type': 'n', 'done': True} for w, r
 def wk(i, ago, ex='bench_press', sets=None, **o): return {'id': str(i), 'start': now - ago * D - 36e5, 'end': now - ago * D, 'name': 's', 'notes': '', 'exercises': [{'exId': ex, 'notes': '', 'sets': sets or ws((40, 10))}], **o}
 def state(workouts, game=None, lang='fr', **o):
     g = {'v': 2, 'name': '', 'sex': 'm', 'petV': 2, 'eq': {'bg': 'bg_gym'}, 'owned': ['bg_gym'], 'coins': 100, 'xp': 0, 'chests': 0, 'box': {'w': 0, 's': 0, 'g': 0}, 'pep': 0, 'claimed': {}, 'wk': {'ws': 0, 'ids': []}, 'lvlSeen': 99, 'dinos': ['raptor', 'trex'], 'pet': 'raptor', 'feats': {}, 'featN': 0, 'pullN': 0, **(game or {})}
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True}, 'nutri': {'log': {}}, 'workouts': workouts, 'programs': [], 'game': g, **o}
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True}, 'nutri': {'log': {}}, 'workouts': workouts, 'programs': [], 'game': g, **o}
 act = lambda: {'id': 'a1', 'start': now - 36e5, 'name': 'Séance', 'notes': '', 'exercises': [{'exId': 'bench_press', 'notes': '', 'rest': None, 'min': 8, 'max': 12, 'inc': 2.5, 'prog': True, 'ss': False, 'sets': ws((40, 10))}]}
 try:
     with sync_playwright() as p:

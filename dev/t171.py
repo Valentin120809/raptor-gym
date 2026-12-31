@@ -16,7 +16,7 @@ def publish(v, cache):
         s = re.sub(r"const VERSION = '[\d.]+'", f"const VERSION = '{v}'", rd(site + f)); s = re.sub(r"const CACHE = '[\w-]+'", f"const CACHE = '{cache}'", s)
         open(site + f, 'w', encoding='utf-8').write(s)
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8871'], cwd=site, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
-st = {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': 'fr'}, 'programs': [], 'workouts': [], 'nutri': {'log': {}}, 'temoin': 42}
+st = {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': 'fr'}, 'programs': [], 'workouts': [], 'nutri': {'log': {}}, 'temoin': 42}
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(); cx = b.new_context(viewport={'width': 393, 'height': 852}, has_touch=True, is_mobile=True); pg = cx.new_page(); errs = []

@@ -9,7 +9,7 @@ def state(lang):
     day = {'id': 'd1', 'name': 'Jour test', 'items': [{'exId': EX, 'sets': 2, 'min': 8, 'max': 12, 'inc': 2, 'rest': None, 'ss': False}]}
     old = {'id': 'w0', 'start': 1765000000000, 'end': 1765003000000, 'name': 'Jour test', 'programId': 'p1', 'dayId': 'd1', 'notes': '',
            'exercises': [{'exId': EX, 'notes': '', 'sets': [{'w': 18, 'r': 9, 'rpe': 8, 'type': 'n', 'done': True}]}]}
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'workouts': [old], 'custom': [], 'body': [], 'programs': [{'id': 'p1', 'name': 'Prog', 'days': [day]}],
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'workouts': [old], 'custom': [], 'body': [], 'programs': [{'id': 'p1', 'name': 'Prog', 'days': [day]}],
             'ai': {'prov': 'openrouter', 'key': 'test', 'model': '', 'url': ''}, 'settings': {'lang': lang, 'form': False, 'mch': False, 'gear': ['gym'], 'gearAsked': True}}
 bad = []
 def ok(c, m):

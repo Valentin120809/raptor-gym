@@ -12,7 +12,7 @@ ST = lambda w, r=8: {'w': w, 'r': r, 'rpe': '', 'type': 'n', 'done': True}
 ITEMS = [{'exId': e, 'sets': 3, 'min': 8, 'max': 12, 'inc': 2.5, 'rest': None, 'ss': e == 'bench_press'} for e in ['bench_press', 'barbell_row', 'squat', 'deadlift']]
 def state(unit='kg', n=1, **k):
     ws = [{'id': 'w%d' % i, 'name': 'Haut', 'start': NOW - (i + 2) * 24 * H, 'end': NOW - (i + 2) * 24 * H + H, 'notes': '', 'exercises': [{'exId': 'bench_press', 'notes': '', 'sets': [ST(100), ST(100)]}]} for i in range(n)]
-    s = {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'lastBackup': NOW, 'recapSeen': NOW, 'settings': {'lang': 'fr', 'unit': unit, 'form': False, 'mch': False, 'warmup': False, 'season': 'off', 'notifAsked': True, 'restNotif': False},
+    s = {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'lastBackup': NOW, 'recapSeen': NOW, 'settings': {'lang': 'fr', 'unit': unit, 'form': False, 'mch': False, 'warmup': False, 'season': 'off', 'notifAsked': True, 'restNotif': False},
          'programs': [{'id': 'p1', 'name': 'Prog', 'days': [{'id': 'd1', 'name': 'Jour', 'items': ITEMS}]}], 'workouts': ws, 'nutri': {'log': {}}}
     s.update(k); return s
 try:

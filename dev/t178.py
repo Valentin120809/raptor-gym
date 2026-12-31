@@ -8,7 +8,7 @@ def ok(c, m):
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8878'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 now = 1781600000000; D = 864e5
 def wk(i, pet='raptor', x=25): return {'id': f'{pet}{i}', 'start': now - (60 - i) * D - 36e5, 'end': now - (60 - i) * D, 'name': 's', 'notes': '', 'pet': pet, 'petX': x, 'exercises': [{'exId': 'bench_press', 'notes': '', 'sets': [{'w': 40, 'r': 10, 'rpe': '', 'type': 'n', 'done': True}]}]}
-def state(w, **g): return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': 'fr', 'rest': 'auto', 'restV2': True}, 'nutri': {'log': {}}, 'workouts': w, 'programs': [], 'game': {'v': 2, 'name': '', 'sex': 'm', 'eq': {'bg': 'bg_gym'}, 'owned': ['bg_gym'], 'coins': 100, 'xp': 0, 'chests': 0, 'box': {'w': 0, 's': 0, 'g': 0}, 'pep': 0, 'claimed': {}, 'wk': {'ws': 0, 'ids': []}, 'lvlSeen': 99, 'dinos': ['raptor', 'trex'], 'pet': 'raptor', 'feats': {}, 'featN': 0, 'pullN': 0, **g}}
+def state(w, **g): return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': 'fr', 'rest': 'auto', 'restV2': True}, 'nutri': {'log': {}}, 'workouts': w, 'programs': [], 'game': {'v': 2, 'name': '', 'sex': 'm', 'eq': {'bg': 'bg_gym'}, 'owned': ['bg_gym'], 'coins': 100, 'xp': 0, 'chests': 0, 'box': {'w': 0, 's': 0, 'g': 0}, 'pep': 0, 'claimed': {}, 'wk': {'ws': 0, 'ids': []}, 'lvlSeen': 99, 'dinos': ['raptor', 'trex'], 'pet': 'raptor', 'feats': {}, 'featN': 0, 'pullN': 0, **g}}
 try:
     with sync_playwright() as p:
         b = p.chromium.launch(); errs = []

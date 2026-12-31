@@ -21,7 +21,7 @@ bad = []
 def ok(c, m):
     print(('OK  ' if c else 'ÉCHEC ') + m)
     if not c: bad.append(m)
-state = {'v': 1, 'welcome': 'done', 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': 'fr', 'gear': ['gym']},
+state = {'v': 1, 'welcome': 'done', 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': 'fr', 'gear': ['gym']},
          'programs': [{'id': 'p1', 'name': 'PPL', 'days': []}],
          'nutri': {'log': log, 'profile': {'sex': 'm', 'birth': '2009-08-12', 'height': 178, 'weight': 72, 'activity': 1.55, 'goal': 'keep'},
                    'targets': {'kcal': 2800, 'p': 140, 'c': 380, 'f': 80, 'fib': 39}}}

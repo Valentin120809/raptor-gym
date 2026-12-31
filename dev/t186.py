@@ -9,7 +9,7 @@ srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8886'], cwd=root, 
 now = 1781600000000; H = 36e5
 done = lambda x, w, r=5, n=3: {'exId': x, 'notes': '', 'sets': [{'w': w, 'r': r, 'rpe': '', 'type': 'n', 'done': True}] * n}
 def state(lang='fr', bw=75, sex='m', ex=None):
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True, **({'sex': sex} if sex else {})}, 'nutri': {'log': {}}, 'programs': [],
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True, **({'sex': sex} if sex else {})}, 'nutri': {'log': {}}, 'programs': [],
             'body': [{'id': 'b', 'ts': now - 99 * H, 'w': bw}] if bw else [], 'workouts': [{'id': '1', 'start': now - 200 * H, 'end': now - 199 * H, 'name': 's', 'notes': '', 'exercises': ex}] if ex else []}
 EX = [done('bench_press', 90), done('squat', 80), done('lateral_raise', 6, 10), done('barbell_curl', 30, 8), done('leg_extension', 40, 15)]
 try:

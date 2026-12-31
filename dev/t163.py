@@ -5,7 +5,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8863'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 now = int(time.time() * 1000); day = time.strftime('%Y-%m-%d')
 sets = [{'w': 80, 'r': 8, 'rpe': '', 'type': 'n', 'done': True}] * 3
-st = {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': 'fr', 'microOpen': True},
+st = {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': 'fr', 'microOpen': True},
   'programs': [{'id': 'p', 'name': 'P', 'days': [{'id': 'd', 'name': 'J', 'items': [{'exId': 'bench_press', 'sets': 6, 'min': 6, 'max': 10, 'inc': 2.5}]}]}],
   'workouts': [{'id': 'w', 'name': 'J', 'programId': 'p', 'dayId': 'd', 'start': now - 1000, 'end': now, 'exercises': [{'exId': 'bench_press', 'sets': sets}]}],
   'checklist': [{'id': 'c', 'perf': {'exId': 'bench_press', 'w': 80, 'r': 8}, 'txt': 'x', 'at': 1, 'done': 0}],

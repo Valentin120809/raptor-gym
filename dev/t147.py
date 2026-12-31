@@ -6,7 +6,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv = subprocess.Popen(['python3', '-m', 'http.server', '8785'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 def state(lang):
     day = {'id': 'd1', 'name': 'Jour test', 'items': [{'exId': 'db_shoulder_standing', 'sets': 3, 'min': 8, 'max': 12, 'inc': 2, 'rest': None, 'ss': False}]}
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'workouts': [], 'custom': [], 'body': [], 'programs': [{'id': 'p1', 'name': 'Prog', 'days': [day]}],
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'workouts': [], 'custom': [], 'body': [], 'programs': [{'id': 'p1', 'name': 'Prog', 'days': [day]}],
             'settings': {'lang': lang, 'form': False, 'mch': False, 'gear': ['gym'], 'gearAsked': True}}
 bad = []
 def ok(c, m):

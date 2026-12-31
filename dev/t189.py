@@ -13,7 +13,7 @@ def state(lang='fr', **k):
     ws = [{'id': str(i), 'start': now - d * H, 'end': now - d * H + H, 'name': 's', 'notes': '', 'exercises': [mk('squat')]} for i, d in enumerate([26, 98, 170, 195, 220, 340])]
     it = {'ref': 'x', 'name': 'Poulet', 'g': 150, 'kcal': 250, 'p': 46, 'c': 0, 'f': 6, 'fib': 0}
     log = {day(d): [it, it] for d in range(0, 12) if d != 3}
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True, 'look': 'beast', 'sex': 'm'}, 'nutri': {'log': log, 'targets': {'kcal': 2500, 'p': 150, 'c': 300, 'f': 70, 'fib': 35}}, 'workouts': ws,
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True, 'look': 'beast', 'sex': 'm'}, 'nutri': {'log': log, 'targets': {'kcal': 2500, 'p': 150, 'c': 300, 'f': 70, 'fib': 35}}, 'workouts': ws,
             'programs': [{'id': 'p', 'name': 'P', 'days': [{'id': a, 'name': a, 'items': [{'exId': 'squat', 'sets': 3, 'min': 8, 'max': 12}]} for a in 'abc']}], **k}
 try:
     with sync_playwright() as p:

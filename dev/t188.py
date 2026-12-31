@@ -12,7 +12,7 @@ it = lambda x: {'exId': x, 'sets': 3, 'min': 8, 'max': 12, 'inc': 2.5, 'rest': N
 def state(lang='fr', look='beast', **k):
     W = [(26, 'bench_press', 85), (50, 'lat_pulldown', 60), (98, 'squat', 90), (170, 'bench_press', 80), (195, 'squat', 85), (220, 'lat_pulldown', 57), (340, 'bench_press', 80)]
     ws = [{'id': str(i), 'start': now - d * H, 'end': now - d * H + H, 'name': f'S{i}', 'notes': '', 'programId': 'p', 'exercises': [mk(x, w)]} for i, (d, x, w) in enumerate(W)]
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True, 'sex': 'm', 'look': look}, 'nutri': {'log': {}}, 'body': [{'id': 'b', 'ts': now - 99 * H, 'w': 75}], 'workouts': ws,
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True, 'sex': 'm', 'look': look}, 'nutri': {'log': {}}, 'body': [{'id': 'b', 'ts': now - 99 * H, 'w': 75}], 'workouts': ws,
             'programs': [{'id': 'p', 'name': 'PPL', 'days': [{'id': a, 'name': a, 'items': [it(x)]} for a, x in [('Push', 'bench_press'), ('Pull', 'lat_pulldown'), ('Legs', 'squat')]]}], **k}
 try:
     with sync_playwright() as p:

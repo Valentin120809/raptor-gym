@@ -3,7 +3,7 @@ import json, os, subprocess, time
 from playwright.sync_api import sync_playwright
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv = subprocess.Popen(['python3', '-m', 'http.server', '8826'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
-state = {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'custom': [], 'body': [], 'workouts': [], 'programs': [],
+state = {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'custom': [], 'body': [], 'workouts': [], 'programs': [],
          'settings': {'lang': 'fr', 'mch': False, 'gear': ['gym'], 'gearAsked': True, 'season': 'off'}}
 bad = []
 def ok(c, m):

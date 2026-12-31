@@ -10,7 +10,7 @@ D = 864e5; ts = lambda *a: datetime.datetime(*a, tzinfo=datetime.timezone.utc).t
 ST = lambda w=40: [{'w': w, 'r': 10, 'rpe': '', 'type': 'n', 'done': True}]
 def wk(i, at, w=40, **o): return {'id': f's{i}', 'start': at - 36e5, 'end': at, 'name': 'Haut', 'notes': '', 'exercises': [{'exId': 'bench_press', 'notes': '', 'sets': ST(w)}], **o}
 def state(w, lang='fr', active=None, **g):
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True}, 'nutri': {'log': {}}, 'workouts': w, 'programs': [], **({'active': active} if active else {}),
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True}, 'nutri': {'log': {}}, 'workouts': w, 'programs': [], **({'active': active} if active else {}),
       'game': {'v': 2, 'petV': 2, 'name': '', 'sex': 'm', 'eq': {'bg': 'bg_gym'}, 'owned': ['bg_gym'], 'coins': 100, 'xp': 0, 'chests': 0, 'box': {'w': 0, 's': 0, 'g': 0}, 'pep': 0, 'claimed': {}, 'wk': {'ws': 0, 'ids': []}, 'lvlSeen': 99, 'dinos': ['raptor'], 'pet': 'raptor', 'petLvl': {'raptor': 9}, 'feats': {}, 'featN': 0, 'pullN': 0, **g}}
 try:
     with sync_playwright() as p:

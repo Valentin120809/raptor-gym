@@ -9,7 +9,7 @@ def ok(c, m):
     if not c: bad.append(m)
 INIT = """(() => { const d = new Date(), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
  const ex = id => ({ exId: id, notes: '', rest: null, min: 8, max: 12, inc: 2.5, prog: true, ss: false, sets: [0,1,2,3].map(() => ({ w: '', r: '', rpe: '', type: 'n', done: false })) });
- const st = { v: 1, welcome: 'done', welcomeSeen: true, setupHide: true, lastBackup: Date.now(), settings: { lang: 'fr', rest: 'auto' }, workouts: [], programs: [],
+ const st = { v: 1, welcome: 'done', welcomeSeen: true, reading: { shown: true, full: true, ok: true }, setupHide: true, lastBackup: Date.now(), settings: { lang: 'fr', rest: 'auto' }, workouts: [], programs: [],
   nutri: { log: { [k]: [{ name: 'Amandes', ref: 'Amandes', g: 150, kcal: 868, p: 31, c: 32, f: 75, fib: 18 }] } },
   active: ACT };
  if (!localStorage.getItem('raptorgym.v1')) localStorage.setItem('raptorgym.v1', JSON.stringify(st)); })()"""

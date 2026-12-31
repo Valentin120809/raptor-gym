@@ -6,7 +6,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv = subprocess.Popen(['python3', '-m', 'http.server', '8783'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 NOW = int(time.mktime((2026, 12, 12, 12, 0, 0, 0, 0, -1)) * 1000)
 def state(lang):
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'lastBackup': NOW, 'recapSeen': NOW, 'workouts': [], 'custom': [], 'body': [],
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'lastBackup': NOW, 'recapSeen': NOW, 'workouts': [], 'custom': [], 'body': [],
             'programs': [{'id': 'p1', 'name': 'Programme', 'days': [{'id': 'd1', 'name': 'Haut', 'items': [{'exId': 'bench', 'sets': 3, 'min': 6, 'max': 10}]}]}],
             'ai': {'prov': 'openrouter', 'key': 'test', 'model': 'openrouter/free'}, 'aiChat': [{'role': 'user', 'content': 'Ancienne question sur le squat'}, {'role': 'assistant', 'content': 'Ancienne réponse'}],
             'nutri': {'targets': {'kcal': 2600, 'p': 150, 'c': 300, 'f': 80, 'fib': 35}, 'mySupps': ['creatine'],

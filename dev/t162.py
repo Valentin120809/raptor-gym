@@ -6,7 +6,7 @@ srv = subprocess.Popen(['python3', '-m', 'http.server', '8802'], cwd=root, stdou
 def it(ex, **kw): return {'exId': ex, 'sets': 3, 'min': 8, 'max': 12, 'inc': 2.5, 'rest': None, 'ss': False, **kw}
 items = [it('bench_press', alt=['pec_deck'], altSet={'pec_deck': {'sets': 3, 'min': 10, 'max': 15, 'inc': 2.5, 'rest': None}}),
          it('hanging_leg_raise'), {'slot': 'pec_c', **it('bench_press')}]
-state = {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'custom': [], 'body': [], 'workouts': [],
+state = {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'custom': [], 'body': [], 'workouts': [],
          'programs': [{'id': 'p1', 'name': 'Test', 'days': [{'id': 'd1', 'name': 'Haut', 'items': items}]}],
          'settings': {'lang': 'fr', 'mch': False, 'gear': ['gym'], 'gearAsked': True, 'season': 'off'}}
 bad = []

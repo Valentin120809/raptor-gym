@@ -2,7 +2,10 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 1.99 est en ligne (cache v108, prochaine version v109), voir docs/MAJ-1.99.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 2.0 est en ligne (cache v109, prochaine version v110), voir docs/MAJ-2.0.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+
+## Pistes après la 2.0
+- « Tes lectures » : choix des fiches fait par Claude, à ajuster selon le ressenti de Valentin ; jamais testé sur iPhone. Idées : la fiche 48 quand un exercice stagne, la fiche 5 pendant le repos.
 
 ## Retiré en 1.97
 - Activité de l'app Santé et macros ajustées : essayé en 1.96, Valentin n'en veut pas. Ne pas reproposer (ni sommeil, ni suivi IA lié à ça).

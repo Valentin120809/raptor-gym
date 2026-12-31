@@ -9,7 +9,7 @@ srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8883'], cwd=root, 
 D = 864e5; ts = lambda *a: datetime.datetime(*a, tzinfo=datetime.timezone.utc).timestamp() * 1000
 def wk(i, at, ex='bench_press', n=3, **o): return {'id': f's{i}', 'start': at - 36e5, 'end': at, 'name': 'Haut', 'notes': '', 'exercises': [{'exId': x, 'notes': '', 'sets': [{'w': 40, 'r': 10, 'rpe': '', 'type': 'n', 'done': True}] * n} for x in ex.split()], **o}
 def state(w, lang='fr', nutri=None, check=None, prio=None, **g):
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True, **({'prio': prio} if prio else {})}, 'nutri': {'log': {}, **(nutri or {})}, 'workouts': w, 'programs': [], 'checklist': check or [],
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True, **({'prio': prio} if prio else {})}, 'nutri': {'log': {}, **(nutri or {})}, 'workouts': w, 'programs': [], 'checklist': check or [],
       'game': {'v': 2, 'petV': 2, 'name': '', 'sex': 'm', 'eq': {'bg': 'bg_gym'}, 'owned': ['bg_gym'], 'coins': 100, 'xp': 0, 'chests': 0, 'box': {'w': 0, 's': 0, 'g': 0}, 'pep': 0, 'claimed': {}, 'wk': {'ws': 0, 'ids': []}, 'lvlSeen': 99, 'dinos': ['raptor'], 'pet': 'raptor', 'petLvl': {'raptor': 9}, 'feats': {}, 'featN': 0, 'pullN': 0, **g}}
 FIX = ['w_s2', 'w_s3', 'w_s4']; NEW = {'w_ex6', 'w_boss', 'w_prio', 'w_water', 'w_micro', 'w_supps', 'w_check'}
 try:

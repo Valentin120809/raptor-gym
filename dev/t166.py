@@ -5,7 +5,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8866'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 now = int(time.time() * 1000)
 ws = [{'id': f'w{i}', 'name': 'J', 'start': now - i * 3600000, 'end': now - i * 3600000 + 1000, 'exercises': [{'exId': 'bench_press', 'sets': [{'w': 80, 'r': 8, 'type': 'n', 'done': True}]}]} for i in range(12)]
-st = {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': 'fr'}, 'programs': [], 'workouts': ws,
+st = {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': 'fr'}, 'programs': [], 'workouts': ws,
   'game': {'v': 2, 'sex': 'm', 'eq': {'bg': 'bg_gym'}, 'owned': ['bg_gym'], 'claimed': {}, 'wk': {'ws': 0, 'ids': []}, 'dinos': [], 'feats': {}, 'lvlSeen': 99}, 'nutri': {'log': {}}}
 bad = []
 def ok(c, m):

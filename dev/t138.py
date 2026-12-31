@@ -13,7 +13,7 @@ def wk(i, h, ex, w=60):
 ws = [wk(i, 10 + (29 - i) * 72, ['bench_press', 'squat'] if i % 2 else ['deadlift', 'barbell_row']) for i in range(30)]
 prog = {'id': 'p1', 'name': 'Mon programme', 'days': [{'id': 'd1', 'name': 'Haut', 'items': [{'exId': 'bench_press', 'sets': 3, 'min': 6, 'max': 10}, {'exId': 'barbell_row', 'sets': 3, 'min': 8, 'max': 12}]}]}
 body = [{'id': 'b%d' % i, 'ts': NOW - (30 - i * 5) * 864e5, 'w': 72 - i * 0.3, 'waist': 80, 'neck': 37, 'chest': '', 'arm': '', 'thigh': ''} for i in range(7)]
-state = {'v': 1, 'welcome': 'done', 'welcomeSeen': True, 'setupHide': True, 'lastBackup': NOW, 'recapSeen': NOW, 'programs': [prog], 'workouts': ws, 'custom': [], 'body': body,
+state = {'v': 1, 'welcome': 'done', 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'lastBackup': NOW, 'recapSeen': NOW, 'programs': [prog], 'workouts': ws, 'custom': [], 'body': body,
          'nutri': {'profile': {'sex': 'm', 'birth': '2009-08-12', 'height': 178, 'weight': 70, 'activity': 1.55, 'goal': 'lose', 'rate': 0.5}, 'targets': {'kcal': 2600, 'p': 150, 'c': 300, 'f': 80, 'fib': 35}, 'log': {}},
          'settings': {'lang': 'fr', 'form': False, 'mch': False}}
 MEAL = {'items': [{'name': 'Pâtes bolognaise', 'g': 350, 'kcal': 520, 'p': 24, 'c': 70, 'f': 15, 'fib': 5, 'ref': -1}, {'name': 'Pomme', 'g': 150, 'kcal': 80, 'p': 0.4, 'c': 18, 'f': 0.3, 'fib': 3, 'ref': 0}], 'note': 'Portion estimée.'}

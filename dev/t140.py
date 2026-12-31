@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv = subprocess.Popen(['python3', '-m', 'http.server', '8780'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 NOW = int(time.mktime((2026, 12, 12, 12, 0, 0, 0, 0, -1)) * 1000)
-state = {'v': 1, 'welcome': 'done', 'welcomeSeen': True, 'setupHide': True, 'lastBackup': NOW, 'recapSeen': NOW, 'programs': [], 'workouts': [], 'custom': [], 'body': [],
+state = {'v': 1, 'welcome': 'done', 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'lastBackup': NOW, 'recapSeen': NOW, 'programs': [], 'workouts': [], 'custom': [], 'body': [],
          'ai': {'prov': 'openrouter', 'key': 'sk-or-test', 'model': 'openrouter/free'},
          'nutri': {'profile': {'sex': 'm', 'birth': '2009-08-12', 'height': 178, 'weight': 70, 'activity': 1.55}, 'targets': {'kcal': 2600, 'p': 150, 'c': 300, 'f': 80, 'fib': 35}, 'log': {},
                    'ban': {'Cacahuètes grillées': 'allergy'}},

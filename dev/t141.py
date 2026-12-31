@@ -6,7 +6,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv = subprocess.Popen(['python3', '-m', 'http.server', '8781'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.8)
 NOW = int(time.mktime((2026, 12, 12, 12, 0, 0, 0, 0, -1)) * 1000)
 def state(lang):
-    return {'v': 1, 'welcome': 'done', 'welcomeSeen': True, 'setupHide': True, 'lastBackup': NOW, 'recapSeen': NOW, 'programs': [], 'workouts': [], 'custom': [], 'body': [],
+    return {'v': 1, 'welcome': 'done', 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'lastBackup': NOW, 'recapSeen': NOW, 'programs': [], 'workouts': [], 'custom': [], 'body': [],
             'suppA': {'goals': ['muscle'], 'minor': False, 'sex': 'm', 'prot': 'yes', 'diet': 'omni', 'budget': 0, 'health': []},
             'nutri': {'profile': {'sex': 'm', 'birth': '2000-08-12', 'height': 178, 'weight': 70, 'activity': 1.55}, 'targets': {'kcal': 2600, 'p': 150, 'c': 300, 'f': 80, 'fib': 35}, 'log': {}},
             'settings': {'lang': lang, 'form': False, 'mch': False, 'gear': ['gym'], 'gearAsked': True}}
@@ -55,7 +55,7 @@ try:
             # Version
             pg.locator('[data-tab="settings"]').first.click(); pg.wait_for_timeout(500)
             pg.locator('#main [data-a="setOpen"][data-k="about"]').click(); pg.wait_for_timeout(400)  # 1.51 : rubriques
-            ok(re.search(r'1\.(4[1-9]|[5-9]\d)', pg.locator('#main').inner_text()) is not None, f'{lang} : version 1.41 ou plus dans À propos')
+            ok(re.search(r'1\.(4[1-9]|[5-9]\d)|2\.\d', pg.locator('#main').inner_text()) is not None, f'{lang} : version 1.41 ou plus dans À propos')
             ok(not errs, f'{lang} : 0 erreur JS {errs[:3]}')
             ctx.close()
         # Photos ajoutées

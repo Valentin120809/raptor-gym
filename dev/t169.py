@@ -3,7 +3,7 @@ import json, subprocess, sys, time, os
 from playwright.sync_api import sync_playwright
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8869'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
-st = {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': 'fr'}, 'programs': [], 'workouts': [], 'nutri': {'log': {}}}
+st = {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': 'fr'}, 'programs': [], 'workouts': [], 'nutri': {'log': {}}}
 bad = []
 def ok(c, m):
     print(('OK  ' if c else 'ÉCHEC ') + m)

@@ -13,7 +13,7 @@ def state(lang):
         {'id': 'd2', 'name': 'Bras', 'items': [it('hammer_curl', 4), it('archer_pull', 2)]}]}
     # séance de cette semaine (le lundi de la semaine en cours au plus tôt) : 3 tractions + 4 curls
     w = {'id': 'w1', 'name': 'Haut', 'start': now - 3600e3, 'end': now - 600e3, 'programId': 'p1', 'exercises': [done_ex('pull_up', 3), done_ex('barbell_curl', 4)]}
-    return {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'custom': [], 'body': [], 'workouts': [w], 'programs': [prog],
+    return {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'custom': [], 'body': [], 'workouts': [w], 'programs': [prog],
             'settings': {'lang': lang, 'mch': False, 'gear': ['gym'], 'gearAsked': True, 'season': 'off', 'accent': '#0A84FF'}}
 bad = []
 def ok(c, m):

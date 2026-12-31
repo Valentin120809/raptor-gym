@@ -19,7 +19,7 @@ try:
     with sync_playwright() as p:
         b = p.chromium.launch(); errs = []
         def page(prov):
-            st = {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'ai': {'prov': prov, 'key': 'test'}, 'settings': {'lang': 'fr', 'sex': 'm'}, 'nutri': {'log': {}}, 'workouts': []}
+            st = {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'ai': {'prov': prov, 'key': 'test'}, 'settings': {'lang': 'fr', 'sex': 'm'}, 'nutri': {'log': {}}, 'workouts': []}
             pg = b.new_context(viewport={'width': 393, 'height': 852}, service_workers='block').new_page(); pg.set_default_timeout(8000)
             pg.on('pageerror', lambda e: errs.append(str(e)))
             pg.route('https://openrouter.ai/**', ai); pg.route('https://api.groq.com/**', ai)

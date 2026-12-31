@@ -9,7 +9,7 @@ def ok(c, m):
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8872'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 def state(sex, lang='fr', avatar=False):
     it = lambda x, rest=None: {'exId': x, 'sets': 3, 'min': 8, 'max': 12, 'inc': 2.5, 'rest': rest, 'ss': False}
-    s = {'v': 1, 'welcomeSeen': True, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True}, 'workouts': [], 'nutri': {'log': {}},
+    s = {'v': 1, 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'settings': {'lang': lang, 'rest': 'auto', 'restV2': True}, 'workouts': [], 'nutri': {'log': {}},
          'programs': [{'id': 'p', 'name': 'P', 'days': [{'id': 'd', 'name': 'J', 'items': [it('squat'), it('hammer_curl'), it('lateral_raise'), it('bench_press', 240)]}]}]}
     if sex and not avatar: s['nutri']['profile'] = {'sex': sex}
     if avatar: s['game'] = {'sex': sex}

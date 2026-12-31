@@ -128,7 +128,9 @@ try:
         top().locator('[data-a="wlSkip"]').count() == 0 and None
         # 2e lancement : plus de page 1
         pg.reload(); pg.wait_for_timeout(1000)
-        ok(pg.locator('.sheet-wrap.open').count() == 0, '2e lancement (Plus tard) : pas de page de bienvenue forcée')
+        top_ = pg.locator('.sheet-wrap.open').last
+        ok(pg.locator('.sheet-wrap.open').count() == 1 and 'Tes lectures' in top_.inner_text(), '2e lancement (Plus tard) : pas de bienvenue forcée, « Tes lectures » apparaît')
+        top_.locator('.sheet-head [data-a="closeSheet"]').click(); pg.wait_for_timeout(600)
         pg.locator('.sug-btn[data-a="welcomeOpen"]').click(); pg.wait_for_timeout(600)
         ok('Pour bien démarrer'.upper() in top().inner_text().upper(), 'carte Continuer → page 2 directement')
         ok(not errs, f'0 erreur JS {errs[:3]}')
@@ -146,7 +148,10 @@ try:
         main = pg.locator('#app, main').first.inner_text()
         ok('Calculer mes macros · Mes compléments' in main and 'Mon matériel' not in main, 'carte : macros + compléments (pas le matériel fait)')
         pg.reload(); pg.wait_for_timeout(1000)
-        ok(pg.locator('.sheet-wrap.open').count() == 0, 'pas de 2e affichage forcé')
+        ok('Tes lectures' in top().inner_text() and 'Pour bien démarrer'.upper() not in top().inner_text().upper(), 'pas de 2e bienvenue forcée ; « Tes lectures » apparaît')
+        top().locator('.sheet-head [data-a="closeSheet"]').click(); pg.wait_for_timeout(600)
+        pg.reload(); pg.wait_for_timeout(1500)
+        ok(pg.locator('.sheet-wrap.open').count() == 0, '« Tes lectures » ne revient pas toute seule')
         pg.locator('.sug-x[data-a="welcomeSkip"]').click(); pg.wait_for_timeout(400)
         ok(pg.locator('[data-a="welcomeOpen"].sug-btn').count() == 0, 'croix : carte masquée')
         ok(not errs, f'ancien utilisateur : 0 erreur JS {errs[:3]}')

@@ -13,7 +13,7 @@ def wk(i, h, ex):
 ws = [wk(i, i * 40 + 20, ['bench_press', 'squat'] if i % 2 else ['deadlift', 'db_curl']) for i in range(30)]
 game = {'v': 2, 'name': 'Val', 'sex': 'm', 'eq': {'bg': 'bg_gym'}, 'owned': [], 'coins': 100, 'xp': 0, 'chests': 0, 'box': {'w': 0, 's': 0, 'g': 0}, 'pep': 0,
         'claimed': {}, 'wk': {'ws': 0, 'ids': []}, 'lvlSeen': 1, 'dinos': [], 'pet': '', 'feats': {}, 'featN': 0, 'pullN': 0}
-state = {'v': 1, 'welcome': 'done', 'welcomeSeen': True, 'setupHide': True, 'lastBackup': NOW, 'recapSeen': NOW, 'programs': [], 'workouts': ws, 'custom': [], 'body': [], 'game': game,
+state = {'v': 1, 'welcome': 'done', 'welcomeSeen': True, 'reading': {'shown': True, 'full': True, 'ok': True}, 'setupHide': True, 'lastBackup': NOW, 'recapSeen': NOW, 'programs': [], 'workouts': ws, 'custom': [], 'body': [], 'game': game,
          'mch': {'m': '2026-12', 'target': 6, 'claimed': False},
          'nutri': {'profile': None, 'targets': {'kcal': 2600, 'p': 150, 'c': 300, 'f': 80, 'fib': 35}, 'log': {day(i): [{'name': 'Test', 'g': 100, 'kcal': 2000 + 200 * i, 'p': 20, 'c': 60, 'f': 15, 'fib': 3}] for i in range(3)}},
          'settings': {'lang': 'fr'}}
