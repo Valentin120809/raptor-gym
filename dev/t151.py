@@ -29,15 +29,16 @@ try:
             root_attr = lambda a: pg.evaluate(f"document.documentElement.{a}")
             var = lambda v: pg.evaluate(f"getComputedStyle(document.documentElement).getPropertyValue('{v}').trim()")
             def tap(sel, w=450): pg.locator(sel).first.dispatch_event("click"); pg.wait_for_timeout(w)  # 1.52 : la section Profils pousse les rubriques sous la barre d’onglets
-            # ---- Accueil : 2 rappels visibles, le reste replié ----
+            # ---- Accueil : 2 rappels visibles, le reste replié (2.2 : la carte « Tes lectures » est toujours visible, à part) ----
+            HOME = '#main .sug.home:not(:has([data-a="readOpen"])), #main .fg-card'
             tap('[data-tab="workout"]')
-            n = pg.locator('#main .sug.home, #main .fg-card').count()
+            n = pg.locator(HOME).count()
             more = pg.locator('#main .home-more').count()
             ok(n == 2 and more == 1, f'{lang} : accueil = 2 rappels + bouton « voir les autres » (n={n}, bouton={more})')
             if more:
-                pg.locator('#main .home-more').dispatch_event('click'); pg.wait_for_timeout(400); ok(pg.locator('#main .sug.home, #main .fg-card').count() > 2, f'{lang} : rappels dépliés')
+                pg.locator('#main .home-more').dispatch_event('click'); pg.wait_for_timeout(400); ok(pg.locator(HOME).count() > 2, f'{lang} : rappels dépliés')
                 pg.locator('#main .home-more').dispatch_event('click'); pg.wait_for_timeout(400)
-                ok(pg.locator('#main .sug.home, #main .fg-card').count() == 2, f'{lang} : rappels repliés')
+                ok(pg.locator(HOME).count() == 2, f'{lang} : rappels repliés')
             # ---- Réglages : menu de rubriques ----
             tap('[data-tab="settings"]')
             ok(pg.locator('#main .set-hub [data-a="setOpen"]').count() == 8, f'{lang} : 8 rubriques dans Réglages')

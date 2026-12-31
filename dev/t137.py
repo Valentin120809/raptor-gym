@@ -117,7 +117,7 @@ try:
         ok(len(hv) == 1 and hv[0]['exercises'][0]['exId'] == 'lat_pulldown' and hv[0]['exercises'][0]['sets'][0]['type'] == 'w', 'import Hevy : tirage vertical + échauffement')
         # Réglages
         pg.locator('[data-tab="settings"]').click(); pg.wait_for_timeout(300)  # 1.51 : retour au menu des rubriques
-        ok(re.search(r'1\.(3[7-9]|[4-9]\d)', main()) is not None, 'version 1.37 ou plus')
+        ok(re.search(r'1\.(3[7-9]|[4-9]\d)|[2-9]\.\d', main()) is not None, 'version 1.37 ou plus')
         pg.locator('#main [data-a="setOpen"][data-k="look"]').click(); pg.wait_for_timeout(300)
         pg.locator('input[data-c="setSeaBanner"]').uncheck(); pg.wait_for_timeout(200)
         pg.locator('input[data-c="setHalo"]').uncheck(); pg.wait_for_timeout(200)

@@ -33,7 +33,7 @@ function profLoad() {
 const PR = profLoad();
 const profSave = () => { try { localStorage.setItem(PKEY, JSON.stringify(PR)); } catch (e) { /* plein */ } };
 const KEY = profKey(PR.cur);
-PH.useDb(profDb(PR.cur));
+PH.useDb(profDb(PR.cur)); CN.useProfile(PR.cur);
 const ACCENTS = [['#0A84FF', 'accGlacier', 'glacier'], ['#5E5CE6', 'accIndigo', 'indigo'], ['#AF52DE', 'accViolet', 'violet'], ['#FF2D55', 'accPink', 'rose'],
   ['#FF3B30', 'accRed', 'rouge'], ['#32ADE6', 'accCyan', 'cyan'], ['#00C7BE', 'accMint', 'menthe'], ['#30D158', 'accGreen', 'vert'],
   ['#00A86B', 'accEmerald', 'emeraude'], ['#A2845E', 'accBrown', 'brun'], ['#8E8E93', 'accGraphite', 'graphite']];
@@ -864,7 +864,7 @@ function vWorkout() {
   h += `<div class="pad top"><button class="btn-primary" data-a="startEmpty">${ic.play}<span>${t('startEmpty')}</span></button></div>`;
   h += readCard() + homeCardsCapped() + mchCard(); // v1.37, v1.38 : Ton année ; sous les séances depuis la 1.43 ; v1.51 : 2 rappels visibles, le reste replié
   // v1.18 : l'ancien onglet Exercices et l'anatomie sont rangés ici, avec les outils, en 4 cases
-  h += sec(t('library')) + `<div class="tiles">${tile(ic.exercises, t('exLib'), t('nExShort', allEx().length), 'openLib')}${tile(ic.body, t('anatomy'), t('nMusShort', Object.keys(MUSCLES).length), 'openAnat')}${tile(ic.plates, t('plateCalc'), t('plateCalcSub2'), 'openPlates')}${tile(ic.gauge, t('rmCalc'), t('rmCalcSub2'), 'openRm')}${tile(ic.timer, t('ivTitle'), t('ivTileSub'), 'ivOpen')}${tile(ic.chat, t('coachTitle'), t('coachTileSub'), 'coachOpen')}</div>` + `<div class="group gap">${carnetRow(t('cnTitle'), t('cnSub'), '')}</div>`; // v2.0 : le carnet, en libre accès
+  h += sec(t('library')) + `<div class="tiles">${tile(ic.exercises, t('exLib'), t('nExShort', allEx().length), 'openLib')}${tile(ic.body, t('anatomy'), t('nMusShort', Object.keys(MUSCLES).length), 'openAnat')}${tile(ic.plates, t('plateCalc'), t('plateCalcSub2'), 'openPlates')}${tile(ic.gauge, t('rmCalc'), t('rmCalcSub2'), 'openRm')}${tile(ic.timer, t('ivTitle'), t('ivTileSub'), 'ivOpen')}${tile(ic.chat, t('coachTitle'), t('coachTileSub'), 'coachOpen')}</div>` + `<div class="group gap">${carnetRow(t('cnTitle'), t('cnSub'), '')}${readRow()}</div>`; // v2.0 : le carnet, en libre accès, et les lectures conseillées
   const recent = [...S.workouts].sort((a, b) => b.start - a.start).slice(0, 3);
   if (recent.length) {
     h += sec(t('recentWorkouts'));
@@ -4829,52 +4829,61 @@ const SET_PAGES = [
 // ---- Le carnet de muscu (js/carnet.js), en libre accès depuis la 2.0 ----
 const carnetRow = (title, sub, n) => row({ title: `<span class="row-ic">${ic.book}</span>${esc(title)}`, sub: esc(sub), a: 'carnetOpen', data: { n }, chev: true });
 const carnetLink = (title, n) => n ? sec(t('cnTitle')) + `<div class="group">${carnetRow(title, t('cnLinkSub'), n)}</div>` : '';
-const carnetSet = () => sec(t('cnTitle')) + `<div class="group">${carnetRow(t('cnRead'), t('cnSub'), '')}${row({ title: `<span class="row-ic">${ic.spark}</span>${t('readRow')}`, a: 'readOpen', chev: true })}</div>`;
+const carnetSet = () => sec(t('cnTitle')) + `<div class="group">${carnetRow(t('cnRead'), t('cnSub'), '')}${readRow()}</div>`;
 let cnBusy = false;
-A.carnetOpen = async d => {
+async function openCarnet(n, opts = {}) {
   if (cnBusy) return; cnBusy = true;
   const dark = document.documentElement.classList.contains('dark');
-  // à la fermeture : les fiches cochées « lues » dans le carnet apparaissent cochées
-  try { await CN.show(d.n, { dark, title: t('cnTitle'), close: t('done'), onClose: () => { if (sheets.length) refreshSheet(); else render(); } }); haptic(); }
+  // à la fermeture : les fiches cochées « lues » apparaissent cochées
+  try { await CN.show(n, { dark, title: t('cnTitle'), close: t('done'), onClose: () => { if (sheets.length) refreshSheet(); else render(); }, ...opts }); haptic(); }
   catch (e) { toast(t(navigator.onLine ? 'cnOld' : 'cnNet')); }
   cnBusy = false;
-};
+}
+A.carnetOpen = d => openCarnet(d.n);
 // les clés gardées par l'ancien code d'accès (1.67 à 1.99) ne servent plus
 try { Object.keys(localStorage).filter(k => k.startsWith('raptorgym.carnet')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* rien */ }
 
 // ---- v2.0 : « Tes lectures » (js/reading.js) : les fiches conseillées d'après les réponses aux questionnaires.
-// S.reading = { shown: page déjà affichée, full: affichée avec les 4 questionnaires faits, ok: marquée « lue », lvl: niveau choisi ici }
+// S.reading = { shown: page déjà affichée, full: affichée avec les 4 questionnaires faits, lvl: niveau choisi ici }
+// Une fiche n'est « lue » qu'avec le bouton tout en bas de la fiche (v2.2, pas de bouton « Lu » ailleurs).
 const readLvl = () => S.quizA?.lvl || S.reading?.lvl || (S.workouts.length < 20 ? 'b' : 'i');
 function readProfile() {
   const su = S.suppA;
   return { lvl: readLvl(), goal: S.quizA?.goal || null, nut: S.nutri.targets ? S.nutri.profile?.goal || 'keep' : null,
     suppGoals: su?.goals || [], supps: su ? suppAdvice(su).yes.map(x => x.id) : [], diet: su?.diet || null, prio: S.settings.prio || [], gear: gearSet() ? S.settings.gear : null };
 }
-const readIds = () => picks(readProfile()).flatMap(g => g.ids);
+function readState() {
+  const groups = picks(readProfile()), ids = groups.flatMap(g => g.ids), done = CN.readFiches(), k = ids.filter(i => done.has(i)).length;
+  return { groups, ids, done, k, next: ids.find(i => !done.has(i)) };
+}
+const readRow = () => { const r = readState(); return row({ title: `<span class="row-ic">${ic.spark}</span>${t('readRow')}`, sub: t('readProgress', r.k, r.ids.length), a: 'readOpen', chev: true }); };
+// La carte reste sur l'Accueil tant que toutes les fiches proposées ne sont pas lues
 function readCard() {
-  if (!S.welcomeSeen || S.reading?.ok) return '';
-  const ids = readIds(), done = CN.readFiches();
-  return `<div class="pad"><div class="sug home"><span class="sug-ic">${ic.book}</span><span class="sug-txt"><b>${esc(t('readTitle'))}</b><span>${esc(t('readCardSub', ids.length, ids.filter(i => done.has(i)).length))}</span></span><button class="sug-btn" data-a="readOpen">${esc(t('see'))}</button><button class="sug-btn alt" data-a="readDone">${esc(t('readMarkShort'))}</button></div></div>`;
+  if (!S.welcomeSeen) return '';
+  const r = readState(); if (!r.next) return '';
+  return `<div class="pad"><div class="sug home"><span class="sug-ic">${ic.book}</span><span class="sug-txt"><b>${esc(t('readTitle'))}</b><span>${esc(t('readCardSub', r.ids.length, r.k))}</span></span><button class="sug-btn" data-a="readOpen">${esc(t('readGo'))}</button></div></div>`;
 }
 function readView() {
-  const groups = picks(readProfile()), done = CN.readFiches(), full = !!wlAll();
-  let h = sheetHead('', '', doneBtn()) + '<div class="sheet-body">';
-  h += `<div class="qz-head"><span class="qz-emoji">${ic.book}</span><h2 class="qz-q">${t('readTitle')}</h2><p class="qz-sub">${t(full ? 'readSub' : 'readSubPart')}</p></div>`;
-  if (!full) h += `<div class="pad"><button class="btn-tinted" data-a="readFinish">${t('readFinish')}</button></div>`;
-  if (!S.quizA?.lvl) h += sec(t('readLevel')) + `<div class="pad"><div class="seg">${['b', 'i', 'a'].map(k => `<button class="${readLvl() === k ? 'on' : ''}" data-a="readSetLvl" data-k="${k}">${t('readLvl_' + k)}</button>`).join('')}</div></div>`;
-  for (const g of groups) {
-    h += sec(t('rg_' + g.g)) + `<div class="group">${g.ids.map(id => row({ title: esc(FICHES[id][0]), sub: esc(FICHES[id][1]), right: done.has(id) ? `<span class="wl-ok">${ic.check}</span>` : '', a: 'carnetOpen', data: { n: id }, chev: true, cls: 'wrap-sub wrap-title' })).join('')}</div>`;
+  const r = readState(), full = !!wlAll(), n = r.ids.length;
+  let h = sheetHead('', '', doneBtn()) + '<div class="sheet-body rg">';
+  h += `<div class="rg-hero"><span class="rg-ic">${ic.book}</span><h2>${t('readTitle')}</h2><p>${t(r.next ? 'readSub' : 'readDoneSub', n)}</p><div class="rg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${r.k}"><i style="width:${Math.round(100 * r.k / n)}%"></i></div><small>${t('readProgress', r.k, n)}</small></div>`;
+  let i = 0;
+  for (const g of r.groups) {
+    h += sec(t('rg_' + g.g)) + `<div class="group">${g.ids.map(id => { i++; const ok = r.done.has(id);
+      return row({ title: `<span class="rg-n${ok ? ' ok' : ''}">${ok ? ic.check : i}</span><span class="rg-t">${esc(FICHES[id][0])}</span>`, sub: esc(FICHES[id][1]), a: 'readFiche', data: { n: id }, chev: true, cls: 'wrap-sub wrap-title rg-row' }); }).join('')}</div>`;
     if (g.g === 'supp' && isMinor()) h += `<p class="foot">${t('readMinor')}</p>`;
   }
-  h += `<div class="group gap">${carnetRow(t('readAll'), t('cnSub'), '')}</div><p class="foot">${t('readFoot')}</p>`;
-  if (!S.reading?.ok) h += `<div class="pad top"><button class="btn-primary" data-a="readDone">${ic.check}<span>${t('readMark')}</span></button></div><div class="pad"><button class="btn-tinted" data-a="closeSheet">${t('later')}</button></div>`;
+  h += `<p class="foot">${t('readFoot')}</p>`;
+  if (!S.quizA?.lvl) h += sec(t('readLevel')) + `<div class="pad"><div class="seg">${['b', 'i', 'a'].map(k => `<button class="${readLvl() === k ? 'on' : ''}" data-a="readSetLvl" data-k="${k}">${t('readLvl_' + k)}</button>`).join('')}</div></div>`;
+  if (!full) h += `<p class="foot">${t('readPart')}</p><div class="pad"><button class="btn-tinted" data-a="readFinish">${t('readFinish')}</button></div>`;
+  h += `<div class="group gap">${carnetRow(t('readAll'), t('cnSub'), '')}</div>`;
+  h += `<div class="rg-cta"><button class="btn-primary" data-a="readStart">${ic.book}<span>${t(!r.next ? 'readAgain' : r.k ? 'readContinue' : 'readStart')}</span></button></div>`;
   return h + '</div>';
 }
 A.readOpen = () => {
   if (sheets.some(x => x.read)) return;
   const r = S.reading || {}, full = !!wlAll();
-  // tous les questionnaires viennent d'être finis : la liste a changé, elle redevient à lire
-  S.reading = { ...r, shown: true, full: full || !!r.full, ok: full && !r.full ? false : !!r.ok }; save();
+  S.reading = { ...r, shown: true, full: full || !!r.full }; save();
   openSheet(readView, { read: true, onClose: render });
 };
 // La page s'ouvre seule : au lancement si elle n'est jamais apparue, et une fois quand tous les questionnaires sont finis
@@ -4883,11 +4892,11 @@ function readMaybe() {
   if (!S.welcomeSeen || S.active || sheets.length || document.querySelector('.alert-wrap, .carnet-wrap') || (r.shown && (r.full || !wlAll()))) return;
   A.readOpen();
 }
-A.readDone = () => {
-  S.reading = { ...S.reading, shown: true, full: !!wlAll() || !!S.reading?.full, ok: true }; save(); haptic();
-  if (sheets.at(-1)?.read) closeSheet(); else render();
-  toast(t('readMarked'));
-};
+// Ouvre une fiche proposée, avec le bouton « lu » en bas qui enchaîne sur la suivante
+const openPath = n => openCarnet(n, { path: readState().ids, labels: { next: t('readNext'), last: t('readLast'), step: (i, m) => t('readStep', i, m) },
+  onDone: () => toast(t('readBravo')) });
+A.readFiche = d => openPath(d.n);
+A.readStart = () => { const r = readState(); openPath(r.next || r.ids[0]); };
 A.readSetLvl = d => { S.reading = { ...S.reading, lvl: d.k }; save(); haptic(); refreshSheet(); };
 A.readFinish = () => { closeSheet(); A.welcomeOpen(); };
 function vSettings() {
@@ -4928,7 +4937,7 @@ A.profTap = async d => {
   } else if (v === 'del') {
     const ok = await ask(t('profDelQ', nm), t('profDelMsg'), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('delete'), value: 1, style: 'destructive' }]);
     if (!ok) return;
-    try { localStorage.removeItem(profKey(p.id)); } catch (e) { /* rien */ }
+    try { localStorage.removeItem(profKey(p.id)); } catch (e) { /* rien */ } CN.forget(p.id);
     await PH.dropDb(profDb(p.id));
     PR.list.splice(i, 1); profSave(); render(); haptic(); toast(t('profDeleted'));
   }
@@ -5105,7 +5114,7 @@ A.exportData = async () => {
     }
   }
   const name = `raptor-gym-${dayKey(Date.now())}.json`;
-  const file = new File([JSON.stringify(photos ? { ...expS(), photos } : expS())], name, { type: 'application/json' });
+  const file = new File([JSON.stringify({ ...expS(), carnetLu: [...CN.readFiches()], ...(photos ? { photos } : {}) })], name, { type: 'application/json' });
   const done = () => { S.lastBackup = Date.now(); save(); render(); sheets.forEach((_, i) => refreshSheet(i)); pushSyncSoon(); };
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     const go = async () => { await navigator.share({ files: [file], title: 'Raptor Gym' }); done(); };
@@ -5132,7 +5141,8 @@ C.importFile = async (d, el) => {
     const v = await ask(t('importTitle'), t('importMsg', data.workouts.length) + (phs ? ' ' + t('importPhotos', phs.length) : ''), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('replace'), value: 1, style: 'destructive' }]);
     if (!v) return;
     const b = defaults();
-    const { photos: _p, ...rest } = data;
+    const { photos: _p, carnetLu, ...rest } = data;
+    if (Array.isArray(carnetLu)) CN.setRead(carnetLu.map(String));
     S = { ...b, ...rest, ai: S.ai, aiChat: S.aiChat, aiChats: S.aiChats, aiCur: S.aiCur, welcome: rest.welcome ?? S.welcome, welcomeSeen: rest.welcomeSeen ?? S.welcomeSeen, setupHide: rest.setupHide ?? S.setupHide, reading: rest.reading ?? S.reading, settings: { ...b.settings, ...data.settings }, nutri: { ...b.nutri, ...data.nutri } };
     migrateRest(); gameFix(); save();
     // Photos : remplacées seulement si la sauvegarde en contient
