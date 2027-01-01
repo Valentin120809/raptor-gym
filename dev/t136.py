@@ -151,7 +151,7 @@ try:
         pg.locator('[data-tab="workout"]').click(); pg.wait_for_timeout(400)
         pg.locator('[data-a="startDay"]').first.click(); pg.wait_for_timeout(700)
         pg.locator('[data-a="exMenu"]').first.click(); pg.wait_for_timeout(300); menu_pick('Voir la fiche')
-        ok(pg.locator('svg.mv-fig').count() == 1, 'menu ⋯ → fiche de l’exercice')
+        ok(pg.locator('.mv-card svg.mv-fig, .mv-card .m3-cv').count() == 1, 'menu ⋯ → fiche de l’exercice')
         close()
         ok(pg.locator('[data-a="exMenu"]').count() >= 3, 'la séance continue')
         for lang in ['en', 'it']:

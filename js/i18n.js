@@ -2505,4 +2505,12 @@ export const T = {
   shnMeal: ['Un repas par jour au maximum. Il manque des légumes, et souvent du fer et de la vitamine D : mets-en dans les autres repas.', 'One meal a day at most. It lacks vegetables, and often iron and vitamin D: get them from your other meals.', 'Un pasto al giorno al massimo. Mancano le verdure, e spesso ferro e vitamina D: mettili negli altri pasti.'],
   shnAll: ['Tu as déclaré une allergie : la recette évite cet aliment, mais lis chaque étiquette (traces possibles).', 'You declared an allergy: the recipe avoids that food, but read every label (possible traces).', 'Hai dichiarato un’allergia: la ricetta evita quell’alimento, ma leggi ogni etichetta (possibili tracce).'],
   shNote: ['Ce n’est pas un avis médical.', 'This is not medical advice.', 'Non è un parere medico.'],
+
+  // v2.5 : mouvement en 3D
+  m3v_face: ['Face', 'Front', 'Fronte'], m3v_side: ['Profil', 'Side', 'Profilo'], m3v_back: ['Dos', 'Back', 'Dietro'], m3v_top: ['Dessus', 'Top', 'Alto'],
+  m3Play: ['Lire', 'Play', 'Riproduci'], m3Pause: ['Mettre en pause', 'Pause', 'Metti in pausa'], m3Speed: ['Vitesse', 'Speed', 'Velocità'], m3Full: ['Plein écran', 'Full screen', 'Schermo intero'],
+  m3Hint: ['Glisse pour tourner, pince pour zoomer, touche deux fois pour revenir au départ.', 'Drag to rotate, pinch to zoom, double-tap to reset.', 'Trascina per ruotare, pizzica per ingrandire, tocca due volte per tornare all’inizio.'],
+  m3Err: ['La 3D n’a pas pu se charger. Vérifie ta connexion et réessaie.', 'The 3D view could not load. Check your connection and try again.', 'La vista 3D non si è caricata. Controlla la connessione e riprova.'],
+  m3Sec: ['Fiches d’exercice', 'Exercise sheets', 'Schede esercizio'], m3Set: ['Mouvement en 3D', '3D movement', 'Movimento in 3D'],
+  m3Foot: ['Désactivé : le bonhomme simple en 2D, plus léger pour la batterie.', 'Off: the simple 2D figure, lighter on the battery.', 'Disattivato: la figura semplice in 2D, più leggera per la batteria.'],
 };

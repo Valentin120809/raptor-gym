@@ -101,23 +101,30 @@ export function frontJoints(p) {
 }
 
 // ---------- Matériel ----------
-const C = (c, r, cls = 'mv-eq') => `<circle class="${cls}" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${r}"/>`;
-const Lsvg = (a, b, cls, w) => `<line class="${cls}" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"${w ? ` stroke-width="${w}"` : ''}/>`;
-const rect = (x, y, w, h, cls = 'mv-bench', rot = 0, rx = 2) => `<rect class="${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${h}" rx="${rx}"${rot ? ` transform="rotate(${rot} ${x} ${y + h / 2})"` : ''}/>`;
-const plate = c => C(c, 11, 'mv-plate') + C(c, 3, 'mv-hub');
-const dumb = c => `${C(c, 5.5, 'mv-plate')}${C(c, 1.8, 'mv-hub')}`;
-const kettle = (c, dir = [0, 1]) => { const b = add(c, dir, 7); return `${Lsvg(c, b, 'mv-cable', 2)}${C(b, 6.5, 'mv-plate')}`; };
-const handle = c => C(c, 3, 'mv-hub');
+// v2.5 : pendant que REC est une liste, chaque élément dessiné y est aussi noté (type, position) : js/move3d.js s'en sert pour placer le matériel en 3D
+let REC = null;
+const rec = (o, fn) => { if (!REC) return fn(); REC.push(o); const q = REC; REC = null; try { return fn(); } finally { REC = q; } };
+export function props3(mv, p, J, s) {
+  const M = MOVES[mv.k], q = { ...p, ...mv.opt, foot: p.foot }; REC = [];
+  try { M.props?.(J, mv.eq, q, s); M.over?.(J, mv.eq, q, s); return REC; } finally { REC = null; }
+}
+const C = (c, r, cls = 'mv-eq') => REC ? (REC.push({ t: 'c', c, r, cls }), '') : `<circle class="${cls}" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${r}"/>`;
+const Lsvg = (a, b, cls, w) => REC ? (REC.push({ t: 'l', a, b, cls, w }), '') : `<line class="${cls}" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"${w ? ` stroke-width="${w}"` : ''}/>`;
+const rect = (x, y, w, h, cls = 'mv-bench', rot = 0, rx = 2) => REC ? (REC.push({ t: 'r', x, y, w, h, cls }), '') : `<rect class="${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${h}" rx="${rx}"${rot ? ` transform="rotate(${rot} ${x} ${y + h / 2})"` : ''}/>`;
+const plate = c => rec({ t: 'plate', c }, () => C(c, 11, 'mv-plate') + C(c, 3, 'mv-hub'));
+const dumb = c => rec({ t: 'dumb', c }, () => `${C(c, 5.5, 'mv-plate')}${C(c, 1.8, 'mv-hub')}`);
+const kettle = (c, dir = [0, 1]) => rec({ t: 'kettle', c, dir }, () => { const b = add(c, dir, 7); return `${Lsvg(c, b, 'mv-cable', 2)}${C(b, 6.5, 'mv-plate')}`; });
+const handle = c => rec({ t: 'handle', c }, () => C(c, 3, 'mv-hub'));
 const post = (x, y, w = 3) => Lsvg([x, y], [x, GROUND], 'mv-rail', w);
 // poulie : toujours sur son montant, pour qu'on voie la machine (rx = montant décalé, relié par une potence)
-const cable = (c, from, rx) => `${rx != null ? Lsvg([rx, from[1]], from, 'mv-rail', 3) : ''}${Lsvg([rx ?? from[0], Math.min(from[1], 6)], [rx ?? from[0], GROUND], 'mv-rail', 4)}${Lsvg(from, c, 'mv-cable', 1.6)}${C(from, 3.5, 'mv-pulley')}${handle(c)}`;
-const band = (c, from) => `${Lsvg(from, c, 'mv-band', 2.6)}${handle(c)}`;
+const cable = (c, from, rx) => rec({ t: 'cable', c, from, rx }, () => `${rx != null ? Lsvg([rx, from[1]], from, 'mv-rail', 3) : ''}${Lsvg([rx ?? from[0], Math.min(from[1], 6)], [rx ?? from[0], GROUND], 'mv-rail', 4)}${Lsvg(from, c, 'mv-cable', 1.6)}${C(from, 3.5, 'mv-pulley')}${handle(c)}`);
+const band = (c, from) => rec({ t: 'band', c, from }, () => `${Lsvg(from, c, 'mv-band', 2.6)}${handle(c)}`);
 // objet tenu dans la main selon le matériel de l'exercice
 function held(eq, c, o = {}) {
   if (eq === 'barbell' || eq === 'ezbar' || eq === 'smith') return plate(c);
   if (eq === 'dumbbell') return dumb(c);
   if (eq === 'kettlebell') return kettle(c, o.kdir);
-  if (eq === 'plate') return C(c, 9, 'mv-plate') + C(c, 2.5, 'mv-hub');
+  if (eq === 'plate') return rec({ t: 'disc', c }, () => C(c, 9, 'mv-plate') + C(c, 2.5, 'mv-hub'));
   if (eq === 'cable') return cable(c, o.from || [c[0] + 50, 10], o.rx);
   if (eq === 'band') return band(c, o.from || [c[0] + 50, GROUND]);
   if (eq === 'machine') return handle(c);
@@ -128,13 +135,13 @@ const smithRails = (eq, x) => eq === 'smith' ? `${Lsvg([x - 14, 4], [x - 14, GRO
 const flatBench = (x0, x1, y) => `${rect(x0, y, x1 - x0, 6)}${Lsvg([x0 + 6, y + 6], [x0 + 6, GROUND], 'mv-rail', 2.5)}${Lsvg([x1 - 6, y + 6], [x1 - 6, GROUND], 'mv-rail', 2.5)}`;
 const seat = (x, y, w = 26) => `${rect(x - w / 2, y + 5, w, 6)}${Lsvg([x, y + 11], [x, GROUND], 'mv-rail', 3)}`;
 // coussin le long du buste : derrière le dos (side = -1) ou contre la poitrine (side = 1)
-const padAlong = (hip, tr, from, to, side, gap = 9) => { const f = D(tr - 90), u = D(tr); return Lsvg(add(add(hip, u, from), f, side * gap), add(add(hip, u, to), f, side * gap), 'mv-pad', 7); };
+const padAlong = (hip, tr, from, to, side, gap = 9) => { const f = D(tr - 90), u = D(tr); return rec({ t: 'pad', a: add(hip, u, from), b: add(hip, u, to), n: f, side }, () => Lsvg(add(add(hip, u, from), f, side * gap), add(add(hip, u, to), f, side * gap), 'mv-pad', 7)); };
 const backPad = (hip, tr, len = 46) => padAlong(hip, tr, 2, len, -1, 8);
 // rouleau posé sur l'avant (side = 1) ou l'arrière (side = -1) d'un segment, près de l'articulation « at »
 const roller = (from, at, side, back = 4, gap = 7) => { const a = ang(sub(at, from)); return C(add(add(at, D(a), -back), D(a + 90 * side), gap), 4.5, 'mv-padc'); };
 const box = (x, y, w) => rect(x, y, w, GROUND - y, 'mv-bench', 0, 2);
 // bras de machine qui relie la poignée à son axe
-const lever = (w, piv, px) => `${px != null ? Lsvg(piv, [px, piv[1]], 'mv-rail', 4) + Lsvg([px, piv[1]], [px, GROUND], 'mv-rail', 4) : ''}${Lsvg(piv, w, 'mv-rail', 3)}${C(piv, 3.2, 'mv-pulley')}${handle(w)}`;
+const lever = (w, piv, px) => rec({ t: 'lever', w, piv, px }, () => `${px != null ? Lsvg(piv, [px, piv[1]], 'mv-rail', 4) + Lsvg([px, piv[1]], [px, GROUND], 'mv-rail', 4) : ''}${Lsvg(piv, w, 'mv-rail', 3)}${C(piv, 3.2, 'mv-pulley')}${handle(w)}`);
 // vue de face : barre tenue à deux mains, portique, siège, câbles
 const barFront = (J, half = 56, pl = 1) => { const y = (J.wriR[1] + J.wriL[1]) / 2, x = (J.wriR[0] + J.wriL[0]) / 2; return Lsvg([x - half, y], [x + half, y], 'mv-cable', 2.6) + (pl ? [-1, 1].map(s => rect(x + s * (half - 5) - 2.5, y - 11, 5, 22, 'mv-plate', 0, 2)).join('') : ''); };
 const rig = (x0, x1, y, b = 162) => Lsvg([x0, y], [x0, b], 'mv-rail', 3) + Lsvg([x1, y], [x1, b], 'mv-rail', 3) + Lsvg([x0, y], [x1, y], 'mv-rail', 4);
@@ -373,6 +380,9 @@ export const MOVES = {
   // pieds collés, le genou du dessus s'ouvre
   clamshell: { hl: LEGS, front: 1, one: 1, ...both({ at: ['f', 184, 56], rot: -90, kL: [149, 129], fL: [170, 130], fR: [168, 121], wL: [30, 130, 1], UR: [60, 60], FR: [85, 40] }, { kR: [147, 97.5] }, { kR: [149, 118] }), props: (J, eq) => eq === 'band' ? Lsvg(J.kneR, J.kneL, 'mv-band', 3) : '' },
 };
+// v2.5 : écarté couché, vu de profil (pour la 3D seulement)
+MOVES.flybench3 = { ...both(SUPINE, { aB: [24.5, 1, 47, 1] }, { aB: [-5, -1, 8, -1] }), props: (J, eq) => flatBench(50, 140, 102) + held(eq, J.wri) };
+MOVES.flydecl3 = { ...both({ tr: 286, th: 118, sh: 36, ft: 120, at: ['hip', 122, 90] }, { aB: [24.5, 1, 47, 1] }, { aB: [-5, -1, 8, -1] }), props: (J, eq) => MOVES.decline.props(J, eq) };
 MOVES.adductseat = { ...MOVES.abductseat, a: MOVES.abductseat.b, b: MOVES.abductseat.a, props: J => machineFront(J) + seatF(J, 40), over: J => C(add(J.kneR, [-7, 0]), 4, 'mv-padc') + C(add(J.kneL, [7, 0]), 4, 'mv-padc') };
 
 // ---------- Quel mouvement pour quel exercice ----------
@@ -442,7 +452,7 @@ function drawSide(p, M, eq, opt, s) {
   h += `<g transform="translate(-2.5 -1.5)">${far('hip', 'kne2', 'th')}${far('kne2', 'ank2', 'sh')}${far('ank2', 'toe2', 'ft')}${far('arm', 'elb2', 'ua')}${far('elb2', 'wri2', 'fa')}</g>`;
   h += near('hip', 'sho', 'tr') + Lsvg(J.sho, J.head, 'mv-body', 5) + C(J.head, LEN.hd, hl.has('hd') ? 'mv-headhl' : 'mv-head');
   h += near('hip', 'kne', 'th') + near('kne', 'ank', 'sh') + near('ank', 'toe', 'ft');
-  const q = { ...p, ...opt };
+  const q = { ...p, ...opt, foot: p.foot }; // v2.5 : opt.foot (presse pieds hauts / bas) ne remplace plus la position du pied
   h += near('arm', 'elb', 'ua') + near('elb', 'wri', 'fa') + (J.fin ? near('wri', 'fin', 'hg') : C(J.wri, 3.4, 'mv-hand'));
   return { body: h + (M.over ? M.over(J, eq, q, s) : ''), props: M.props ? M.props(J, eq, q, s) : '' };
 }
@@ -456,7 +466,7 @@ function drawFront(p, M, eq, opt, s) {
   for (const k of ['L', 'R']) h += Lsvg(J.neck, J['sho' + k], 'mv-body', 9) + (hl.has('trap') ? Lsvg(J.nk2, J['sho' + k], 'mv-hl', 6) : '');
   h += C(J.head, LEN.hd, hl.has('hd') ? 'mv-headhl' : 'mv-head');
   for (const k of ['L', 'R']) h += seg('sho' + k, 'elb' + k, 'ua') + seg('elb' + k, 'wri' + k, 'fa') + C(J['wri' + k], 3.4, 'mv-hand');
-  const q = { ...p, ...opt };
+  const q = { ...p, ...opt, foot: p.foot }; // v2.5 : opt.foot (presse pieds hauts / bas) ne remplace plus la position du pied
   return { body: h + (M.over ? M.over(J, eq, q, s) : ''), props: M.props ? M.props(J, eq, q, s) : '' };
 }
 export function frame(mv, s) {

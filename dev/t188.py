@@ -50,7 +50,7 @@ try:
         ok(s.locator('.sl-card').count() == 1 and s.locator('.seg .on').inner_text() == 'Mes perfs', 'depuis les records : onglet Mes perfs')
         tap(pg, '[data-a="exTab"][data-k="mus"]'); ok(s.locator('.ex-fig svg').count() == 1 and s.locator('.ex-focus').count() == 1, 'onglet Muscles')
         tap(pg, '.sheet-wrap.open .tag[data-k="triceps"]'); ok('Triceps' in s.locator('.ex-mus').inner_text(), 'toucher un muscle reste sur la fiche')
-        tap(pg, '[data-a="exTab"][data-k="do"]'); x = s.inner_text(); ok(s.locator('.mv-card svg').count() == 1 and s.locator('.steps').count() == 2 and s.locator('.vid-row a').count() == 2 and s.locator('.xp-card').count() == 1 and 'Respiration' in x, 'onglet Exécution complet')
+        tap(pg, '[data-a="exTab"][data-k="do"]'); x = s.inner_text(); ok(s.locator('.mv-card svg.mv-fig, .mv-card .m3-cv').count() == 1 and s.locator('.steps').count() == 2 and s.locator('.vid-row a').count() == 2 and s.locator('.xp-card').count() == 1 and 'Respiration' in x, 'onglet Exécution complet')
         n = [pg.locator('#exWhy').count()]
         for k in ['rir', 'rest', 'tempo', 'tempo']: tap(pg, f'[data-a="exWhy"][data-k="{k}"]'); n.append(pg.locator('#exWhy').count())
         ok(n == [0, 1, 1, 1, 0], 'effort, repos, tempo : explication au toucher')

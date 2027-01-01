@@ -11,6 +11,7 @@ import * as PH from './photos.js';
 import { CHAINS } from './fastfood.js';
 import * as SC from './scan.js';
 import * as MV from './move.js';
+import * as M3 from './move3d.js';
 import * as MC from './micros.js';
 import { RECIPES, SPICES } from './recipes.js';
 import { EXP, EXP_BASE } from './exphotos.js';
@@ -19,7 +20,7 @@ import * as CN from './carnet.js';
 import { FICHES, picks } from './reading.js';
 import * as SH from './shaker.js';
 
-const VERSION = '2.4'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '2.5'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -140,6 +141,7 @@ const ic = {
   screen: sv('<rect x="6.5" y="2.5" width="11" height="19" rx="3"/><circle cx="12" cy="12" r="2"/><path d="M12 7.6v1.2M12 15.2v1.2M7.6 12h1.2M15.2 12h1.2"/>'),
   timer: sv('<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 2M10 3h4"/>'),
   play: sv('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>'),
+  expand: sv('<path d="M14.5 4.5h5v5M19.5 4.5l-6 6M9.5 19.5h-5v-5M4.5 19.5l6-6"/>'), // v2.5
   pause: sv('<path d="M9 6v12M15 6v12"/>'),
   search: sv('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>'),
   trash: sv('<path d="M4.5 7h15M10 4h4M6.5 7l1 13h9l1-13"/>'),
@@ -510,11 +512,12 @@ function dragToClose(wrap) {
   sheet.addEventListener('touchstart', e => {
     const head = e.target.closest('.sheet-head'), body = sheet.querySelector('.sheet-body');
     if (!head && !(body && body.scrollTop <= 0 && body.contains(e.target))) return;
-    if (e.target.closest('input, select, textarea, .anat-zoom, .cp-drag, .wl-ob')) return;
+    if (e.target.closest('input, select, textarea, .m3-free, .anat-zoom, .cp-drag, .wl-ob')) return;
     y0 = e.touches[0].clientY; dy = 0; t0 = performance.now();
   }, { passive: true });
   sheet.addEventListener('touchmove', e => {
     if (y0 == null) return;
+    if (sheet.rot3d) { y0 = null; sheet.style.transition = ''; sheet.style.transform = ''; return; } // v2.5 : on tourne le mannequin 3D
     dy = e.touches[0].clientY - y0;
     if (dy <= 0) { sheet.style.transform = ''; return; }
     if (e.cancelable) e.preventDefault();
@@ -552,7 +555,7 @@ function backTarget() {
 document.addEventListener('touchstart', e => {
   if (e.touches.length !== 1 || e.touches[0].clientX > EDGE) return;
   const node = e.target;
-  if (node.closest('input, select, textarea, .cp-drag, .anat-zoom')) return;
+  if (node.closest('input, select, textarea, .cp-drag, .anat-zoom, .m3-free')) return;
   for (let n = node; n instanceof Element; n = n.parentElement) if (n.scrollLeft > 0) return; // liste qui défile de côté
   const x0 = e.touches[0].clientX, y0 = e.touches[0].clientY, t0 = performance.now();
   let tg = null, dx = 0, locked = false;
@@ -2127,7 +2130,7 @@ function exDoHtml(id) {
   const e = exById(id), ins = L(e.instructions) || [], mis = L(e.commonMistakes) || [], tp = e.tempo || [2, 0, 1, 0], mvh = MV.moveHtml(e);
   let h = '';
   // v1.24 : le bonhomme montre le mouvement, au rythme du tempo (barre des phases juste dessous)
-  if (mvh) h += `<div class="group top mv-card">${e.timed ? '' : `<span class="mv-ph" id="mvPh"></span>`}${mvh}${e.timed ? '' : tempoAnim(tp)}</div>`;
+  if (mvh) h += `<div class="group top mv-card">${e.timed ? '' : `<span class="mv-ph" id="mvPh"></span>`}${on3d() ? `<div class="m3-box">${mvh}</div>${m3Bar(id)}` : mvh}${e.timed ? '' : tempoAnim(tp)}</div>`;
   const rir = rirTarget(e, null), rm = autoRest(e, defRange(e).min), rs = autoRest(e, defRange(e).min, null, mySex()); // v1.71 : repos conseillé (rm = valeur homme)
   const why = {
     rir: rir && [rirTxt(rir), 'exFxEff', t(rir[0] === 2 ? 'rirHeavy' : e.category === 'compound' ? 'rirComp' : 'rirIso')],
@@ -2183,6 +2186,8 @@ A.exDetail = d => {
     onClose: () => { if (under) ({ exTab, exWhy, exMus } = under); },
     after: wrap => {
       zoomSvg(wrap.querySelector('.ex-fig svg'), exMus.id === id ? exMus.prev : null, v => { if (exMus.id === id) exMus.prev = v; });
+      const box3 = wrap.querySelector('.m3-box');
+      if (box3) { if (!box3.m3) m3Start(wrap, box3, id); return; }
       startTempo(wrap);
       const ph = wrap.querySelector('#mvPh'), keys = ['ph_ecc', 'ph_pb', 'ph_con', 'ph_pt'], tp = exById(id).tempo || [2, 0, 1, 0];
       MV.startMove(wrap, tp, i => { if (ph) { ph.textContent = `${t(keys[i])} · ${tp[i]} s`; ph.classList.toggle('on', i === 0 || i === 2); } });
@@ -4788,6 +4793,7 @@ function settingsHtml() {
   const ic2 = st.iconColor || 'match', iCustom = ic2 !== 'match' && !ICONS.some(a => a[0] === ic2);
   h += '<!--P:look-->' + sec(t('appIcon')) + `<div class="group"><div class="frow icon-row"><img class="app-ic" src="${iconHref()}" alt=""><div class="seg">${[['match', t('iconMatch')], ['own', t('iconOwn')]].map(([k, l]) => `<button class="${(ic2 === 'match') === (k === 'match') ? 'on' : ''}" data-a="setIconMode" data-k="${k}">${l}</button>`).join('')}</div></div>
     ${ic2 !== 'match' ? `<div class="frow col-f"><div class="swatches">${ICONS.map(([c, l]) => `<button class="sw${ic2 === c ? ' on' : ''}${c === '#FFFFFF' ? ' sw-light' : ''}" style="--sw:${c}" data-a="setIconColor" data-k="${c}" aria-label="${t(l)}">${ic2 === c ? ic.check : ''}</button>`).join('')}<button class="sw sw-custom${iCustom ? ' on' : ''}" style="--sw:${iCustom ? ic2 : '#888'}" data-a="pickColor" data-k="iconColor" aria-label="${t('accCustom')}">${iCustom ? ic.check : ic.plus}</button></div></div>` : ''}</div><div class="group top">${row({ title: `<span class="acc">${t('iconHome')}</span>`, a: 'iconHelp', chev: true })}</div><p class="foot">${t('iconFoot2')}</p>`;
+  if (M3.can3d()) h += '<!--P:look-->' + sec(t('m3Sec')) + `<div class="group"><label class="frow"><span>${t('m3Set')}</span><input type="checkbox" switch class="switch" data-c="set3d"${st.mv3d !== false ? ' checked' : ''}></label></div><p class="foot">${t('m3Foot')}</p>`; // v2.5
   h += '<!--P:look-->' + sec(t('seaSec')) + `<div class="group">${seasonRows()}<label class="frow"><span>${t('seaBannerSet')}</span><input type="checkbox" switch class="switch" data-c="setSeaBanner"${st.seaBanner !== false ? ' checked' : ''}></label></div><p class="foot">${t('seaFoot2')}</p>`; // v1.36, v1.37
   h += '<!--P:track-->' + sec(t('trackSec')) + `<div class="group"><label class="frow"><span>${t('formSet')}</span><input type="checkbox" switch class="switch" data-c="setForm"${st.form !== false ? ' checked' : ''}></label><label class="frow"><span>${t('mchSet')}</span><input type="checkbox" switch class="switch" data-c="setMch"${st.mch !== false ? ' checked' : ''}></label><label class="frow"><span>${t('waterSet')}</span><input type="checkbox" switch class="switch" data-c="setWater"${st.water !== false ? ' checked' : ''}></label></div><p class="foot">${t('trackFoot')}</p>`; // v1.37
   h += '<!--P:device-->' + sec(t('language')) + `<div class="group"><div class="frow">${seg('setLang', st.lang, [['fr', 'Français'], ['en', 'English'], ['it', 'Italiano']])}</div></div>`;
@@ -7385,3 +7391,34 @@ A.shLog = () => {
 };
 A.shSave = () => { const r = shBuild(); (S.nutri.recipes ||= []).push({ id: uid(), name: t('shName', t('shf_' + r.fl.id).toLowerCase()), items: r.items.map(({ id, ...x }) => x), cooked: '', parts: '' }); save(); haptic(); toast(t('rxSaved')); };
 A.shShop = () => { const r = shBuild(); r.items.forEach(x => shopAdd(x.ref, x.g)); save(); haptic(); toast(t('shopAdded', r.items.length)); };
+
+// ---------- v2.5 : mouvement en 3D dans la fiche d'un exercice (moteur : js/move3d.js, poses : js/pose3d.js) ----------
+// Le bonhomme 2D reste affiché pendant le chargement, et sert de secours si le téléphone ne sait pas faire de 3D.
+const on3d = () => S.settings.mv3d !== false && M3.can3d();
+const M3VIEWS = ['face', 'side', 'back', 'top'], M3SPEEDS = [1, 0.5, 0.25];
+let m3Spd = 1;
+const m3Bar = id => `<div class="m3-bar"><button class="m3-btn" data-a="m3Play" aria-label="${t('m3Pause')}">${ic.pause}</button><div class="m3-views">${M3VIEWS.map(k => `<button data-a="m3View" data-k="${k}">${t('m3v_' + k)}</button>`).join('')}</div><button class="m3-btn m3-spd" data-a="m3Speed" aria-label="${t('m3Speed')}">${m3Txt(m3Spd)}</button>${id ? `<button class="m3-btn" data-a="m3Full" data-id="${id}" aria-label="${t('m3Full')}">${ic.expand}</button>` : ''}</div>`;
+const m3Txt = v => `${String(v).replace('.', S.settings.lang === 'en' ? '.' : ',')}×`;
+async function m3Start(wrap, box, id, free) {
+  const e = exById(id), tp = e.tempo || [2, 0, 1, 0], host = box.parentElement, ph = host.querySelector('.mv-ph'), keys = ['ph_ecc', 'ph_pb', 'ph_con', 'ph_pt'], cur = host.querySelector('.ta-cur'), bar = host.querySelector('.m3-bar');
+  let pi = -1; box.m3 = true;
+  const onTick = (i, x) => { if (cur) cur.style.left = `${(x * 100).toFixed(2)}%`; if (i === pi) return; pi = i; if (ph) { ph.textContent = `${t(keys[i])} · ${tp[i]} s`; ph.classList.toggle('on', i === 0 || i === 2); } host.querySelectorAll('.ta-ph').forEach(x => { x.style.opacity = +x.dataset.i === i ? 1 : 0.4; }); host.querySelectorAll('.ta-seg').forEach(x => { x.style.opacity = x.classList.contains('s' + i) ? 1 : 0.45; }); };
+  const onState = (play, sp, view) => { const b = bar.querySelector('[data-a="m3Play"]'); b.innerHTML = play ? ic.pause : ic.play; b.setAttribute('aria-label', t(play ? 'm3Pause' : 'm3Play')); bar.querySelector('[data-a="m3Speed"]').textContent = m3Txt(sp); bar.querySelectorAll('[data-a="m3View"]').forEach(x => x.classList.toggle('on', x.dataset.k === view)); };
+  const svg = box.querySelector('svg'); if (svg) MV.startMove(box, tp, e.timed ? null : i => onTick(i, 0));
+  try {
+    box.api = await M3.mount(box, e, { sex: mySex(), free, speed: m3Spd, onTick: e.timed ? null : onTick, onState, onReady: () => { box.querySelector('svg')?.remove(); host.classList.add('m3-on'); } });
+  } catch (err) { console.warn('3D', err); box.classList.add('no3d'); if (free) { closeSheet(); toast(t('m3Err')); } else startTempo(wrap); }
+}
+const m3Of = el => el.closest('.mv-card, .m3-full')?.querySelector('.m3-box')?.api;
+A.m3Play = (d, el) => { haptic(); m3Of(el)?.toggle(); };
+A.m3View = (d, el) => { haptic(); m3Of(el)?.view(d.k); };
+A.m3Speed = (d, el) => { haptic(); m3Spd = M3SPEEDS[(M3SPEEDS.indexOf(m3Spd) + 1) % M3SPEEDS.length]; m3Of(el)?.speed(m3Spd); };
+// plein écran : tourner dans tous les sens, zoomer, et la légende des muscles
+A.m3Full = d => {
+  const e = exById(d.id), names = l => (l || []).map(k => L(MUSCLES[k])).join(', ');
+  haptic();
+  openSheet(() => sheetHead(L(e.name), '', doneBtn()) + `<div class="sheet-body m3-full">${e.timed ? '' : '<span class="mv-ph"></span>'}<div class="m3-box m3-free"></div><p class="m3-hint">${t('m3Hint')}</p><div class="m3-leg"><span><i class="m3-dot"></i>${esc(names(e.primaryMuscles))}</span>${e.secondaryMuscles?.length ? `<span><i class="m3-dot two"></i>${esc(names(e.secondaryMuscles))}</span>` : ''}</div>${m3Bar('')}${e.timed ? '' : tempoAnim(e.tempo || [2, 0, 1, 0])}</div>`, { cls: 'm3-sheet', after: w => { const b = w.querySelector('.m3-box'); if (b && !b.m3) m3Start(w, b, d.id, true); } });
+};
+C.set3d = (d, el) => { S.settings.mv3d = el.checked; save(); };
+// téléchargée tranquillement après l'ouverture (1 Mo, une seule fois) pour marcher aussi sans réseau ; le service worker la garde
+setTimeout(() => { if (on3d() && navigator.onLine && navigator.serviceWorker?.controller && !navigator.connection?.saveData) M3.prefetch(mySex()); }, 12000);

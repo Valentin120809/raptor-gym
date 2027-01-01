@@ -17,7 +17,7 @@ try:
             ctx = b.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, is_mobile=True, has_touch=True)
             pg = ctx.new_page(); errs = []
             pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
-            st = dict(state); st['settings'] = {'lang': lang}
+            st = dict(state); st['settings'] = {'lang': lang, 'mv3d': False}
             pg.add_init_script(f"if (!sessionStorage.x) {{ localStorage.setItem('raptorgym.v1', {json.dumps(json.dumps(st))}); sessionStorage.x = 1; }}")
             pg.goto('http://localhost:8772/'); pg.wait_for_timeout(1200)
             bar = pg.locator('.tabbar, nav').first.inner_text()

@@ -2461,3 +2461,27 @@ html[data-look="beast"] #main .sec { color: color-mix(in srgb, var(--accent) 74%
 .shk-why p { margin: 0; opacity: .8; } .shk-why .txt { padding: 8px 0 0; }
 @media (prefers-reduced-motion: reduce) { .shk-wave, .shk-b, .shk-go { animation: none; } }
 .shk-it .chev { transition: transform .2s; } .shk-it .chev.down { transform: rotate(90deg); } .shk-it .chev.up { transform: rotate(-90deg); }
+
+/* v2.5 : mouvement en 3D dans les fiches d'exercice */
+.m3-box { position: relative; height: min(330px, 84vw); touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: grab; }
+.m3-box > svg.mv-fig { position: absolute; inset: 0; height: 100%; }
+.m3-cv { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; opacity: 0; transition: opacity .25s; outline: none; }
+.m3-box.on .m3-cv { opacity: 1; }
+.m3-box.no3d { height: auto; cursor: auto; } .m3-box.no3d > svg.mv-fig { position: static; height: auto; }
+.m3-on > .mv-ph::before, .m3-on > .m3-box::before, .m3-on > .m3-bar::before, .m3-on > .tempo-anim::before { display: none; }
+.m3-bar { display: none; align-items: center; gap: 8px; padding: 6px 4px 4px; }
+.m3-on > .m3-bar, .m3-on .m3-bar { display: flex; }
+.m3-views { flex: 1; min-width: 0; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--fill); }
+.m3-views button { flex: 1 1 auto; min-width: 0; height: 34px; padding: 0 4px; border-radius: 999px; font-size: 0.824rem; font-weight: 600; color: var(--label2); transition: background .2s, color .2s; }
+.m3-views button.on { background: var(--accent); color: var(--onacc, #fff); }
+@media (max-width: 365px) { .m3-bar { gap: 5px; } .m3-views { gap: 0; padding: 3px 2px; } .m3-views button { font-size: 0.706rem; padding: 0 2px; letter-spacing: -0.02em; } .m3-bar .m3-btn { width: 34px; height: 34px; } }
+.m3-btn { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--label); }
+.m3-btn svg { width: 20px; height: 20px; }
+.m3-spd { font-size: 0.765rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.m3-sheet { height: calc(100dvh - env(safe-area-inset-top, 0px) - 12px); }
+.m3-full { display: flex; flex-direction: column; position: relative; padding-left: 14px; padding-right: 14px; }
+.m3-full .m3-box { flex: 1 1 auto; height: auto; min-height: 220px; touch-action: none; }
+.m3-full .m3-bar { padding-top: 10px; } .m3-full .tempo-anim { padding-left: 4px; padding-right: 4px; }
+.m3-hint { margin: 4px 0 0; text-align: center; font-size: 0.765rem; color: var(--label2); }
+.m3-leg { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; padding: 8px 0 2px; font-size: 0.824rem; color: var(--label); }
+.m3-leg span { display: inline-flex; align-items: center; gap: 6px; } .m3-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); flex: none; } .m3-dot.two { background: color-mix(in srgb, var(--accent) 45%, var(--fill)); }
