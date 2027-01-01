@@ -17,8 +17,9 @@ import { EXP, EXP_BASE } from './exphotos.js';
 import { BRANDS } from './brands.js';
 import * as CN from './carnet.js';
 import { FICHES, picks } from './reading.js';
+import * as SH from './shaker.js';
 
-const VERSION = '2.3'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '2.4'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -117,6 +118,7 @@ const defInc = id => isLb() ? (exById(id).bodyRegion === 'lower' ? 10 : 5) * LBK
 // ================= Icônes (traits simples) =================
 const sv = p => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const ic = {
+  shake: sv('<path d="M7 8.5h10l-1.1 10.3a2.2 2.2 0 0 1-2.2 2h-3.4a2.2 2.2 0 0 1-2.2-2z"/><path d="M6 8.5V6.9a1.6 1.6 0 0 1 1.6-1.6h8.8A1.6 1.6 0 0 1 18 6.9v1.6M10 5.3V3h4v2.3M7.6 14h8.8"/>'),
   swap: sv('<path d="M4 8.5h15l-4-4M20 15.5H5l4 4"/>'),
   turn: sv('<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5"/><path d="M20 4v4.5h-4.5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5"/><path d="M4 20v-4.5h4.5"/>'),
   workout: sv('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'),
@@ -2938,7 +2940,7 @@ function vNutrition() {
   h += `<div class="group"><button class="row add" data-a="addFood">${ic.plus}<span>${t('addFood')}</span></button><button class="row add" data-a="recIdeas">${ic.spark}<span>${t('rxIdeas')}</span></button>${!log.length && Object.keys(S.nutri.log).some(k => k !== nDay && (S.nutri.log[k] || []).length) ? `<button class="row add" data-a="copyDay">${ic.copy}<span>${t('cpdRow')}</span></button>` : ''}${log.map((x, k) => row({ title: esc(foodName(x)), sub: `<span class="mono">${x.g ? qtyTxt(x) + ' · ' : ''}${macroTxt(x)}</span>`, right: `<span class="mono">${nf(x.kcal, 0)} kcal</span>`, a: 'foodMenu', data: { k } })).join('')}</div>`; // v1.43 : ajouter en haut, aliments saisis en dessous
   h += suppDayBlock(); // v1.35
   h += waterHtml(); // v1.37, sous le journal depuis la 1.43
-  h += sec(t('nutriTools')) + `<div class="group">${row({ title: t('macroCalc'), sub: tg ? t('targetsLine', nf(tg.kcal, 0), tg.p, tg.c, tg.f, tg.fib) : t('macroCalcSub'), a: 'openCalc', chev: true })}`;
+  h += sec(t('nutriTools')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.shake}</span>${t('shkTitle')}`, sub: t(S.nutri.shk?.q ? 'shSub' : 'shSub0'), a: 'shOpen', chev: true })}${row({ title: t('macroCalc'), sub: tg ? t('targetsLine', nf(tg.kcal, 0), tg.p, tg.c, tg.f, tg.fib) : t('macroCalcSub'), a: 'openCalc', chev: true })}`;
   { const b = bilanData(); h += row({ title: `<span class="row-ic">${ic.recap}</span>${t('bilanTitle')}`, sub: b.ready ? (b.low.length ? tn('bilanCardT', b.low.length) + ' · ' + esc(bilanNames(b.low)) : t('bilanAllOk')) : t('bilanWaitSub', b.n, MC.BILAN_MIN), a: 'bilanOpen', chev: true }); }
   { const nb = Object.keys(S.nutri.ban || {}).length, nw = banWarnings().length; h += row({ title: `<span class="row-ic">${ic.x}</span>${t('banTitle')}`, sub: nb ? tn('banCount', nb) + (nw ? ' · ' + tn('banWarnN', nw) : '') : t('banSub'), a: 'banOpen', chev: true }); }
   { const n = (S.nutri.shop || []).filter(x => !x.done).length; h += row({ title: `<span class="row-ic">${ic.cart}</span>${t('shopTitle')}`, sub: n ? tn('shopLeft', n) : t('shopSub'), a: 'shopOpen', chev: true }); } // v1.38
@@ -7281,3 +7283,105 @@ function segMove(sg, i) { const th = sg.querySelector('.seg-thumb'), b = sg.quer
   document.addEventListener('pointerup', e => end(e, true));
   document.addEventListener('pointercancel', e => end(e, false));
 }
+
+// ================= Shaker maison (v2.4) =================
+// Recette calculée par js/shaker.js à partir de ce que l'appli sait déjà + 5 questions. S.nutri.shk = { q: {when, hungry, belly, blend, prio}, fl, powder, off }
+const SHQ = [
+  { k: 'when', q: 'shqWhen', sub: 'shqWhenSub', o: [['bf', 'shqBf', '', 'sun'], ['snack', 'shqSnack', 'shqSnackS', 'clock'], ['meal', 'shqMeal', 'shqMealS', 'nutrition']] },
+  { k: 'hungry', q: 'shqHungry', o: [[1, 'shqYes', 'shqHungryS', 'check'], [0, 'shqNo', '', 'x']] },
+  { k: 'belly', q: 'shqBelly', o: [[0, 'shqBellyOk', '', 'check'], [1, 'shqBellyNo', 'shqBellyNoS', 'x']] },
+  { k: 'blend', q: 'shqBlend', o: [[1, 'shqYes', '', 'check'], [0, 'shqBlendNo', 'shqBlendNoS', 'shake']] },
+  { k: 'prio', q: 'shqPrio', sub: 'shqPrioSub', multi: 3, o: ['taste', 'satiety', 'price', 'quick', 'complete', 'simple'].map(k => [k, 'shp_' + k, '']) },
+];
+let sh = null; // { tab, open, step, a, anim }
+const shS = () => S.nutri.shk || {};
+function shIn() { // tout ce que l'appli sait déjà de la personne
+  const pr = S.nutri.profile || {}, su = S.suppA || {}, tg = currentTargets(), q = shS().q || {}, age = E.ageFromBirth(pr.birth), b = bilanData();
+  const goal = pr.goal || (pr.goalPct < 0 ? 'lose' : pr.goalPct > 0 ? 'gain' : (su.goals || []).includes('fat') ? 'lose' : 'keep');
+  return { ...q, minor: isMinor(), age, kg: +pr.weight || +S.body.at(-1)?.weight || null, goal, kcal: tg?.kcal, p: tg?.p, diet: su.diet, lactose: su.lactose === true, ban: S.nutri.ban || {}, caf: su.caf, health: su.health || [],
+    protOk: su.prot === 'yes' && !!S.suppA && (su.goals || []).some(k => ['muscle', 'force', 'fat'].includes(k)), crea: !isMinor() && ((S.nutri.mySupps || []).some(x => (x.id || x) === 'creatine') || !!S.suppA && suppAdvice(su).yes.some(x => x.id === 'creatine')),
+    low: b.ready ? b.low.map(x => x.n?.k || x.k) : [], fl: shS().fl, powder: shS().powder ?? null, off: shS().off || [] };
+}
+const shSetS = o => { S.nutri.shk = { ...shS(), ...o }; save(); };
+const shBuild = () => { const r = SH.build(shIn(), foodFr); r.items = r.ing.filter(x => x.n && !x.off).map(x => ({ ...foodItem(foodFr(x.n), x.g), id: x.id })); r.tot = sumLog(r.items); return r; };
+const shNm = x => (x.lab ? t(x.lab) : L(foodFr(x.n).name)) + (x.wf ? ' ' + t('shw_' + x.wf) : '');
+const shQt = x => x.n ? `${nf(x.g, 0)} ${x.ml ? 'ml' : 'g'}` : t(x.q);
+A.shOpen = () => {
+  const pv = shS().q || {}; sh = { tab: 'r', open: '', step: shS().q ? -1 : 0, anim: true, a: { prio: [], ...pv, prio: [...(pv.prio || [])] } };
+  openSheet(shView, { shk: true, onClose: render });
+};
+const shQs = () => SHQ.map(q => q.k === 'when' && isMinor() ? { ...q, o: q.o.filter(o => o[0] !== 'meal') } : q); // avant 18 ans : jamais à la place d'un repas
+function shView() {
+  if (sh.step >= 0) return shQuiz();
+  return sheetHead(t('shkTitle'), '', doneBtn()) + `<div class="sheet-body has-seg">${segHtml([['r', 'shTabR'], ['n', 'shTabN'], ['me', 'shTabMe']], sh.tab, 'shTab')}<div id="shIn">${shBody()}</div></div>`;
+}
+const shBody = () => { const r = shBuild(); return sh.tab === 'n' ? shNutHtml(r) : sh.tab === 'me' ? shMeHtml(r) : shRecHtml(r); };
+A.shTab = (d, el) => { if (sh.tab === d.k) return; sh.tab = d.k; haptic(); segSwap(el, 'shIn', shBody, cur => { const b = cur.closest('.sheet-body'); if (b) b.scrollTop = 0; }); };
+function shQuiz() {
+  const qs = shQs(), q = qs[sh.step], cur = sh.a[q.k], anim = sh.anim ? ' anim' : ''; sh.anim = false;
+  const back = sh.step ? `<button class="txt" data-a="shPrev">${ic.left}${t('goBack')}</button>` : cancelBtn();
+  let h = sheetHead(t('shQ'), back, '') + '<div class="sheet-body">' + qzBar(sh.step, qs.length);
+  h += `<div class="qz-body${anim}"><div class="qz-head"><p class="qz-step">${t('qzStep', sh.step + 1, qs.length)}</p><h2 class="qz-q">${t(q.q)}</h2>${q.sub ? `<p class="qz-sub">${t(q.sub)}</p>` : ''}</div>`;
+  h += `<div class="qz-opts">${q.o.map(o => q.multi ? qzOpt([...o, cur.includes(o[0]) ? String(cur.indexOf(o[0]) + 1) : '·'], cur.includes(o[0]), true, 'shPick') : qzOpt(o, cur != null && String(cur) === String(o[0]), false, 'shPick')).join('')}</div>`;
+  if (q.multi) h += `<div class="pad top"><button class="btn-primary" data-a="shNext">${t(cur.length ? 'shSee' : 'shp_None')}</button></div>`;
+  return h + '</div></div>';
+}
+A.shPick = d => {
+  const q = shQs()[sh.step], o = q.o.find(x => String(x[0]) === d.v); if (!o || sh.busy) return;
+  if (q.multi) { const l = sh.a[q.k], i = l.indexOf(o[0]); if (i >= 0) l.splice(i, 1); else if (l.length >= q.multi) { toast(t('qzMax', q.multi)); return; } else l.push(o[0]); haptic(); refreshSheet(); return; }
+  sh.a[q.k] = o[0]; sh.busy = true; haptic(); refreshSheet();
+  setTimeout(() => { sh.busy = false; if (sh.step >= 0 && shQs()[sh.step]?.k === q.k && sheets.at(-1)?.shk) { sh.step++; sh.anim = true; refreshSheet(); qzTop(); } }, 180);
+};
+A.shPrev = () => { sh.step--; sh.anim = true; refreshSheet(); };
+A.shNext = () => { shSetS({ q: { ...sh.a }, fl: null }); sh.step = -1; sh.tab = 'r'; haptic(); refreshSheet(); qzTop(); };
+A.shRedo = () => { sh.step = 0; sh.anim = true; haptic(); refreshSheet(); qzTop(); };
+// Dessin du shaker : couvercle à la couleur de l'appli, liquide à la couleur du goût, niveau selon le volume
+function shSvg(r) {
+  const vol = r.items.reduce((s, x) => s + x.g, 0), y = Math.round(372 - Math.min(210, vol * 0.33)), cup = 'M58 128L222 128L205 388Q203 412 178 412H102Q77 412 75 388Z', w = `M0 ${y}q20-9 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0`;
+  return `<svg class="shk-svg" viewBox="30 8 226 420" aria-hidden="true"><defs><clipPath id="shkC"><path d="${cup}"/></clipPath><linearGradient id="shkG" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".16" stop-color="#fff" stop-opacity=".5"/><stop offset=".4" stop-color="#fff" stop-opacity=".04"/><stop offset=".84" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient><linearGradient id="shkL" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".25" stop-color="#fff" stop-opacity=".45"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient></defs>
+<ellipse cx="140" cy="416" rx="88" ry="9" fill="#000" opacity=".16"/><g class="shk-go"><path d="${cup}" class="shk-cup"/><g clip-path="url(#shkC)"><g class="shk-wave"><path d="${w}V440H0Z" fill="${r.fl.c}"/><path d="${w}v12q-20 9-40 0t-40 0t-40 0t-40 0t-40 0t-40 0t-40 0t-40 0t-40 0Z" fill="#fff" opacity=".42"/></g><g fill="#fff"><rect x="92" y="${y - 5}" width="34" height="30" rx="8" opacity=".55" transform="rotate(13 109 ${y + 10})"/><rect x="146" y="${y + 6}" width="29" height="26" rx="8" opacity=".4" transform="rotate(-17 160 ${y + 19})"/><circle class="shk-b" cx="120" cy="330" r="2.6" opacity=".5"/><circle class="shk-b b2" cx="152" cy="362" r="3.2" opacity=".4"/><circle class="shk-b b3" cx="102" cy="376" r="2.2" opacity=".5"/></g></g><path d="${cup}" fill="url(#shkG)" class="shk-rim"/><path d="M82 146L93 385" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".5"/>
+<g class="shk-tk"><path d="M205 368h-20M204 324h-20M204 280h-20M203 236h-20M202 192h-20"/></g>${['M190 66C232 40 258 70 232 98L218 104L213 93C236 78 226 60 200 78Z', 'M58 98Q62 66 100 64H180Q218 66 222 98Z', 'M92 66L97 38Q99 28 110 28H138Q149 28 151 38L155 66Z'].map(p => `<path d="${p}" class="shk-lid"/><path d="${p}" fill="url(#shkL)"/>`).join('')}<rect x="52" y="96" width="176" height="34" rx="9" class="shk-lid"/><rect x="52" y="96" width="176" height="34" rx="9" fill="url(#shkL)"/><rect x="88" y="17" width="72" height="17" rx="8" class="shk-lid"/><rect x="88" y="17" width="72" height="17" rx="8" fill="url(#shkL)"/></g></svg>`;
+}
+function shRecHtml(r) {
+  const tg = currentTargets(), pc = tg?.kcal ? Math.round(100 * r.tot.kcal / tg.kcal) : null;
+  let h = `<div class="shk-hero">${shSvg(r)}<div class="shk-nums"><p class="shk-fl">${esc(t('shf_' + r.fl.id))}</p><p><b class="mono">${nf(r.tot.kcal, 0)}</b> ${t('shKcal')}</p><p><b class="mono">${nf(r.tot.p, 0)} g</b> ${t('shProt')}</p>${pc != null ? `<small>${t('shDayPct', pc)}</small>` : ''}</div></div>`;
+  h += r.notes.includes('shnAll') || r.notes.includes('shnCare') ? shNotes(r.notes.filter(k => ['shnAll', 'shnCare'].includes(k))) : '';
+  h += `<div class="chips shk-chips" role="group" aria-label="${t('shFlavs')}">${r.list.map((x, i) => `<button class="chip${x.id === r.fl.id ? ' on' : ''}" data-a="shFl" data-k="${x.id}" aria-pressed="${x.id === r.fl.id}"><i style="background:${x.c}"></i>${esc(t('shf_' + x.id))}${i ? '' : ' ★'}</button>`).join('')}</div>${r.fl.id === r.list[0].id ? `<p class="foot shk-best">★ ${t('shBest')}</p>` : ''}`;
+  h += sec(t('shIngr')) + `<div class="group">${r.ing.map(x => { const op = sh.open === x.id;
+    return `<div class="shk-it${x.off ? ' off' : ''}"><button class="row" data-a="shIt" data-k="${x.id}" aria-expanded="${op}"><div class="row-main"><div class="row-title">${esc(shNm(x))}${x.opt ? ` <span class="tag">${t(x.off ? 'shOffT' : 'shOpt')}</span>` : ''}</div></div><div class="row-right"><span class="mono">${esc(shQt(x))}</span></div><span class="chev ${op ? 'up' : 'down'}">${ic.chev}</span></button>${op ? `<div class="shk-why"><p>${esc(x.why.map(k => t(k)).join(' '))}</p>${x.opt ? `<button class="txt" data-a="shOff" data-k="${x.id}">${t(x.off ? 'shPut' : 'shRemove')}</button>` : ''}</div>` : ''}</div>`; }).join('')}</div><p class="foot">${t('shIngrFoot')}${r.price ? ' ' + t('shPrice', nf(r.price, 2)) : ''}</p>`;
+  const dr = lowFirst(shNm(r.ing.find(x => x.id === 'drink'))), bl = shS().q?.blend, st = bl ? [t('shStep1', dr), t('shStep2'), ...(r.fl.id === 'pepites' ? [t('shStep2c')] : []), t('shStep3')] : [t('shStep1s', dr), t('shStep2s'), t('shStep3s')];
+  h += sec(t('shSteps')) + `<div class="group">${st.map((s, i) => `<div class="row step"><span class="step-n">${i + 1}</span><div class="row-main"><div class="row-sub wrap">${esc(s)}</div></div></div>`).join('')}</div>`;
+  h += `<div class="pad top"><button class="btn-primary" data-a="shLog">${ic.plus}<span>${t('shLog')}</span></button></div><div class="pad"><button class="btn-tinted" data-a="shSave">${t('shSave')}</button></div><div class="pad"><button class="btn-tinted" data-a="shShop">${ic.cart}<span>${t('shShop')}</span></button></div>`;
+  return h + shNotes(r.notes.filter(k => !['shnAll', 'shnCare'].includes(k))) + `<p class="foot">${t('shNote')}</p>`;
+}
+const shNotes = l => l.length ? `<div class="qz-notes${l.some(k => k !== 'shnMeal') ? ' warn' : ''}">${l.map(k => `<p>${ic.info}<span>${t(k)}</span></p>`).join('')}</div>` : '';
+function shNutHtml(r) {
+  const tg = currentTargets(), nd = microNeed(), dm = MC.dayMicros(r.items.filter(x => MC.itemMicros(x))), pow = r.items.find(x => x.id === 'prot' && r.powder);
+  const miss = r.items.filter(x => !MC.itemMicros(x) && x !== pow).map(x => lowFirst(shNm(r.ing.find(y => y.id === x.id))));
+  let h = sec(t('shMac')) + `<div class="group macros"><div class="kcal-big"><span class="mono">${nf(r.tot.kcal, 0)}</span><small>${tg ? ` / ${nf(tg.kcal, 0)} kcal` : ' kcal'}</small></div>${MACROS.map(([k, l, col]) => mbar(t(l), r.tot[k], tg?.[k], col)).join('')}</div><p class="foot">${t(tg ? 'shMacFoot' : 'shMacFoot0')}</p>`;
+  h += sec(t('shMic')) + `<div class="group shk-mic">${['ca', 'mg', 'fe', 'zn', 'c', 'b9', 'b12'].map(k => microRow(MC.NUT[k], dm.v[k], nd.v[k])).join('')}</div><p class="foot">${[t('shMicFoot'), pow ? t('shMicPow') : '', miss.length ? t('shMicDet', esc(miss.join(', '))) : '', esc(microWho(nd))].filter(Boolean).join(' ')}</p>`;
+  return h;
+}
+function shMeHtml(r) {
+  const a = shIn(), q = shS().q || {}, unk = `<span class="muted">${t('shUnk')}</span>`, su = S.suppA, rr = (k, v, act) => row({ title: t(k), sub: v || unk, a: act, chev: true });
+  const diet = su?.diet ? t({ omni: 'sqDietOmni', veg: 'sqDietVeg', vegan: 'sqDietVegan' }[su.diet]) + (a.lactose ? ', ' + t('shLact') : '') : '', bn = Object.keys(a.ban);
+  let h = `<p class="foot top">${t('shTarget', nf(r.T, 0), nf(r.tp, 0))} ${t('shTargetSrc')}</p>`;
+  h += sec(t('shMine')) + `<div class="group">${SHQ.map(x => { const v = x.multi ? (q.prio || []).map((k, i) => `${i + 1}. ${t('shp_' + k)}`).join(' · ') || t('shp_None') : t((x.o.find(o => String(o[0]) === String(x.k === 'when' ? r.when : q[x.k])) || x.o[0])[1]); return row({ title: esc(t(x.q)), sub: esc(v), cls: 'wrap-sub' }); }).join('')}</div><div class="pad"><button class="btn-tinted" data-a="shRedo">${ic.edit}<span>${t('shRedo')}</span></button></div>`;
+  if (r.canPow) h += sec(t('shPow')) + `<div class="pad"><div class="seg">${[[1, 'shPowOn'], [0, 'shPowOff']].map(([k, l]) => `<button class="${+r.powder === k ? 'on' : ''}" data-a="shPowd" data-k="${k}">${t(l)}</button>`).join('')}</div></div><p class="foot">${t('shPowFoot')}</p>`;
+  h += sec(t('shKnow')) + `<div class="group">${rr('shAge', a.age != null ? t('shAgeN', a.age) : a.minor ? t('sqAgeMinor') : '', 'openCalc')}${rr('shDayT', a.kcal ? t('shDayV', nf(a.kcal, 0), nf(a.p, 0)) : '', 'openCalc')}${rr('shDiet', esc(diet), 'suppQuiz')}${rr('shCafQ', a.caf ? t('shCaf_' + a.caf) : '', 'suppQuiz')}${row({ title: t('shBan'), sub: bn.length ? esc(bn.slice(0, 4).map(n => L(foodFr(n)?.name) || n).join(', ')) + (bn.length > 4 ? '…' : '') : t('banSub'), a: 'banOpen', chev: true })}</div><p class="foot">${t('shKnowFoot')}</p>`;
+  return h + shNotes(r.notes);
+}
+A.shFl = d => { shSetS({ fl: d.k }); haptic(); refreshSheet(); chipIntoView('shFl'); };
+A.shIt = d => { sh.open = sh.open === d.k ? '' : d.k; haptic(); refreshSheet(); };
+A.shOff = d => { const l = [...(shS().off || [])], i = l.indexOf(d.k); if (i < 0) l.push(d.k); else l.splice(i, 1); shSetS({ off: l }); haptic(); refreshSheet(); };
+A.shPowd = d => { shSetS({ powder: d.k === '1' }); haptic(); refreshSheet(); };
+// Journal : le shaker en une ligne, la poudre sur la sienne (ses micronutriments sont inconnus : ils ne doivent pas effacer ceux du reste)
+A.shLog = () => {
+  const r = shBuild(), pow = r.items.find(x => x.id === 'prot' && !MC.itemMicros(x)), rest = r.items.filter(x => x !== pow), tot = sumLog(rest), r1 = v => Math.round(v * 10) / 10;
+  const it = { name: t('shName', t('shf_' + r.fl.id).toLowerCase()), g: Math.round(rest.reduce((s, x) => s + x.g, 0)), kcal: r1(tot.kcal), p: r1(tot.p), c: r1(tot.c), f: r1(tot.f), fib: r1(tot.fib) };
+  if (rest.every(x => MC.itemMicros(x))) it.mi = MC.sumMicros(rest.map(MC.itemMicros)).map(v => Math.round(v * 1000) / 1000);
+  const log = (S.nutri.log[nDay] ||= []); log.push(it); if (pow) { const { id, ...x } = pow; log.push(x); }
+  save(); closeAll(); render(); haptic(); toast(t('shLogged'));
+};
+A.shSave = () => { const r = shBuild(); (S.nutri.recipes ||= []).push({ id: uid(), name: t('shName', t('shf_' + r.fl.id).toLowerCase()), items: r.items.map(({ id, ...x }) => x), cooked: '', parts: '' }); save(); haptic(); toast(t('rxSaved')); };
+A.shShop = () => { const r = shBuild(); r.items.forEach(x => shopAdd(x.ref, x.g)); save(); haptic(); toast(t('shopAdded', r.items.length)); };

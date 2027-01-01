@@ -2,7 +2,10 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 2.3 est en ligne (cache v112, prochaine version v113), voir docs/MAJ-2.3.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 2.4 est en ligne (cache v113, prochaine version v114), voir docs/MAJ-2.4.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+
+## Pistes après la 2.4
+- Shaker maison : jamais testé sur le vrai iPhone ; part des calories selon le moment choisie par Claude ; prix de la base à revérifier de temps en temps.
 
 ## Pistes après la 2.2
 - « Tes lectures » : à voir sur le vrai iPhone (page, bouton en bas des fiches). Retour à attendre : assez dur de cocher « lu » ?
