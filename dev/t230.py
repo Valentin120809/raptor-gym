@@ -33,7 +33,7 @@ try:
             tap('[data-tab="settings"]'); tap('#main [data-a="setOpen"][data-k="look"]')
             ok(pg.locator('.tr-seg .on').get_attribute('data-k') == '1', f'{lang} : « Légère » de base'); tap('.tr-seg [data-k="2"]')
             ok(pg.evaluate("JSON.parse(localStorage.getItem('raptorgym.v1')).settings.glass") == 2 and pg.evaluate('document.documentElement.dataset.tr') == '2', f'{lang} : « Marquée » enregistrée'); tap('.tr-seg [data-k="0"]')
-            ok(pg.evaluate('document.documentElement.dataset.tr') is None, f'{lang} : « Non » rend les cartes pleines'); ok(pg.locator('.lk > img').count() == 13, f'{lang} : 13 vignettes avec leur décor')
+            ok(pg.evaluate('document.documentElement.dataset.tr') is None, f'{lang} : « Non » rend les cartes pleines'); ok(pg.locator('.lk > img').count() == 14, f'{lang} : 14 vignettes avec leur décor')
             tap('.lk[data-k="retro"]'); ok(pg.locator('.tr-seg.dis').count() == 1, f'{lang} : réglage grisé en Rétro')
             ok(pg.evaluate("document.documentElement.scrollWidth <= innerWidth && !/undefined|glass[0-2S]/.test(document.getElementById('main').innerText)"), f'{lang} : 320 px, textes complets'); pg.context.close()
         sw = open(f'{root}/sw.js').read(); ok(all(f"'img/look/{f}'" in sw for f in os.listdir(f'{root}/img/look')) and all(f"'fonts/{f}'" in sw for f in os.listdir(f'{root}/fonts') if f.endswith('woff2')), 'décors et polices listés dans sw.js')

@@ -2,11 +2,15 @@
 
 (Ne rien commencer avant que Valentin demande la MAJ.)
 
-**Avant de commencer** : la 2.6 est en ligne (cache v115, prochaine version v116), voir docs/MAJ-2.6.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+**Avant de commencer** : la 2.7 est en ligne (cache v116, prochaine version v117), voir docs/MAJ-2.7.md. Partir de GitHub. Règle (12 déc. 2026) : à chaque version, mettre en ligne directement, sans attendre que Valentin le demande. Relire la zone « Mes idées » du Google Doc de Valentin « fonctionnalitées / idee pour app sport valentin » (s'il le partage).
+
+## Pistes après la 2.7
+- À voir sur le vrai iPhone : hauteur des écrans de bienvenue dans Safari, rangée d'esthétiques à faire glisser, espaces.
+- Nouvel écran ou bloc : garder le rythme 12 / 24 / 8 px (règles « un seul rythme vertical » dans style.css) et vérifier à 375 × 667.
 
 ## Pistes après la 2.6
-- À voir sur le vrai iPhone : import d'un vrai export Santé (gros fichier), micro du clavier pour « Dicter », notification de pesée, curseur de la fiche aliment, lisibilité du fondu.
-- Santé automatique : possible seulement avec un raccourci iPhone qui envoie les chiffres chaque matin au Worker. Valentin a retiré un raccourci en 1.97 : lui demander avant de le refaire.
+- À voir sur le vrai iPhone : micro du clavier pour « Dicter », notification de pesée, curseur de la fiche aliment, lisibilité du fondu.
+- Données Santé (export, saisie, cases pas / kcal / sommeil / FC) : retirées en 2.7 à sa demande. Ne pas reproposer tant que ce n'est pas une connexion directe (impossible en web app).
 - Apple Watch : impossible pour une web app.
 - Seuils des signaux de séance choisis par Claude : à ajuster selon le ressenti de Valentin.
 

@@ -40,7 +40,7 @@ try:
         # écran « Ton style » (1.82)
         ok('Ton style' in top().inner_text() and top().locator('[data-a="setLook"]').count() == 15, 'écran 2 = style (15 esthétiques)')
         top().locator('[data-a="setTheme"][data-k="dark"]').click(); pg.wait_for_timeout(300)
-        top().locator('[data-a="setAccent"]').nth(2).click(); pg.wait_for_timeout(300)
+        top().locator('[data-a="wlAcc"]').nth(2).click(); pg.wait_for_timeout(300)
         ok(st(pg)['settings']['theme'] == 'dark' and st(pg)['settings']['accent'] != '#0A84FF', 'thème et couleur enregistrés')
         shot('2a_look_classic')
         top().locator('[data-a="setLook"][data-k="zen"]').scroll_into_view_if_needed(); y = top().locator('.ob-main').evaluate('e => e.scrollTop')

@@ -133,12 +133,15 @@ export function volume(workout) {
 
 // Mifflin-St Jeor × activité, puis objectif et macros
 // Protéines automatiques : 1,8 g/kg, 2 g/kg en perte de poids pour mieux garder le muscle
-// v2.6 : recomposition corporelle (goal 'recomp') = autant de calories que dépensé, protéines à 2 g/kg (Barakat 2020 : muscu + protéines hautes)
+// v2.7 : recomposition corporelle (goal 'recomp') = petit déficit (10 % des dépenses, 250 kcal au plus), protéines à 2 g/kg.
+// Vargas-Molina 2026 (10 semaines, maintien ou −250 kcal) : muscle en hausse dans les deux cas, gras en baisse nette seulement avec le petit déficit ;
+// Murphy et Koehler 2022 : vers −500 kcal, le gain de muscle disparaît. Moins de 18 ans ou IMC sous 20 : maintien.
 export const autoProt = (goalPct, goal) => (goalPct < 0 || goal === 'recomp' ? 2 : 1.8);
 // protPerKg peut valoir 'auto' ; fatMode 'auto' = 25 % des calories, sans descendre sous 0,7 g/kg
 // v1.18 : objectif (goal 'lose' | 'keep' | 'gain') et rythme (rate, % du poids par semaine) à la place d'un % des calories.
 // 1 kg ≈ 7 700 kcal (repère courant). Perte : jamais plus de 25 % des dépenses ni sous le métabolisme de base.
-export function planDelta({ goal, rate, weight, tdee, bmr }) {
+export function planDelta({ goal, rate, weight, tdee, bmr, age, height }) {
+  if (goal === 'recomp') return { delta: age >= 18 && weight / (height / 100) ** 2 >= 20 ? -Math.round(Math.max(0, Math.min(250, tdee * 0.1, tdee - bmr)) / 10) * 10 : 0, capped: false, rate: 0 };
   if ((goal !== 'lose' && goal !== 'gain') || !(rate > 0)) return { delta: 0, capped: false, rate: 0 };
   const raw = (rate / 100) * weight * 7700 / 7;
   if (goal === 'gain') return { delta: Math.round(raw), capped: false, rate };
@@ -153,7 +156,7 @@ export function weeksFor(kg, rate, weight) {
 export function macros({ sex, age, height, weight, activity, goalPct = 0, goal, rate, protPerKg, fatPerKg, fatMode, fatPct }) {
   const bmr = 10 * weight + 6.25 * height - 5 * age + (sex === 'f' ? -161 : 5);
   const tdee = bmr * activity;
-  const plan = goal ? planDelta({ goal, rate, weight, tdee, bmr }) : null;
+  const plan = goal ? planDelta({ goal, rate, weight, tdee, bmr, age, height }) : null;
   const kcal = Math.round(plan ? tdee + plan.delta : tdee * (1 + goalPct / 100));
   const sign = plan ? plan.delta : goalPct;
   const p = Math.round((protPerKg === 'auto' ? autoProt(sign, goal) : protPerKg) * weight);
@@ -437,6 +440,15 @@ export const loadForReps = (e1rm, reps) => e1rm / (1 + reps / 30);
 
 // ---- Flamme ----
 export const dayNum = ts => { const d = new Date(ts); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 864e5); };
+// Série de jours d'affilée (2.7, nutrition) : un jour sans rien la casse. Aujourd'hui pas encore noté ne la casse pas ; un jour en pause ne compte pas et ne casse rien.
+// days : numéros de jours réussis (dayNum)
+export function dayStreak(days, now = Date.now(), paused = () => false) {
+  const set = new Set(days), today = dayNum(now), l = [...set].filter(d => d <= today), run = end => { let n = 0; for (let d = end; d >= min; d--) { if (set.has(d)) n++; else if (!paused(d)) break; } return n; };
+  if (!l.length) return { cur: 0, best: 0 };
+  const min = Math.min(...l); let best = 0;
+  l.forEach(d => { let e = d + 1; while (e <= today && paused(e) && !set.has(e)) e++; if (!set.has(e)) best = Math.max(best, run(d)); });
+  return { cur: run(set.has(today) ? today : today - 1), best };
+}
 // Flamme = jours écoulés depuis la 1re séance de la série, tant que chaque semaine finie a eu ses séances prévues (1.88).
 // Les jours de repos ne la cassent pas. Semaine de (re)prise, commencée en cours de route : objectif réduit au prorata.
 // v1.89 : paused(jour) = jour en pause (vacances, maladie, blessure) : il ne compte pas et réduit l'objectif de la semaine.
