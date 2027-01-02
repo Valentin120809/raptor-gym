@@ -38,7 +38,7 @@ try:
             ok(fill('mollets', '.rcb') == FULL, f'{lang} : muscle reposé = maximum')
             ok('80' in pg.locator('.rcb .scale-rd').inner_text(), f'{lang} : seuil « prêt » à 80 % sur la barre')
         seen = set()
-        for lk in ['classic', 'beast', 'gymbro', 'gymgirl', 'clean', 'goth', 'neon', 'jurassic', 'mono', 'retro', 'cosmos', 'zen', 'glace', 'luxe']:
+        for lk in ['classic', 'iris', 'beast', 'gymbro', 'gymgirl', 'clean', 'goth', 'neon', 'jurassic', 'mono', 'retro', 'cosmos', 'zen', 'glace', 'luxe']:
             st = state('fr'); st['settings']['look'] = lk
             pg = b.new_context(viewport={'width': 393, 'height': 852}, service_workers='block').new_page(); pg.set_default_timeout(8000)
             pg.on('pageerror', lambda e: errs.append(str(e))); pg.clock.install(time=now / 1000)
@@ -46,7 +46,7 @@ try:
             pg.goto('http://localhost:8885/'); pg.clock.run_for(7000); pg.locator('.tabbar [data-tab="progress"]').click(); pg.clock.run_for(900)
             c = [pg.locator(f'.wk-fig .m[data-k="{k}"]').first.evaluate('e => getComputedStyle(e).fill') for k in ['quads', 'pecs']]; seen.add(tuple(c))
             ok(c[0] != c[1] and 'none' not in c, f'{lk} : dégradé {c}')
-        ok(len(seen) == 14, 'chaque esthétique a ses couleurs')
+        ok(len(seen) == 15, 'chaque esthétique a ses couleurs')
         ok(not errs, f'aucune erreur JavaScript {errs[:2]}')
 finally: srv.kill()
 sys.exit(1 if bad else 0)

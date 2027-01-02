@@ -4,7 +4,7 @@ import base64, http.server, io, os, sys, threading
 from PIL import Image
 from playwright.sync_api import sync_playwright
 here = os.path.dirname(os.path.abspath(__file__)); root = os.path.dirname(os.path.dirname(here)); three, font = sys.argv[1:3]
-ALL = {'gymbro': [1], 'beast': [1], 'gymgirl': [0, 1], 'clean': [0, 1], 'goth': [1], 'neon': [1], 'jurassic': [1], 'mono': [0, 1], 'retro': [1], 'cosmos': [1], 'zen': [0, 1], 'glace': [0, 1], 'luxe': [1]}
+ALL = {'gymbro': [1], 'beast': [1], 'gymgirl': [0, 1], 'clean': [0, 1], 'goth': [1], 'neon': [1], 'jurassic': [1], 'mono': [0, 1], 'retro': [1], 'cosmos': [1], 'zen': [0, 1], 'glace': [0, 1], 'luxe': [1], 'iris': [0, 1]}
 class H(http.server.SimpleHTTPRequestHandler):
     def translate_path(s, p):
         p = p.split('?')[0]

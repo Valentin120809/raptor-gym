@@ -54,7 +54,7 @@ try:
                 tap('[data-a="exMenu"]'); pg.locator('.menu-wrap button').nth(label_i).click(force=True); pg.wait_for_timeout(600)
             tap('[data-a="addSet"]'); tap('[data-a="delSet"]'); tap('[data-a="addSet"]')
             tap('[data-a="restPick"]'); pg.locator('.menu-wrap button').nth(2).click(force=True); pg.wait_for_timeout(500)
-            menu(1)  # remplacer (fiche, remplacer, retirer)
+            menu(2)  # remplacer (fiche, repos et répétitions, remplacer, retirer)
             pg.locator('.sheet-wrap.open').last.locator('[data-a="pick"], [data-a="pickOne"], .row[data-id]').first.click(force=True); pg.wait_for_timeout(700)
             swapped = st()['active']['exercises'][0]['exId']
             ok(swapped != 'db_shoulder_standing', f'{lang} : exercice remplacé dans la séance ({swapped})')

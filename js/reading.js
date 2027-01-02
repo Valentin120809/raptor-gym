@@ -64,10 +64,10 @@ export function picks(p) {
   const out = [], used = new Set();
   const add = (g, ids, max) => { const l = [...new Set(ids.filter(id => FICHES[id] && !used.has(id)))].slice(0, max); if (!l.length) return; l.forEach(i => used.add(i)); out.push({ g, ids: l }); };
   const goals = new Set(p.suppGoals || []), has = k => (p.gear || []).includes(k);
-  const muscle = p.goal === 'm' || goals.has('muscle') || p.nut === 'gain';
+  const muscle = p.goal === 'm' || goals.has('muscle') || p.nut === 'gain' || p.nut === 'recomp';
   const force = p.goal === 'f' || goals.has('force');
   const endu = p.goal === 'e' || goals.has('endu');
-  const lose = p.nut === 'lose' || goals.has('fat');
+  const lose = p.nut === 'lose' || p.nut === 'recomp' || goals.has('fat');
   if (p.lvl === 'b') add('start', ['1', '2', '4', '6'], 4);
   else if (p.lvl === 'a') add('solid', ['48', '57', '33'], 3);
   else add('solid', ['4', '6', '31'], 3);

@@ -133,7 +133,8 @@ export function volume(workout) {
 
 // Mifflin-St Jeor × activité, puis objectif et macros
 // Protéines automatiques : 1,8 g/kg, 2 g/kg en perte de poids pour mieux garder le muscle
-export const autoProt = goalPct => (goalPct < 0 ? 2 : 1.8);
+// v2.6 : recomposition corporelle (goal 'recomp') = autant de calories que dépensé, protéines à 2 g/kg (Barakat 2020 : muscu + protéines hautes)
+export const autoProt = (goalPct, goal) => (goalPct < 0 || goal === 'recomp' ? 2 : 1.8);
 // protPerKg peut valoir 'auto' ; fatMode 'auto' = 25 % des calories, sans descendre sous 0,7 g/kg
 // v1.18 : objectif (goal 'lose' | 'keep' | 'gain') et rythme (rate, % du poids par semaine) à la place d'un % des calories.
 // 1 kg ≈ 7 700 kcal (repère courant). Perte : jamais plus de 25 % des dépenses ni sous le métabolisme de base.
@@ -155,7 +156,7 @@ export function macros({ sex, age, height, weight, activity, goalPct = 0, goal, 
   const plan = goal ? planDelta({ goal, rate, weight, tdee, bmr }) : null;
   const kcal = Math.round(plan ? tdee + plan.delta : tdee * (1 + goalPct / 100));
   const sign = plan ? plan.delta : goalPct;
-  const p = Math.round((protPerKg === 'auto' ? autoProt(sign) : protPerKg) * weight);
+  const p = Math.round((protPerKg === 'auto' ? autoProt(sign, goal) : protPerKg) * weight);
   const f = fatMode === 'auto' ? Math.max(Math.round(kcal * 0.25 / 9), Math.round(0.7 * weight))
     : fatMode === 'pct' ? Math.round(kcal * fatPct / 100 / 9) : Math.round(fatPerKg * weight);
   const c = Math.max(0, Math.round((kcal - 4 * p - 9 * f) / 4));

@@ -7,12 +7,12 @@
 const ALLOWED_ORIGIN = 'https://valentin120809.github.io';
 const VAPID_SUBJECT = 'https://valentin120809.github.io/raptor-gym/';
 const MAX_SUBS = 2000;
-const MAX_REMINDERS = 20;
+const MAX_REMINDERS = 24;
 const MAX_PUSH_PER_RUN = 8; // budget CPU (10 ms en gratuit) : le reste part au tick suivant
 const WINDOW_MIN = 60; // un rappel manqué part encore dans l'heure qui suit
 const ENDPOINT_RE = /^https:\/\/(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)\//;
-const KINDS = new Set(['session', 'breakfast', 'lunch', 'snack', 'dinner', 'water', 'backup']);
-const DONE_KINDS = new Set(['breakfast', 'lunch', 'snack', 'dinner']);
+const KINDS = new Set(['session', 'breakfast', 'lunch', 'snack', 'dinner', 'water', 'backup', 'weigh']);
+const DONE_KINDS = new Set(['breakfast', 'lunch', 'snack', 'dinner', 'weigh']);
 
 const enc = new TextEncoder();
 const b64uToBytes = (s) => {

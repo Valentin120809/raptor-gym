@@ -1,6 +1,7 @@
 import { EXERCISES, MUSCLES, EQUIPMENT, FOODS, MUSCLE_INFO, FOOD_CATS, FOCUS, FOOD_BASE_N } from './data.js';
 import { SL, SL_MAIN } from './strength.js';
 import { SLOTS, SPLITS, CREATOR, slotLists, slotMatch, defRange, slotRest, autoRest, quizPlan, weeklySlotSets, rirTarget, PRIO } from './splits.js';
+import * as HL from './health.js';
 import { GEAR, GEAR_KEYS, gearOk, gearLimited, LEGACY_EQ } from './gear.js';
 import { SUPPS, SUPP, suppAdvice, monthCost } from './supps.js';
 import * as AV from './avatar.js';
@@ -20,7 +21,7 @@ import * as CN from './carnet.js';
 import { FICHES, picks } from './reading.js';
 import * as SH from './shaker.js';
 
-const VERSION = '2.5'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
+const VERSION = '2.6'; // v1.70 : la même que VERSION dans sw.js (contrôlé par dev/t171.py)
 
 // ================= État =================
 // v1.52 : plusieurs profils sur le même téléphone (3 max). Registre « raptorgym.profiles » = { cur, list:[{id,name}], ai }.
@@ -246,12 +247,20 @@ const LOOKS = {
     dark: mkP('#090C11', '#141A23', '#EDF2F9', { l2: 'rgba(222,232,247,.62)', l3: 'rgba(222,232,247,.32)', sep: 'rgba(150,175,215,.17)', fill: 'rgba(130,165,225,.13)', glass: 'rgba(16,21,30,.76)', gb: 'rgba(150,185,240,.22)', sh: '0 8px 30px rgba(0,0,0,.65)', red: '#FF5A5F', green: '#46D98A', pur: '#9F8CFF' }) },
   goth: { fx: [0.95, 0.3], tr: [76, 56], sc: [null, ['#3A3A8C', '#7377D6', '#CFD8FF']], emo: '🦇', force: 'dark', acc: ['#D4487A', '#D4487A'], onacc: '#fff', halo: ['#8E1F4B', '#3B1C5A'], halos: { workout: ['#8E1F4B', '#3B1C5A'], progress: ['#5A2A86', '#1E2450'], nutrition: ['#8E1F4B', '#2E4438'], avatar: ['#6B2A8E', '#8E1F4B'], settings: ['#55505E', '#8E1F4B'] }, font: 'ui-serif, "New York", Georgia, serif', lr: 6, lb: 4,
     dark: mkP('#08060A', '#141017', '#EBE5EE', { l2: 'rgba(235,229,238,.62)', l3: 'rgba(235,229,238,.32)', sep: 'rgba(200,192,216,.17)', fill: 'rgba(200,192,216,.1)', glass: 'rgba(18,14,22,.82)', gb: 'rgba(200,192,216,.24)', sh: '0 8px 30px rgba(0,0,0,.75)', red: '#E0495F', green: '#7FB89A', pur: '#A98BE0' }) },
+  // v2.6 : Iris, tirée de la maquette de Valentin (polices Instrument Serif, Geist et Geist Mono dans fonts/). accs : accents proposés [clair, sombre], onaccs : texte posé dessus
+  iris: { fx: [0.5, 0.45], tr: [84, 68], sc: [['#F2B9CC', '#D4608F', '#7C2C66'], ['#6A2F68', '#CF5C92', '#FFC4D2']], emo: '🪻', force: null, acc: ['#6F51D6', '#B9A4FF'], onacc: ['#fff', '#14140F'], accs: { lav: ['#6F51D6', '#B9A4FF'], lime: ['#55700A', '#D4F04A'], mint: ['#12796A', '#7BE0C3'] }, halo: ['#B9A4FF', '#5B4B9C'], halos: { workout: ['#B9A4FF', '#5B4B9C'], progress: ['#9C86F0', '#7BE0C3'], nutrition: ['#B9A4FF', '#D4F04A'], avatar: ['#D9CCFF', '#8B6CF0'], settings: ['#7B766B', '#B9A4FF'] }, font: '"Geist", -apple-system, "SF Pro Text", system-ui, sans-serif', lr: 20, lb: 999,
+    light: mkP('#F7F5F1', '#FFFFFF', '#0D0D0C', { l2: 'rgba(60,55,45,.68)', l3: 'rgba(60,55,45,.36)', sep: 'rgba(20,18,12,.1)', fill: 'rgba(60,50,30,.07)', glass: 'rgba(255,254,250,.8)', gb: 'rgba(20,18,12,.08)', sh: '0 8px 28px rgba(70,50,130,.1)', red: '#CF4430', green: '#2F7A4A', pur: '#6F51D6' }),
+    dark: mkP('#0E0E0D', '#1A1917', '#F7F5F1', { l2: 'rgba(236,230,218,.66)', l3: 'rgba(236,230,218,.34)', sep: 'rgba(255,255,255,.09)', fill: 'rgba(255,255,255,.075)', glass: 'rgba(28,27,25,.78)', gb: 'rgba(255,255,255,.1)', sh: '0 10px 34px rgba(0,0,0,.55)', red: '#FF6F55', green: '#6CC98E', pur: '#B9A4FF' }) },
 };
-const LOOK_ORDER = ['classic', 'beast', 'gymbro', 'gymgirl', 'clean', 'goth', 'neon', 'jurassic', 'mono', 'retro', 'cosmos', 'zen', 'glace', 'luxe'];
+const LOOK_ORDER = ['classic', 'iris', 'beast', 'gymbro', 'gymgirl', 'clean', 'goth', 'neon', 'jurassic', 'mono', 'retro', 'cosmos', 'zen', 'glace', 'luxe'];
 const curLook = () => LOOKS[S.settings.look] ? S.settings.look : 'classic';
 const lookAccOn = () => curLook() !== 'classic' && S.settings.lookAcc !== false;
 const lookForce = () => LOOKS[curLook()].force;
 let lookVars = [];
+// v2.6 : accents au choix pour Iris (settings.irisAcc) et fondu de l'image de fond (settings.fade : 0 nette, 1 fondue, 2 floue)
+const irisAcc = () => LOOKS.iris.accs[S.settings.irisAcc] ? S.settings.irisAcc : 'lav';
+const accOf = (k, dark) => (k === 'iris' ? LOOKS.iris.accs[irisAcc()] : LOOKS[k].acc)[dark ? 1 : 0];
+const fadeLv = () => [0, 1, 2].includes(S.settings.fade) ? S.settings.fade : 1;
 const glassLv = () => [0, 1, 2].includes(S.settings.glass) ? S.settings.glass : 1; // v2.3 : 0 non, 1 légère, 2 marquée
 function applyTheme() {
   const th = S.settings.theme, lk = curLook(), L = LOOKS[lk];
@@ -268,14 +277,14 @@ function applyTheme() {
     root.dataset.look = lk;
     Object.entries(L[dark ? 'dark' : 'light'] || L.dark || L.light).forEach(([k, v]) => put(k, v));
     put('--lf', L.font); put('--lr', L.lr + 'px'); put('--lb', L.lb + 'px');
-    put('--fxo', L.fx[0] * [.8, 1, 1.15][glassLv()]); put('--fxs', L.fx[1]);
+    put('--fxo', L.fx[0] * [.8, 1, 1.15][glassLv()]); put('--fxs', L.fx[1]); root.dataset.fade = fadeLv();
     if (lookAccOn()) put('--onacc', Array.isArray(L.onacc) ? L.onacc[dark ? 1 : 0] : L.onacc);
   }
   // v2.3 : transparence des cartes, réservée aux esthétiques qui ont un décor à montrer (L.tr = part pleine en « Légère » et « Marquée »)
   if (L.tr && glassLv()) { root.dataset.tr = glassLv(); put('--ca', L.tr[glassLv() - 1] + '%'); put('--cb', ['12px', '5px'][glassLv() - 1]); } else delete root.dataset.tr;
   // v1.88 : dégradé du bonhomme (minimum, milieu, maximum) = une portion courte du spectre, qui va avec l'esthétique sans reprendre sa couleur
   L.sc[dark ? 1 : 0].forEach((c, i) => put('--sc' + i, c));
-  const accent = lookAccOn() ? L.acc[dark ? 1 : 0] : S.settings.accent;
+  const accent = lookAccOn() ? accOf(lk, dark) : S.settings.accent;
   root.style.setProperty('--accent', accent);
   root.lang = S.settings.lang;
   document.querySelector('meta[name=theme-color]').content = lk !== 'classic' ? (L[dark ? 'dark' : 'light'] || L.dark || L.light)['--bg'] : dark ? '#000000' : '#f2f2f7';
@@ -651,7 +660,7 @@ function row({ title, sub = '', right = '', a = '', data = {}, chev = false, cls
 }
 const titleBar = (title, extra = '') => `<header class="lt"><h1>${esc(title)}</h1><div class="lt-btns">${extra}</div></header>`; // v1.36 : le bouton Réglages est devenu un onglet
 const sec = s => `<h2 class="sec">${esc(s)}</h2>`;
-const restOptions = v => RESTS.map(r => `<option value="${r}"${+v === r ? ' selected' : ''}>${mmss(r)}</option>`).join('');
+const restOptions = v => (+v > 0 && !RESTS.includes(+v) ? [...RESTS, +v].sort((a, b) => a - b) : RESTS).map(r => `<option value="${r}"${+v === r ? ' selected' : ''}>${mmss(r)}</option>`).join('');
 // v1.16 : repos « auto » = adapté à l'exercice ; un nombre = choix manuel ; null = suit le réglage
 const autoRestOf = o => autoRest(o.exId ? exById(o.exId) : null, o.min, o.slot, mySex()); // v1.71 : selon le sexe aussi
 const restOf = o => o.rest ?? (S.settings.rest === 'auto' ? autoRestOf(o) : S.settings.rest);
@@ -883,7 +892,7 @@ function dayMins(day) {
   let s = 0;
   day.items.forEach(x => {
     const e = x.exId && exById(x.exId), comp = e ? e.category === 'compound' : true;
-    const r = restOf({ exId: x.exId, rest: x.rest, min: x.min, slot: x.slot });
+    const r = restOf(x.exId ? xOver(x.exId, { exId: x.exId, rest: x.rest, min: x.min, slot: x.slot }) : { rest: x.rest, min: x.min, slot: x.slot });
     s += 90 + x.sets * (40 + r) + (comp && S.settings.warmup !== false ? 70 : 0);
   });
   return Math.max(5, Math.round(s / 300) * 5);
@@ -910,6 +919,8 @@ function homeCards() {
   // v1.30 : une seule carte qui liste tous les questionnaires de base pas faits (matériel, programme, macros, compléments)
   const left = [!gearSet() && t('stepGear'), !S.programs.length && t('stepProgram'), !S.nutri.targets && t('stepMacros'), !S.suppA && t('stepSupps')].filter(Boolean);
   if (left.length && !S.setupHide && S.welcomeSeen) h += homeCard(ic.spark, t('setupTitle'), left.join(' · '), t('continue'), 'welcomeOpen', 'welcomeSkip');
+  h += wgHome(); // v2.6 : matin de pesée
+  h += gapHome(); // v2.6 : profil qui ne colle plus avec les vraies données
   h += bilanCard(); // v1.33
   const lw = lastWeekStart();
   if ((S.recapSeen || 0) < lw) {
@@ -948,7 +959,8 @@ A.stallLater = () => { S.stallSeen = S.stallSeen || {}; stalledList().forEach(id
 function mkEx(exId, it) {
   // Hors programme : fourchette logique selon l'exercice (v1.15) et suggestion de progression quand même
   const r = defRange(exById(exId)), n = it?.sets || 3;
-  return { exId, notes: '', rest: it?.rest ?? null, min: it?.min ?? r.min, max: it?.max ?? r.max, inc: it?.inc ?? defInc(exId), prog: true, ss: !!it?.ss,
+  const o = { rest: it?.rest ?? null, min: it?.min ?? r.min, max: it?.max ?? r.max }; // v2.6 : le choix personnel (S.exSet) passe devant, o garde le réglage d'avant
+  return { exId, notes: '', ...xOver(exId, o), ...(xHas(exId) && { o }), inc: it?.inc ?? defInc(exId), prog: true, ss: !!it?.ss,
     sets: Array.from({ length: n }, () => ({ w: '', r: '', rpe: '', type: 'n', done: false })) };
 }
 function quickToggles() {
@@ -1004,6 +1016,7 @@ function vActive() {
   h += `<div class="wk-back"><button class="txt acc" data-a="wkHome">${ic.left}<span>${t('tabWorkout')}</span></button></div>`;
   h += `<div class="pad"><input class="title-input" value="${esc(w.name)}" data-c="wName" aria-label="${t('workoutName')}"></div>`;
   h += `<div class="quick">${quickToggles()}</div>`;
+  h += sigCard(w); // v2.6
   h += expressBox(w);
   if (!w.exercises.length) h += w.free ? sgHtml(w) : `<div class="pad"><div class="hint">${t('emptyWorkoutHint')}</div></div>`;
   w.exercises.forEach((ex, i) => { h += exCard(ex, i, w); });
@@ -1069,7 +1082,7 @@ function sgData(w) {
     .sort((a, b) => (tot[a] || 0) - (tot[b] || 0)).slice(0, 4).map(m => mk('l', m, Math.min(4, Math.max(2, Math.ceil(SG_MIN - (tot[m] || 0)))), L(MUSCLES[m]))).filter(Boolean);
   return { missed, prio, low, planned };
 }
-const sgPlan = x => { const e = exById(x.id), r = defRange(e); return `${x.cfg.sets} × ${x.cfg.min ?? r.min}–${x.cfg.max ?? r.max} ${e.timed ? 's' : 'reps'}`; };
+const sgPlan = x => { const e = exById(x.id), r = defRange(e); const c = xOver(x.id, x.cfg); return `${x.cfg.sets} × ${c.min ?? r.min}–${c.max ?? r.max} ${e.timed ? 's' : 'reps'}`; };
 function sgHtml(w) {
   if (!w.free) return '';
   if (sg.w !== w.id) sg = { w: w.id, sel: [], swap: {}, open: false };
@@ -1194,7 +1207,7 @@ function exCard(ex, i, w) {
   h += `<div class="ex-head"><button class="ex-name" data-a="exDetail" data-id="${ex.exId}">${esc(exName(ex.exId))}</button><button class="icon-btn sm" data-a="exMenu" data-i="${i}" aria-label="${t('more')}">${ic.more}</button></div>`;
   if (ex.alt?.length > 1) h += `<button class="alt-tag" data-a="exAlt" data-i="${i}">${ic.swap}<span>${t('altTag', ex.alt.filter(x => x !== ex.exId).map(exName).join(', '))}${ex.altW ? ' · ' + t('altWk', ex.altW.k, ex.altW.n) : ''}</span></button>`;
   const rir = rirTarget(exById(ex.exId), ex.min);
-  if (ex.prog || rir) h += `<div class="ex-target">${ex.prog ? `<span>${t(exById(ex.exId).timed ? 'targetSec' : 'target', ex.min, ex.max)}</span>` : ''}${rir ? `<button class="rir-chip" data-a="rirInfo" data-id="${ex.exId}">${rirTxt(rir)}${ic.info}</button>` : ''}</div>`;
+  if (ex.prog || rir) h += `<div class="ex-target">${ex.prog ? `<span>${t(exById(ex.exId).timed ? 'targetSec' : 'target', ex.min, ex.max)}</span>` : ''}${xTag(ex.exId)}${rir ? `<button class="rir-chip" data-a="rirInfo" data-id="${ex.exId}">${rirTxt(rir)}${ic.info}</button>` : ''}</div>`;
   const ln = E.lastNote(S.workouts, ex.exId);
   if (ln) h += `<div class="last-note">${ic.note}<span><b>${t('lastTime', dStr(ln.date))}</b> ${esc(ln.text)}</span></div>`;
   if (sug) h += sugBadge(sug, i);
@@ -1323,7 +1336,8 @@ A.delSet = async d => {
 };
 A.restPick = async d => {
   const ex = AX(d);
-  const v = await menu(t('restFor', exName(ex.exId)), [{ label: restAutoLabel(ex), value: 'auto' }, ...RESTS.map(r => ({ label: mmss(r), value: r }))]);
+  const v = await menu(t('restFor', exName(ex.exId)), [{ label: restAutoLabel(ex), value: 'auto' }, ...RESTS.map(r => ({ label: mmss(r), value: r })), { label: t('xAlways'), value: 'x' }]);
+  if (v === 'x') return A.xOpen({ id: ex.exId });
   if (v) { ex.rest = v === 'auto' ? null : v; save(); renderCard(+d.i); }
 };
 A.applySug = d => {
@@ -1345,7 +1359,7 @@ A.dismissWarmup = d => { AX(d).wuDone = true; save(); renderCard(+d.i); };
 A.dismissSug = d => { AX(d).sugDone = true; save(); renderCard(+d.i); };
 A.exMenu = async d => {
   const i = +d.i, list = S.active.exercises, ex = list[i];
-  const items = [{ label: t('seeExCard'), value: 'card' }]; // v1.36 : voir la fiche sans quitter la séance
+  const items = [{ label: t('seeExCard'), value: 'card' }, { label: t('xTitle'), value: 'x' }]; // v1.36 : voir la fiche sans quitter la séance ; v2.6 : repos et répétitions à soi
   if (i > 0) items.push({ label: t('moveUp'), value: 'up' });
   if (i < list.length - 1) items.push({ label: t('moveDown'), value: 'down' });
   if (i < list.length - 1) items.push({ label: ex.ss ? t('unlinkNext') : t('linkNext'), value: 'ss' });
@@ -1355,6 +1369,7 @@ A.exMenu = async d => {
   items.push({ label: t('removeEx'), value: 'del', destructive: true });
   const v = await menu(exName(ex.exId), items);
   if (v === 'card') { A.exDetail({ id: ex.exId }); return; }
+  if (v === 'x') { A.xOpen({ id: ex.exId }); return; }
   if (typeof v === 'string' && v.startsWith('alt:')) { altSwap(i, v.slice(4)); return; }
   list.forEach((e, a) => e.sets.forEach((_, b) => syncRow(a, b)));
   if (v === 'up' || v === 'down') E.moveLinked(list, i, v === 'up' ? -1 : 1);
@@ -1393,7 +1408,7 @@ A.cancelWorkout = async () => {
 A.finishWorkout = async () => {
   const w = S.active;
   w.exercises.forEach((e, a) => e.sets.forEach((_, b) => syncRow(a, b)));
-  const done = w.exercises.map(e => ({ ...e, sets: e.sets.filter(s => s.done) })).filter(e => e.sets.length);
+  const done = w.exercises.map(({ cut, o, ...e }) => ({ ...e, sets: e.sets.filter(s => s.done) })).filter(e => e.sets.length);
   if (!done.length) {
     const v = await ask(t('noSetsTitle'), t('noSetsMsg'), [{ label: t('continue'), value: 0, style: 'cancel' }, { label: t('discard'), value: 1, style: 'destructive' }]);
     if (v) { S.active = null; S.timer = null; liveStop(); save(); render(); }
@@ -1811,14 +1826,15 @@ function editor(id) {
 }
 // v1.52 : ligne « en alternance » sous l'exercice (discrète tant qu'elle n'est pas utilisée)
 // v1.55 : réglages propres à chaque exercice alterné + rythme (à chaque séance / toutes les N semaines)
-const piFields = (o, exId, dd, alt = '') => {
+const piFields = (o0, exId, dd, alt = '') => {
+  const o = xOver(exId, o0);
   const da = alt ? ` data-alt="${alt}"` : '', ro = { ...o, exId };
   return `<div class="pi-fields${alt ? ' sm' : ''}">
     <label><span>${t('sets')}</span><input class="mono" inputmode="numeric" value="${o.sets}" data-c="piField" data-f="sets" ${dd}${da}></label>
     <label><span>${t(exById(exId).timed ? 'secs' : 'reps')}</span><span class="range"><input class="mono" inputmode="numeric" value="${o.min}" data-c="piField" data-f="min" ${dd}${da}>–<input class="mono" inputmode="numeric" value="${o.max}" data-c="piField" data-f="max" ${dd}${da}></span></label>
     <label><span>${t('increment')}</span><input class="mono" inputmode="decimal" value="${nw(o.inc, 2)}" data-c="piField" data-f="inc" ${dd}${da}></label>
     <label><span>${t('rest')}</span><select class="mono" data-c="piField" data-f="rest" ${dd}${da}>${restSelect(ro)}</select></label>
-  </div>`;
+  </div>${xTag(exId) ? `<div class="x-line">${xTag(exId)}<small>${t('xEvery')}</small></div>` : ''}`;
 };
 const altModeTxt = it => { const n = E.altWeeks(it.altMode); return n ? tn('altModeW', n) : t('altModeS'); };
 function altLine(it, dd) {
@@ -1871,6 +1887,8 @@ C.piField = (d, el) => {
   if (d.f === 'inc') { it.inc = v === '' ? defInc(xid) : Math.max(0, v); }
   else if (d.f === 'rest') it.rest = el.value === '' ? null : +el.value;
   else { v = Math.max(1, Math.round(+v || 1)); it[d.f] = v; if (it.min > it.max) { if (d.f === 'min') it.max = it.min; else it.min = it.max; } }
+  // v2.6 : exercice réglé à la main → c'est ce choix, valable partout, qu'on change
+  if (d.f === 'rest' && xSet(xid).rest != null) xPut(xid, { rest: it.rest }); else if ((d.f === 'min' || d.f === 'max') && xSet(xid).min != null) { const x = { ...xSet(xid), [d.f]: v }; if (x.min > x.max) { if (d.f === 'min') x.max = x.min; else x.min = x.max; } xPut(xid, { min: x.min, max: x.max }); }
   save();
   // Mise à jour sur place (pas de refreshSheet) : redessiner la feuille détruirait
   // la case que l'on vient de toucher et iOS fermerait le clavier.
@@ -1886,7 +1904,7 @@ A.piLink = d => { const it = P(d.id).days[+d.di].items[+d.ii]; it.ss = !it.ss; h
 
 // ---- Partage d'un programme ou d'une séance, et import d'un programme reçu ----
 const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
-const itemTxt = it => `${it.exId ? exName(it.exId) : L(SLOTS[it.slot]?.name || {})} ${it.sets}×${it.min === it.max ? it.min : it.min + '–' + it.max}${it.ss ? ' (' + t('superset').toLowerCase() + ')' : ''}`;
+const itemTxt = it0 => { const it = it0.exId ? xOver(it0.exId, it0) : it0; return `${it.exId ? exName(it.exId) : L(SLOTS[it.slot]?.name || {})} ${it.sets}×${it.min === it.max ? it.min : it.min + '–' + it.max}${it.ss ? ' (' + t('superset').toLowerCase() + ')' : ''}`; };
 const importHow = () => t('importHow') + '\n' + appUrl();
 async function shareText(text) {
   if (navigator.share) {
@@ -2134,12 +2152,13 @@ function exDoHtml(id) {
   const rir = rirTarget(e, null), rm = autoRest(e, defRange(e).min), rs = autoRest(e, defRange(e).min, null, mySex()); // v1.71 : repos conseillé (rm = valeur homme)
   const why = {
     rir: rir && [rirTxt(rir), 'exFxEff', t(rir[0] === 2 ? 'rirHeavy' : e.category === 'compound' ? 'rirComp' : 'rirIso')],
-    rest: [mmss(rs), 'exFxRest', t(rm >= 150 ? 'restWhyBig' : rm > 90 ? 'restWhyMid' : rm > 60 ? 'restWhyIso' : 'restWhyLight') + (rs < rm ? ' ' + t('restWhyF') : '')],
+    rest: [mmss(xSet(id).rest ?? rs), 'exFxRest', (xSet(id).rest != null ? t('xRestYou', mmss(rs)) + ' ' : '') + t(rm >= 150 ? 'restWhyBig' : rm > 90 ? 'restWhyMid' : rm > 60 ? 'restWhyIso' : 'restWhyLight') + (rs < rm ? ' ' + t('restWhyF') : '')],
     tempo: [tp.join('–'), 'exFxTempo', t('tempoExpl', tp[0], tp[1], tp[2], tp[3])],
   };
   const ks = Object.keys(why).filter(k => why[k]);
   h += `<div class="ex-facts" style="--n:${ks.length}">${ks.map(k => `<button class="ex-fact${exWhy === k ? ' on' : ''}" data-a="exWhy" data-k="${k}" aria-expanded="${exWhy === k}"><b class="mono">${why[k][0]}</b><span>${t(why[k][1])}${ic.info}</span></button>`).join('')}</div>`;
   if (why[exWhy]) h += `<div class="group ex-why" id="exWhy">${exWhy === 'tempo' && !mvh && !e.timed ? tempoAnim(tp) : ''}${exWhy === 'rir' ? row({ title: t('effortSec'), sub: why.rir[2], a: 'rirInfo', data: { id }, chev: true, cls: 'wrap-sub' }) : row({ title: t(exWhy === 'rest' ? 'restSec' : 'tempo'), sub: why[exWhy][2], cls: 'wrap-sub' })}</div>`;
+  h += xRow(id); // v2.6
   h += sec(t('howTo')) + `<div class="group">${ins.length ? `<ol class="steps">${ins.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${row({ title: t('breathing'), sub: t(e.category === 'compound' ? 'breathCompound' : 'breathIso'), cls: 'wrap-sub' })}</div>`;
   if (mis.length) h += sec(t('mistakes')) + `<div class="group"><ul class="steps">${mis.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
   const vq = encodeURIComponent(e.videoQuery || L(e.name)); // v1.42 : YouTube ou TikTok, au choix
@@ -2764,8 +2783,8 @@ function progHtml() {
   // Corps : poids, mensurations et photos
   const body = [...S.body].sort((a, b) => a.ts - b.ts);
   h += `<div class="sec-row"><h2 class="sec flat">${t('body')}</h2><button class="txt" data-a="addBody">${ic.plus}${t('add')}</button></div>`;
-  const pts = body.filter(b => b.w).map(b => ({ x: b.ts, y: b.w }));
-  h += `<div class="group chart">${pts.length ? lineChart(pts) : `<div class="chart-empty">${t('noBody')}</div>`}</div>`;
+  h += wgCard(body); // v2.6 : moyenne sur 7 jours, pesées en points
+  h += `<div class="group top">${row({ title: `<span class="row-ic">${ic.bell}</span><span class="acc">${t('wgTitle')}</span>`, sub: wgSub(), a: 'wgOpen', chev: true })}</div>`;
   h += weightTrendHtml(body); // v1.38
   if (body.length) h += `<div class="group top">${body.slice(-5).reverse().map(b => row({ title: dStr(b.ts, { day: 'numeric', month: 'long', year: 'numeric' }), sub: bodyTxt(b), right: b.w ? `<span class="mono">${kw(b.w)}</span>` : '', a: 'bodyMenu', data: { id: b.id }, cls: 'wrap-sub' })).join('')}</div>`;
   const lastPh = PHOTOS.at(-1);
@@ -2903,7 +2922,7 @@ A.addBody = () => openSheet(() => sheetHead(t('newMeasure'), cancelBtn(), `<butt
 A.saveBody = () => {
   const b = { id: uid(), ts: Date.now(), w: wIn($('bw').value), waist: pn($('bwaist').value), chest: pn($('bchest').value), arm: pn($('barm').value), thigh: pn($('bthigh').value), neck: pn($('bneck').value), hips: pn($('bhips').value) };
   if (['w', 'waist', 'chest', 'arm', 'thigh', 'neck', 'hips'].every(k => b[k] === '')) { toast(t('enterValue')); return; }
-  S.body.push(b); save(); closeSheet(); render(); haptic();
+  S.body.push(b); save(); if (b.w) wgDone(); closeSheet(); render(); haptic();
 };
 A.bodyMenu = async d => {
   const v = await menu('', [{ label: t('delete'), value: 'del', destructive: true }]);
@@ -2934,15 +2953,13 @@ function vNutrition() {
   h += `<div class="day-nav"><button class="icon-btn sm acc" data-a="nMove" data-k="-1" aria-label="${t('prevDay')}">${ic.left}</button><span>${esc(label)}</span><button class="icon-btn sm acc" data-a="nMove" data-k="1"${nDay === today ? ' disabled' : ''} aria-label="${t('nextDay')}">${ic.chev}</button></div>`;
   h += weekRings(); // v1.37
   h += `<div class="group macros">`;
-  const left = tg ? Math.round(tg.kcal - tot.kcal) : 0;
-  h += `<div class="kcal-big"><span class="mono">${nf(tot.kcal, 0)}</span><small>${tg ? ` / ${nf(tg.kcal, 0)} kcal · ${left < 0 ? t('kcalOver', nf(-left, 0)) : t('kcalLeft', nf(left, 0))}` : ' kcal'}</small></div>`;
-  if (tg) h += `<div class="mbar kc-bar"><div class="mbar-track"><div class="mbar-fill" style="width:${Math.min(100, 100 * tot.kcal / tg.kcal)}%;background:var(--m-kcal)"></div></div></div>`;
-  h += MACROS.map(([k, l, col]) => mbar(t(l), tot[k], tg?.[k], col)).join('');
+  h += macCard(tot, tg); // v2.6 : donut, ronds ou barres
   h += microBlock(); // v1.32
   if (!tg) h += `<button class="row" data-a="openCalc"><div class="row-main"><div class="row-title acc">${t('setTargets')}</div></div><span class="chev">${ic.chev}</span></button>`;
   h += '</div>';
+  h += nutTip(tot, tg, log) + dayTiles();
   h += sec(t('journal'));
-  h += `<div class="group"><button class="row add" data-a="addFood">${ic.plus}<span>${t('addFood')}</span></button><button class="row add" data-a="recIdeas">${ic.spark}<span>${t('rxIdeas')}</span></button>${!log.length && Object.keys(S.nutri.log).some(k => k !== nDay && (S.nutri.log[k] || []).length) ? `<button class="row add" data-a="copyDay">${ic.copy}<span>${t('cpdRow')}</span></button>` : ''}${log.map((x, k) => row({ title: esc(foodName(x)), sub: `<span class="mono">${x.g ? qtyTxt(x) + ' · ' : ''}${macroTxt(x)}</span>`, right: `<span class="mono">${nf(x.kcal, 0)} kcal</span>`, a: 'foodMenu', data: { k } })).join('')}</div>`; // v1.43 : ajouter en haut, aliments saisis en dessous
+  h += `<div class="group"><button class="row add" data-a="addFood">${ic.plus}<span>${t('addFood')}</span></button><button class="row add" data-a="recIdeas">${ic.spark}<span>${t('rxIdeas')}</span></button>${!log.length && Object.keys(S.nutri.log).some(k => k !== nDay && (S.nutri.log[k] || []).length) ? `<button class="row add" data-a="copyDay">${ic.copy}<span>${t('cpdRow')}</span></button>` : ''}${journalHtml(log)}</div>`; // v1.43 : ajouter en haut, aliments saisis en dessous
   h += suppDayBlock(); // v1.35
   h += waterHtml(); // v1.37, sous le journal depuis la 1.43
   h += sec(t('nutriTools')) + `<div class="group">${row({ title: `<span class="row-ic">${ic.shake}</span>${t('shkTitle')}`, sub: t(S.nutri.shk?.q ? 'shSub' : 'shSub0'), a: 'shOpen', chev: true })}${row({ title: t('macroCalc'), sub: tg ? t('targetsLine', nf(tg.kcal, 0), tg.p, tg.c, tg.f, tg.fib) : t('macroCalcSub'), a: 'openCalc', chev: true })}`;
@@ -2962,22 +2979,12 @@ function mbar(label, v, target, col) {
 A.nMove = d => { const tsd = keyToTs(nDay) + +d.k * 864e5 + 3600e3; const k = dayKey(tsd); if (k > dayKey(Date.now())) return; nDay = k; render(); };
 A.foodMenu = async d => {
   const it = (S.nutri.log[nDay] || [])[+d.k] || {};
+  if (+it.g > 0 && !it.sup) return jrOpen(+d.k); // v2.6 : la fiche complète, avec la quantité à changer
   const items = [];
-  if (+it.g > 0) items.push({ label: t('fmQty'), value: 'qty' }); // v1.38
   items.push({ label: t('fmDup'), value: 'dup' }, { label: t('delete'), value: 'del', destructive: true });
   const v = await menu(foodName(it) || '', items);
   if (v === 'del') { S.nutri.log[nDay].splice(+d.k, 1); if (!S.nutri.log[nDay].length) delete S.nutri.log[nDay]; save(); render(); }
   else if (v === 'dup') { S.nutri.log[nDay].splice(+d.k + 1, 0, JSON.parse(JSON.stringify(it))); save(); render(); haptic(); }
-  else if (v === 'qty') {
-    const f = itemFood(it), a = await askText(t('fmQtyQ'), { value: it.un ? nf(it.q) : nf(it.g, 0), numeric: true, msg: foodName(it), units: unitOpts(f, it.un) }); if (a == null) return;
-    const n = +pn(a.v); if (!(n > 0)) return;
-    const g = a.un === 'g' ? n : E.qtyG(f, a.un, n);
-    setUn(it, a.un, n);
-    const k = g / it.g, r = v2 => Math.round((+v2 || 0) * k * 10) / 10;
-    ['kcal', 'p', 'c', 'f', 'fib'].forEach(x => { it[x] = r(it[x]); });
-    if (Array.isArray(it.mi)) it.mi = it.mi.map(v2 => Math.round(v2 * k * 1000) / 1000);
-    it.g = a.un === 'g' ? Math.round(g) : g; save(); render(); haptic();
-  }
 };
 // v1.38 : reprendre tous les repas d'un autre jour (les 14 derniers jours qui ont des repas)
 A.copyDay = async () => {
@@ -2988,10 +2995,10 @@ A.copyDay = async () => {
   (S.nutri.log[nDay] ||= []).push(...JSON.parse(JSON.stringify(S.nutri.log[v])));
   save(); render(); haptic(); toast(tn('cpdDone', S.nutri.log[v].length));
 };
-let fs = { q: '', cat: '', sel: null, manual: false, quick: false, text: '', parsed: null, prod: null, edit: null, rec: null };
+let fs = { q: '', cat: '', sel: null, manual: false, quick: false, text: '', parsed: null, prod: null, edit: null, rec: null, jr: null, meal: '' };
 // Aliment affiché : un aliment de la liste, ou un produit scanné (valeurs pour 100 g)
 const prodFood = x => ({ name: { fr: x.name, en: x.name, it: x.name }, kcal: x.kcal, p: x.p, c: x.c, f: x.f, fib: x.fib || 0, u: x.serving, pack: x.pack, prod: 1 });
-const curFood = () => fs.rec ? recFood(REC(fs.rec)) : fs.prod ? prodFood(fs.prod) : FOODS[fs.sel];
+const curFood = () => fs.jr ? fs.jr.f : fs.rec ? recFood(REC(fs.rec)) : fs.prod ? prodFood(fs.prod) : FOODS[fs.sel];
 const prodLabel = x => x.brand && !norm(x.name).includes(norm(x.brand)) ? `${x.name} (${x.brand})` : x.name;
 // v1.91 : quantités en grammes ou en mesures (cuillères, pièce, verre…) ; tout reste enregistré en grammes (g), avec l'unité et le nombre en plus
 // l'unité déjà enregistrée reste proposée, même si l'aliment ne l'a plus dans sa liste
@@ -3013,24 +3020,26 @@ const unKey = () => fs.rec ? 'rec:' + fs.rec : fs.prod ? 'code:' + fs.prod.code 
 const curUn = () => $('fUnit')?.value || 'g';
 function foodCalc() {
   const f = curFood(), n = +pn($('fGrams')?.value) || 0, un = curUn(), g = un === 'g' ? n : E.qtyG(f, un, n), k = g / 100;
-  const id = fs.rec ? { name: f.name.fr, rec: fs.rec } : fs.prod ? { name: prodLabel(fs.prod), code: fs.prod.code } : { name: L(f.name), ref: f.name.fr };
+  const id = fs.jr ? (({ un: u, q, mi, ...x }) => x)(fs.jr.it) : fs.rec ? { name: f.name.fr, rec: fs.rec } : fs.prod ? { name: prodLabel(fs.prod), code: fs.prod.code } : { name: L(f.name), ref: f.name.fr };
   const it = { ...id, g, kcal: f.kcal * k, p: f.p * k, c: f.c * k, f: f.f * k, fib: (f.fib || 0) * k };
   if (f.mi) it.mi = f.mi.map(v => r3(v * k)); // v1.31 : recette → vitamines et minéraux gardés avec la ligne du journal
   return setUn(it, un, n);
 }
-A.addFood = () => {
-  fs = { q: '', cat: '', sel: null, manual: false, quick: false, text: '', parsed: null, prod: null, edit: null, rec: null };
+A.addFood = d => {
+  fs = { q: '', cat: '', sel: null, manual: false, quick: false, text: '', parsed: null, prod: null, edit: null, rec: null, jr: d?.jr || null, meal: d?.m || mealNow(), tab: 'recent' };
   openSheet(() => {
-    let right = fs.sel != null || fs.manual || fs.prod || fs.rec ? `<button class="txt bold" data-a="foodAdd">${t('add')}</button>` : '';
+    const page = fs.sel != null || fs.prod || fs.rec || fs.jr;
+    let right = fs.manual ? `<button class="txt bold" data-a="foodAdd">${t('add')}</button>` : '';
     if (fs.edit) return renderProdEdit();
     if (fs.ai) return aiFoodView(); // v1.38
     if (fs.off) return offView(); // v1.38
     if (fs.quick && fs.parsed?.some(x => !x.miss && x.g)) right = `<button class="txt bold" data-a="quickAdd">${t('addAll')}</button>`;
-    let h = sheetHead(t('addFood'), cancelBtn(), right);
+    if (!right && !page) right = mealSel();
+    let h = sheetHead(t(page ? 'fiTitle' : fs.quick ? (fs.dict ? 'awVoice' : 'awText') : fs.manual ? 'manualEntry' : 'addFood'), fs.jr ? cancelBtn() : page || fs.quick || fs.manual ? `<button class="txt" data-a="foodBack">${ic.left}${t('goBack')}</button>` : doneBtn(), right);
     if (fs.quick) {
       const ok = (fs.parsed || []).filter(x => !x.miss);
       h += `<div class="sheet-body"><div class="group top"><textarea class="notes" id="qText" rows="3" placeholder="${t('quickPh')}">${esc(fs.text)}</textarea></div>
-        <div class="pad top"><button class="btn-tinted" data-a="quickParse">${t('analyze')}</button></div>`;
+        ${fs.dict ? `<p class="foot dict-h">${ic.mic}<span>${t(canSpeak() ? 'dictWeb' : 'dictIos')}</span></p>${canSpeak() ? `<div class="pad"><button class="btn-tinted" id="dictB" data-a="dictGo">${ic.mic}<span>${t('dictGo')}</span></button></div>` : ''}` : ''}<div class="pad top"><button class="btn-primary" data-a="quickParse">${t('analyze')}</button></div><div class="pad"><button class="btn-tinted" data-a="quickAi">${ic.ai}<span>${t('quickAi')}</span></button></div>`;
       if (fs.parsed) h += `<div class="group top">${fs.parsed.map(x => {
         if (x.miss) return row({ title: `<span class="danger">${esc(t('notFound', x.miss))}</span>` });
         const it = setUn(foodItem(FOODS[x.i], x.g), x.un, x.q), k = fs.parsed.indexOf(x);
@@ -3040,29 +3049,11 @@ A.addFood = () => {
     } else if (fs.manual) {
       h += `<div class="sheet-body"><div class="group top"><input class="cell-input" id="mName" placeholder="${t('foodName')}">
         ${[['mKcal', 'kcal', 'kcal'], ['mP', 'protein', 'g'], ['mC', 'carbs', 'g'], ['mF', 'fat', 'g'], ['mFib', 'fiber', 'g']].map(([idd, l, u]) => `<label class="frow"><span>${t(l)}</span><span><input class="num mono" id="${idd}" inputmode="decimal" placeholder="0"> ${u}</span></label>`).join('')}</div></div>`;
-    } else if (fs.sel != null || fs.prod || fs.rec) {
-      const f = curFood(), x = fs.prod, rc = fs.rec && REC(fs.rec);
-      // Portions proposées : 1 biscuit / 1 portion, paquet entier, 100 g ; recette : entière, moitié, tiers, quart
-      const por = [];
-      if (rc) { const W = recWeight(rc); por.push([t('recWhole', nf(W, 0)), W], ['½ · ' + nf(W / 2, 0) + ' g', W / 2], ['⅓ · ' + nf(W / 3, 0) + ' g', W / 3], ['¼ · ' + nf(W / 4, 0) + ' g', W / 4]); }
-      if (f.u) por.push([x ? t('portion1', nf(f.u)) : t('unit1', nf(f.u)), f.u]);
-      if (x?.pack && x.pack !== f.u) por.push([t('portionPack', nf(x.pack)), x.pack]);
-      if (por.length) por.push(['100 g', 100]);
-      const g0 = rc ? Math.round(recWeight(rc) / Math.max(1, rc.parts || 1)) : f.u || 100;
-      const last = S.nutri.un?.[unKey()], un0 = last && E.unitsFor(f).some(u => u[0] === last.un) ? last.un : 'g', v0 = un0 === 'g' ? g0 : last.q;
-      h += `<div class="sheet-body"><div class="group top">${row({ title: x ? esc(x.name) + (x.brand ? ` <span class="muted">· ${esc(x.brand)}</span>` : '') : rc ? esc(rc.name) : esc(L(f.name)), sub: t('per100', nf(f.kcal, 0), nf(f.p), nf(f.c), nf(f.f)) + ' · ' + t('fibShort', nf(f.fib || 0)) })}
-        <label class="frow"><span>${t('quantity')}</span><span class="qg"><input class="num mono" id="fGrams" inputmode="decimal" value="${nf(v0)}" data-in="foodGrams"><select id="fUnit" data-c="fUnit" data-g="${g0}" aria-label="${t('unit')}">${unitOpts(f, un0)}</select></span></label></div>
-        <div class="chips por-chips un-chips"${un0 === 'g' ? ' hidden' : ''}>${[0.5, 1, 2, 3, 4].map(n => `<button class="chip" data-a="foodCount" data-n="${n}">${n === 0.5 ? '½' : n}</button>`).join('')}</div>
-        ${por.length ? `<div class="chips por-chips g-chips"${un0 === 'g' ? '' : ' hidden'}>${por.map(([l, g]) => `<button class="chip" data-a="foodPortion" data-g="${g}">${esc(l)}</button>`).join('')}</div>` : ''}
-        <div class="group top"><div class="row"><div class="row-main mono" id="fRes"></div></div></div>
-        ${x ? `<p class="foot">${t(x.src === 'me' ? 'prodSourceMine' : 'prodSource', x.code)}</p>` : ''}
-        ${x ? `<div class="pad top"><button class="btn-tinted" data-a="prodEdit">${t('prodEdit')}</button></div>` : ''}
-        ${rc ? `<p class="foot">${t('recDetailFoot', rc.items.length, nf(recWeight(rc), 0))}</p><div class="pad top"><button class="btn-tinted" data-a="recEdit" data-id="${rc.id}">${ic.edit}<span>${t('recEdit')}</span></button></div>` : ''}
-        <div class="pad${x || rc ? '' : ' top'}"><button class="btn-tinted" data-a="foodBack">${t('otherFood')}</button></div>${!x && !rc ? `<div class="pad"><button class="txt acc ban-btn" data-a="banFood">${banOf(f) ? t('banIs', t(BAN_TAG[banOf(f)])) : t('banAsk')}</button></div>` : ''}</div>`;
-      setTimeout(() => { I.foodGrams(); $('fGrams')?.select(); }, 30);
+    } else if (page) {
+      h += foodPage(); // v2.6 : fiche aliment avec jauges
     } else {
       h += `<div class="pad"><div class="search">${ic.search}<input type="search" placeholder="${t('searchFood')}" value="${esc(fs.q)}" data-in="foodSearch"></div></div>`;
-      h += `<div class="chips">${[['', t('allFoods')], ...Object.entries(FOOD_CATS).map(([k, v]) => [k, v[LANGS[S.settings.lang]]])].map(([k, l]) => `<button class="chip${fs.cat === k ? ' on' : ''}" data-a="foodCat" data-k="${k}">${esc(l)}</button>`).join('')}</div>`;
+      h += `<div id="fcats">${fs.cat || fs.q ? catChips() : ''}</div>`;
       h += `<div class="sheet-body" id="flist">${foodList()}</div>`;
     }
     return h;
@@ -3081,9 +3072,10 @@ function foodList() {
   const nb = all.filter(x => !x.f.cq).length, items = all.slice(0, nb + FOOD_MAX), more = all.length - items.length;
   const rowOf = ({ f, k }) => row({ title: esc(L(f.name)) + (banOf(f) ? ` <span class="ban-tag">${t(BAN_TAG[banOf(f)])}</span>` : ''), sub: t('per100', f.kcal, nf(f.p), nf(f.c), nf(f.f)), a: 'foodPick', data: { k } });
   // v1.92 : pendant une recherche, seulement ses résultats (les autres façons d'ajouter reviennent quand le champ est vide)
-  let h = words.length ? '' : `<div class="group">${row({ title: `<span class="acc scan-row">${ic.barcode}${t('scanBarcode')}</span>`, a: 'scanOpen' })}${row({ title: `<span class="acc">${t('quickEntry')}</span>`, a: 'foodQuick' })}${row({ title: `<span class="acc">${t('manualEntry')}</span>`, a: 'foodManual' })}${row({ title: `<span class="acc">${t('recNew')}</span>`, a: 'recNew' })}${row({ title: `<span class="acc scan-row">${ic.ai}${t('aiRow')}</span>`, sub: t('aiRowSub'), a: 'aiMenu' })}</div>`;
+  // v2.6 : les 4 façons d'ajouter, puis récents / favoris / mes repas / recettes
+  let h = words.length || fs.cat ? '' : addWays() + fqHtml() + `<div class="group top">${row({ title: `<span class="acc">${t('manualEntry')}</span>`, sub: t('manualSub'), a: 'foodManual', chev: true })}</div>`;
   // v1.31 : mes recettes (valeurs pour 100 g de la recette cuite)
-  const recs = fs.cat ? [] : (S.nutri.recipes || []).filter(r => !words.length || words.every(w => norm(r.name).includes(w))).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  const recs = fs.cat || !words.length ? [] : (S.nutri.recipes || []).filter(r => !words.length || words.every(w => norm(r.name).includes(w))).sort((a, b) => (b.ts || 0) - (a.ts || 0));
   if (recs.length) h += sec(t('recMine')) + `<div class="group">${recs.map(r => { const f = recFood(r); return row({ title: esc(r.name), sub: t('per100', nf(f.kcal, 0), nf(f.p), nf(f.c), nf(f.f)) + ' · ' + t('recWeightShort', nf(recWeight(r), 0)), a: 'recPick', data: { id: r.id } }); }).join('')}</div>`;
   const chains = fs.cat ? [] : CHAINS.map((c, i) => ({ c, i })).filter(({ c }) => !words.length || words.every(w => norm([c.name, ...(c.k || []), ...['main', 'side', 'dessert'].flatMap(k => c[k].map(ffName))].join(' ')).includes(w)));
   if (chains.length) h += sec(t('fastFood')) + `<div class="chips ff-chips">${chains.map(({ c, i }) => `<button class="chip ff-chip" data-a="ffOpen" data-k="${i}">${ic[c.icon]}<span>${esc(c.name)}</span></button>`).join('')}</div>`;
@@ -3097,14 +3089,12 @@ function foodList() {
     if (cq.length) h += sec(t('ciqualSec')) + `<div class="group">${cq.map(rowOf).join('')}</div>`;
     if (more > 0) h += `<p class="foot">${tn('foodMore', more)}</p>`;
   }
-  else for (const [c, nm] of Object.entries(FOOD_CATS)) {
-    const l = items.filter(x => x.f.cat === c);
-    if (l.length) h += sec(nm[LANGS[S.settings.lang]]) + `<div class="group">${l.map(rowOf).join('')}</div>`;
-  }
+  else h += sec(t('allFoods')) + catChips(); // v2.6 : la liste complète s'ouvre par catégorie ou en cherchant
   if (!words.length && !fs.cat) h += `<p class="foot">${t('ciqualHint', FOODS.length - FOOD_BASE_N)}</p>`;
   if (words.length && navigator.onLine !== false) h += offRowHtml(fs.q); // v1.38, sous les résultats depuis la 1.92
   return h + `<p class="foot">${t('foodFoot', FOODS.length)}</p>`;
 }
+const catChips = () => `<div class="chips cat-chips">${[...(fs.cat || fs.q ? [['', t('allFoods')]] : []), ...Object.entries(FOOD_CATS).map(([k, v]) => [k, v[LANGS[S.settings.lang]]])].map(([k, l]) => `<button class="chip${fs.cat === k ? ' on' : ''}" data-a="foodCat" data-k="${k}">${esc(l)}</button>`).join('')}</div>`;
 const FOOD_MAX = 120;
 A.foodCat = d => { fs.cat = d.k; haptic(); refreshSheet(); };
 
@@ -3605,17 +3595,16 @@ A.ffAdd = () => {
   ['kcal', 'p', 'c', 'f', 'fib'].forEach(k => { item[k] = Math.round(tot[k] * 10) / 10; });
   const mis = xs.map(x => MC.MIF[x[1].fr || x[1]]);
   if (mis.every(Boolean)) item.mi = MC.sumMicros(mis).map(r3);
-  (S.nutri.log[nDay] ||= []).push(item); save();
+  addLog([item]); save();
   closeSheet(); closeSheet(); render(); haptic(); toast(t('ffAdded'));
 };
 
-I.foodSearch = (d, el) => { fs.q = el.value; $('flist').innerHTML = foodList(); };
-I.foodGrams = () => { const r = foodCalc(), el = $('fRes'); if (el) el.textContent = `${r.un ? nf(r.g, 0) + ' g · ' : ''}${nf(r.kcal, 0)} kcal · ${macroTxt(r, ' g')}`; };
+I.foodSearch = (d, el) => { fs.q = el.value; $('fcats').innerHTML = fs.q || fs.cat ? catChips() : ''; $('flist').innerHTML = foodList(); };
 function foodUnitUi() { const g = curUn() === 'g'; document.querySelector('.un-chips')?.toggleAttribute('hidden', g); document.querySelector('.g-chips')?.toggleAttribute('hidden', !g); I.foodGrams(); }
 C.fUnit = (d, el) => { const i = $('fGrams'); i.value = el.value === 'g' ? nf(+d.g) : '1'; foodUnitUi(); haptic(); };
 A.foodCount = d => { const el = $('fGrams'); if (!el) return; el.value = nf(+d.n); I.foodGrams(); haptic(); };
 A.foodPick = d => { fs.sel = +d.k; refreshSheet(); };
-A.foodBack = () => { fs.sel = null; fs.prod = null; fs.edit = null; fs.rec = null; refreshSheet(); };
+A.foodBack = () => { fs.sel = null; fs.prod = null; fs.edit = null; fs.rec = null; fs.quick = false; fs.dict = false; fs.manual = false; fs.mall = false; dictR?.stop(); refreshSheet(); };
 A.foodPortion = d => { const el = $('fGrams'); if (!el) return; if ($('fUnit')) $('fUnit').value = 'g'; el.value = nf(+d.g); I.foodGrams(); haptic(); };
 A.foodManual = () => { fs.manual = true; refreshSheet(); };
 // Nom d'un aliment du journal dans la langue actuelle (les saisies manuelles gardent leur nom)
@@ -3637,8 +3626,7 @@ C.quickG = (d, el) => { const x = fs.parsed[+d.k]; applyQty(x, rowQty(x, FOODS[x
 C.quickGUn = (d, el) => { const x = fs.parsed[+d.k]; applyQty(x, rowQty(x, FOODS[x.i], 0, el.value)); };
 A.quickDel = d => { fs.parsed.splice(+d.k, 1); refreshSheet(); };
 A.quickAdd = () => {
-  const log = (S.nutri.log[nDay] ||= []);
-  fs.parsed.filter(x => !x.miss && x.g).forEach(x => log.push(setUn(foodItem(FOODS[x.i], x.g), x.un, x.q)));
+  addLog(fs.parsed.filter(x => !x.miss && x.g).map(x => setUn(foodItem(FOODS[x.i], x.g), x.un, x.q)));
   save(); closeSheet(); render(); haptic();
 };
 A.foodAdd = () => {
@@ -3652,13 +3640,13 @@ A.foodAdd = () => {
     if (fs.prod && S.nutri.scanned?.[fs.prod.code]) S.nutri.scanned[fs.prod.code].ts = Date.now(); // en tête de la liste
   }
   ['kcal', 'p', 'c', 'f', 'fib'].forEach(k => { item[k] = Math.round(item[k] * 10) / 10; });
-  (S.nutri.log[nDay] ||= []).push(item); save(); closeSheet(); render(); haptic();
+  addLog([item]); save(); closeSheet(); render(); haptic();
 };
 // ---- Code-barres : scan (js/scan.js) puis valeurs d'Open Food Facts, gardées sur le téléphone ----
 const SCAN_MAX = 300;
 function keepProd(x) {
   const st = (S.nutri.scanned ||= {});
-  st[x.code] = { code: x.code, name: x.name, brand: x.brand || '', kcal: x.kcal, p: x.p, c: x.c, f: x.f, fib: x.fib, serving: x.serving || null, pack: x.pack || null, src: x.src || 'me', ts: Date.now() };
+  st[x.code] = { code: x.code, name: x.name, brand: x.brand || '', kcal: x.kcal, p: x.p, c: x.c, f: x.f, fib: x.fib, serving: x.serving || null, pack: x.pack || null, src: x.src || 'me', ts: Date.now(), ...(x.na != null && { na: x.na }), ...(x.ns && { ns: x.ns }) };
   const ks = Object.keys(st);
   if (ks.length > SCAN_MAX) ks.sort((a, b) => (st[a].ts || 0) - (st[b].ts || 0)).slice(0, ks.length - SCAN_MAX).forEach(k => delete st[k]);
   save();
@@ -3826,7 +3814,7 @@ A.openCalc = d => {
       ${cp.goal === 'lose' || cp.goal === 'gain' ? `<label class="frow"><span>${t(cp.goal === 'lose' ? 'kgToLose' : 'kgToGain')}</span><span><input class="num mono" inputmode="decimal" value="${cp.goalKg ? nw(cp.goalKg) : ''}" placeholder="–" data-c="calcKg"> ${uW()}</span></label>` : ''}</div>`;
     h += sec(t('activity')) + `<div class="group">${ACT.map(a => { const k = String(a).replace('.', '_'); return `<button class="row act-row" data-a="calcAct" data-k="${a}" aria-pressed="${cp.activity === a}"><div class="row-main"><div class="row-title">${t('actN_' + k)}</div><div class="row-sub wrap">${t('actD_' + k)}</div></div><span class="act-check${cp.activity === a ? ' on' : ''}">${cp.activity === a ? ic.check : ''}</span></button>`; }).join('')}</div><p class="foot">${t('actFoot')}</p>`;
     h += sec(t('macroSplit')) + `<div class="group">
-      <label class="frow"><span>${t('protein')}</span><select class="plain" data-c="calcProt">${opt(['auto', 1.4, 1.6, 1.8, 2, 2.2, 2.4], cp.prot, x => x === 'auto' ? t('autoProt', nf(E.autoProt(cp.goalPct))) : nf(x) + ' g/kg')}</select></label>
+      <label class="frow"><span>${t('protein')}</span><select class="plain" data-c="calcProt">${opt(['auto', 1.4, 1.6, 1.8, 2, 2.2, 2.4], cp.prot, x => x === 'auto' ? t('autoProt', nf(E.autoProt(cp.goal === 'lose' ? -1 : cp.goal ? 0 : cp.goalPct, cp.goal))) : nf(x) + ' g/kg')}</select></label>
       <label class="frow"><span>${t('fat')}</span><select class="plain" data-c="calcFat">${opt(['auto', 'k0.6', 'k0.7', 'k0.8', 'k0.9', 'k1', 'k1.1', 'k1.2', 'p20', 'p25', 'p30', 'p35'], cp.fat, v => v === 'auto' ? t('autoFat') : v[0] === 'k' ? nf(+v.slice(1)) + ' g/kg' : t('fatPct', v.slice(1)))}</select></label></div><p class="foot">${t('autoFoot')}</p>`;
     if (!r) h += `<div class="empty center top">${t('needBirth')}</div>`;
     else h += sec(t('results')) + `<div class="group">${row({ title: t('bmr'), right: `<span class="mono">${nf(r.bmr, 0)} kcal</span>` })}${row({ title: t('tdee'), right: `<span class="mono">${nf(r.tdee, 0)} kcal</span>` })}${row({ title: `<b>${t('targetKcal')}</b>`, right: `<b class="mono acc">${nf(r.kcal, 0)} kcal</b>` })}${row({ title: t('protein'), right: `<span class="mono">${r.p} g</span>` })}${row({ title: t('carbs'), right: `<span class="mono">${r.c} g</span>` })}${row({ title: t('fat'), right: `<span class="mono">${r.f} g</span>` })}${row({ title: t('fiber'), right: `<span class="mono">${r.fib} g</span>` })}</div>${planNotes(cp, r, age)}<p class="foot">${t('fibFoot')}</p>`;
@@ -3859,16 +3847,16 @@ C.calcBirth = (d, el) => {
 };
 C.calcProt = (d, el) => { cp.prot = el.value === 'auto' ? 'auto' : +el.value; refreshSheet(); };
 // v1.18 : objectif « perdre / garder / prendre » + rythme ; un ancien réglage en % reste proposé tant qu'on ne le change pas
-const GOAL_OPTS = [['lose', 0.25], ['lose', 0.5], ['lose', 1], ['keep', 0], ['gain', 0.25], ['gain', 0.5]];
+const GOAL_OPTS = [['lose', 0.25], ['lose', 0.5], ['lose', 1], ['recomp', 0], ['keep', 0], ['gain', 0.25], ['gain', 0.5]];
 const rateName = (g, r) => t({ lose: { 0.25: 'rLoseSoft', 0.5: 'rLoseMid', 1: 'rLoseFast' }, gain: { 0.25: 'rGainSlow', 0.5: 'rGainFast' } }[g]?.[r] || 'maintain');
 function goalOptions(c, age) {
-  const cur = c.goal ? (c.goal === 'keep' ? 'keep:0' : c.goal + ':' + c.rate) : 'pct:' + (c.goalPct || 0);
+  const cur = c.goal ? (c.goal === 'keep' || c.goal === 'recomp' ? c.goal + ':0' : c.goal + ':' + c.rate) : 'pct:' + (c.goalPct || 0);
   let h = '';
   if (!c.goal && c.goalPct) h += `<option value="pct:${c.goalPct}" selected>${c.goalPct < 0 ? t('cut', c.goalPct) : t('bulk', '+' + c.goalPct)}</option>`;
   GOAL_OPTS.forEach(([g, r]) => {
     if (g === 'lose' && r > 0.5 && age != null && age < 18) return;
     const v = g + ':' + r, sel = cur === v || (cur === 'pct:0' && g === 'keep');
-    h += `<option value="${v}"${sel ? ' selected' : ''}>${g === 'keep' ? t('maintain') : t(g === 'lose' ? 'gLose' : 'gGain', rateName(g, r).toLowerCase(), nf(r, 2))}</option>`;
+    h += `<option value="${v}"${sel ? ' selected' : ''}>${g === 'keep' ? t('maintain') : g === 'recomp' ? t('recomp') : t(g === 'lose' ? 'gLose' : 'gGain', rateName(g, r).toLowerCase(), nf(r, 2))}</option>`;
   });
   return h;
 }
@@ -3917,7 +3905,7 @@ function mzView() {
     const ok = a.height >= 120 && a.height <= 230 && a.weight >= 30 && a.weight <= 250;
     h += head('mzSizeQ', t('mzSizeSub')) + `<div class="group top"><label class="frow"><span>${t('height')}</span><span><input class="num mono" inputmode="numeric" value="${a.height || ''}" placeholder="178" data-c="mzSize" data-f="height"> cm</span></label><label class="frow"><span>${t('weight')}</span><span><input class="num mono" inputmode="decimal" value="${a.weight ? nw(a.weight) : ''}" placeholder="${isLb() ? 160 : 72}" data-c="mzSize" data-f="weight"> ${uW()}</span></label></div>` + mzNextBtn(ok);
   } else if (k === 'act') h += head('mzActQ', t('mzActSub')) + opts(ACT.map(x => { const s0 = String(x).replace('.', '_'); return [x, 'actN_' + s0, 'actD_' + s0]; }), a.activity, 'mzAct');
-  else if (k === 'goal') h += head('mzGoalQ', t('mzGoalSub')) + opts([['lose', 'mzLose', 'mzLoseSub', 'down2'], ['keep', 'mzKeep', 'mzKeepSub', 'equal'], ['gain', 'mzGain', 'mzGainSub', 'up2']], a.goal, 'mzGoal');
+  else if (k === 'goal') h += head('mzGoalQ', t('mzGoalSub')) + opts([['lose', 'mzLose', 'mzLoseSub', 'down2'], ['recomp', 'recomp', 'recompSub', 'swap'], ['keep', 'mzKeep', 'mzKeepSub', 'equal'], ['gain', 'mzGain', 'mzGainSub', 'up2']], a.goal, 'mzGoal');
   else if (k === 'kg') {
     const lose = a.goal === 'lose', tgt = a.goalKg ? +a.weight + (lose ? -a.goalKg : a.goalKg) : null;
     h += head(lose ? 'mzKgLoseQ' : 'mzKgGainQ', t(lose ? 'mzKgLoseSub' : 'mzKgGainSub'));
@@ -3938,7 +3926,7 @@ function mzResult() {
   const tg = { p: r.p, f: r.f, c: r.c, fib: r.fib };
   h += `<div class="group macros mz-res">${[['p', 'protein', 'm-p'], ['f', 'fat', 'm-f'], ['c', 'carbs', 'm-c'], ['fib', 'fiber', 'm-fib']].map(([k, l, c]) => `<div class="row"><span class="mz-dot" style="background:var(--${c})"></span><div class="row-main"><div class="row-title">${t(l)}</div></div><div class="row-right mono"><b>${tg[k]} g</b></div></div>`).join('')}</div>`;
   h += planNotes(a, r, age);
-  h += sec(t('mzWhy')) + `<div class="group"><div class="row"><div class="row-main"><div class="row-sub wrap">${t(a.goal === 'lose' ? 'mzWhyLose' : a.goal === 'gain' ? 'mzWhyGain' : 'mzWhyKeep', nf(r.tdee, 0), nf(r.p / a.weight, 1))}</div></div></div></div>`;
+  h += sec(t('mzWhy')) + `<div class="group"><div class="row"><div class="row-main"><div class="row-sub wrap">${t(a.goal === 'lose' ? 'mzWhyLose' : a.goal === 'gain' ? 'mzWhyGain' : a.goal === 'recomp' ? 'mzWhyRecomp' : 'mzWhyKeep', nf(r.tdee, 0), nf(r.p / a.weight, 1))}</div></div></div></div>`;
   h += `<p class="foot">${t('calcFoot')}</p><div class="pad top"><button class="btn-primary" data-a="mzSave">${ic.check}<span>${t('mzSave')}</span></button></div><div class="pad"><button class="btn-tinted" data-a="mzDetail">${t('mzDetail')}</button></div>`;
   return h;
 }
@@ -3946,7 +3934,7 @@ const mzGo = () => { mz.step++; mz.anim = true; haptic(); refreshSheet(); qzTop(
 const mzPick = (f, v) => { if (mz.busy) return; mz.a[f] = v; mz.busy = true; haptic(); refreshSheet(); setTimeout(() => { mz.busy = false; mz.step++; mz.anim = true; refreshSheet(); qzTop(); }, 180); };
 A.mzSex = d => mzPick('sex', d.v);
 A.mzAct = d => mzPick('activity', +d.v);
-A.mzGoal = d => { if (d.v === 'keep') mz.a.rate = null; else if (mz.a.goal !== d.v) mz.a.rate = d.v === 'lose' ? 0.5 : 0.25; mzPick('goal', d.v); };
+A.mzGoal = d => { if (d.v === 'keep' || d.v === 'recomp') mz.a.rate = null; else if (mz.a.goal !== d.v) mz.a.rate = d.v === 'lose' ? 0.5 : 0.25; mzPick('goal', d.v); };
 A.mzRate = d => mzPick('rate', +d.v);
 A.mzNext = () => mzGo();
 A.mzBack = () => { mz.step = Math.max(0, mz.step - 1); mz.anim = true; refreshSheet(); };
@@ -3954,7 +3942,7 @@ C.mzBirth = (d, el) => { if (!el.value.trim()) { mz.a.birth = ''; refreshSheet()
 C.mzSize = (d, el) => { const v = d.f === 'weight' ? wIn(el.value) : pn(el.value); mz.a[d.f] = v === '' ? '' : v; refreshSheet(); };
 A.mzKg = d => { const max = mz.a.goal === 'lose' ? 40 : 20; mz.a.goalKg = Math.max(isLb() ? LBK : 1, Math.min(max, (+mz.a.goalKg || 0) + +d.k * (isLb() ? LBK : 1))); haptic(); refreshSheet(); };
 A.mzKgSkip = () => { mz.a.goalKg = null; mzGo(); };
-const mzProfile = () => { const { prot, fat, ...a } = mz.a; return { ...a, prot: 'auto', fat: 'auto', goalPct: 0, goal: a.goal || 'keep', rate: a.goal === 'keep' ? null : a.rate }; };
+const mzProfile = () => { const { prot, fat, ...a } = mz.a; return { ...a, prot: 'auto', fat: 'auto', goalPct: 0, goal: a.goal || 'keep', rate: a.goal === 'keep' || a.goal === 'recomp' ? null : a.rate, ...pfKeep() }; };
 A.mzSave = () => {
   const pr = mzProfile(), r = E.macros(macroParams(pr));
   S.nutri.profile = pr; S.nutri.targets = { kcal: r.kcal, p: r.p, c: r.c, f: r.f, fib: r.fib }; save(); closeSheet();
@@ -3968,7 +3956,7 @@ A.macroReset = async () => {
   if (!v) return;
   S.nutri.profile = null; S.nutri.targets = null; save(); closeSheet(); render(); haptic(); toast(t('qzResetDone'));
 };
-A.useTargets = () => { const r = calcMacros(); if (!r) { toast(t('needBirth')); return; } S.nutri.profile = { ...cp }; S.nutri.targets = { kcal: r.kcal, p: r.p, c: r.c, f: r.f, fib: r.fib }; save(); closeSheet(); render(); haptic(); toast(t('targetsSaved')); };
+A.useTargets = () => { const r = calcMacros(); if (!r) { toast(t('needBirth')); return; } S.nutri.profile = { ...pfKeep(), ...cp }; S.nutri.targets = { kcal: r.kcal, p: r.p, c: r.c, f: r.f, fib: r.fib }; save(); closeSheet(); render(); haptic(); toast(t('targetsSaved')); };
 
 // ================= Compléments (v1.19) =================
 // Guide (classement prouvé / prometteur / peu de preuves / à éviter, prix, risques) et questionnaire personnalisé
@@ -4795,7 +4783,7 @@ function settingsHtml() {
     ${ic2 !== 'match' ? `<div class="frow col-f"><div class="swatches">${ICONS.map(([c, l]) => `<button class="sw${ic2 === c ? ' on' : ''}${c === '#FFFFFF' ? ' sw-light' : ''}" style="--sw:${c}" data-a="setIconColor" data-k="${c}" aria-label="${t(l)}">${ic2 === c ? ic.check : ''}</button>`).join('')}<button class="sw sw-custom${iCustom ? ' on' : ''}" style="--sw:${iCustom ? ic2 : '#888'}" data-a="pickColor" data-k="iconColor" aria-label="${t('accCustom')}">${iCustom ? ic.check : ic.plus}</button></div></div>` : ''}</div><div class="group top">${row({ title: `<span class="acc">${t('iconHome')}</span>`, a: 'iconHelp', chev: true })}</div><p class="foot">${t('iconFoot2')}</p>`;
   if (M3.can3d()) h += '<!--P:look-->' + sec(t('m3Sec')) + `<div class="group"><label class="frow"><span>${t('m3Set')}</span><input type="checkbox" switch class="switch" data-c="set3d"${st.mv3d !== false ? ' checked' : ''}></label></div><p class="foot">${t('m3Foot')}</p>`; // v2.5
   h += '<!--P:look-->' + sec(t('seaSec')) + `<div class="group">${seasonRows()}<label class="frow"><span>${t('seaBannerSet')}</span><input type="checkbox" switch class="switch" data-c="setSeaBanner"${st.seaBanner !== false ? ' checked' : ''}></label></div><p class="foot">${t('seaFoot2')}</p>`; // v1.36, v1.37
-  h += '<!--P:track-->' + sec(t('trackSec')) + `<div class="group"><label class="frow"><span>${t('formSet')}</span><input type="checkbox" switch class="switch" data-c="setForm"${st.form !== false ? ' checked' : ''}></label><label class="frow"><span>${t('mchSet')}</span><input type="checkbox" switch class="switch" data-c="setMch"${st.mch !== false ? ' checked' : ''}></label><label class="frow"><span>${t('waterSet')}</span><input type="checkbox" switch class="switch" data-c="setWater"${st.water !== false ? ' checked' : ''}></label></div><p class="foot">${t('trackFoot')}</p>`; // v1.37
+  h += '<!--P:track-->' + sec(t('trackSec')) + `<div class="group"><label class="frow"><span>${t('formSet')}</span><input type="checkbox" switch class="switch" data-c="setForm"${st.form !== false ? ' checked' : ''}></label><label class="frow"><span>${t('mchSet')}</span><input type="checkbox" switch class="switch" data-c="setMch"${st.mch !== false ? ' checked' : ''}></label><label class="frow"><span>${t('sigSet')}</span><input type="checkbox" switch class="switch" data-c="setSig"${st.sig !== false ? ' checked' : ''}></label><label class="frow"><span>${t('hlTilesSet')}</span><input type="checkbox" switch class="switch" data-c="setHlTiles"${st.hlTiles !== false ? ' checked' : ''}></label><label class="frow"><span>${t('waterSet')}</span><input type="checkbox" switch class="switch" data-c="setWater"${st.water !== false ? ' checked' : ''}></label></div><p class="foot">${t('trackFoot')}</p>`; // v1.37
   h += '<!--P:device-->' + sec(t('language')) + `<div class="group"><div class="frow">${seg('setLang', st.lang, [['fr', 'Français'], ['en', 'English'], ['it', 'Italiano']])}</div></div>`;
   const fixed = st.rest !== 'auto';
   h += '<!--P:session-->' + sec(t('timer')) + `<div class="group"><label class="frow"><span>${t('defaultRest')}</span><input type="checkbox" switch class="switch" data-c="setRestOn"${fixed ? ' checked' : ''}></label>
@@ -4857,7 +4845,8 @@ try { Object.keys(localStorage).filter(k => k.startsWith('raptorgym.carnet')).fo
 const readLvl = () => S.quizA?.lvl || S.reading?.lvl || (S.workouts.length < 20 ? 'b' : 'i');
 function readProfile() {
   const su = S.suppA;
-  return { lvl: readLvl(), goal: S.quizA?.goal || null, nut: S.nutri.targets ? S.nutri.profile?.goal || 'keep' : null,
+  return { lvl: readLvl(), goal: S.quizA?.goal || null, nut: S.nutri.targets ? S.nutri.profile?.goal || 'keep' : null, // 'recomp' : voir reading.js
+   
     suppGoals: su?.goals || [], supps: su ? suppAdvice(su).yes.map(x => x.id) : [], diet: su?.diet || null, prio: S.settings.prio || [], gear: gearSet() ? S.settings.gear : null };
 }
 function readState() {
@@ -4912,7 +4901,7 @@ function vSettings() {
   html.split(/<!--P:(\w+)-->/).forEach((chunk, i, a) => { if (i % 2 === 0 && i > 0) pages[a[i - 1]] = (pages[a[i - 1]] || '') + chunk; });
   if (setSub && !pages[setSub]) setSub = null;
   if (!setSub) {
-    return `<header class="lt"><h1>${esc(t('settings'))}</h1></header><div class="set-page">${profHtml()}<div class="group set-hub">${SET_PAGES.map(([k, l, i, sub]) => row({ title: `<span class="row-ic">${i()}</span>${t(l)}`, sub: esc(sub()), a: 'setOpen', data: { k }, chev: true })).join('')}</div></div>`;
+    return `<header class="lt"><h1>${esc(t('settings'))}</h1></header><div class="set-page">${profHtml()}<div class="group set-me">${row({ title: `<span class="row-ic">${ic.avatar}</span>${t('pfTitle')}`, sub: esc(t('pfRow')), a: 'profileOpen', chev: true })}${row({ title: `<span class="row-ic">${ic.heart}</span>${t('hlTitle')}`, sub: hlSub(), a: 'healthOpen', chev: true })}</div><div class="group set-hub">${SET_PAGES.map(([k, l, i, sub]) => row({ title: `<span class="row-ic">${i()}</span>${t(l)}`, sub: esc(sub()), a: 'setOpen', data: { k }, chev: true })).join('')}</div></div>`;
   }
   const pg = SET_PAGES.find(x => x[0] === setSub);
   return `<header class="lt set-lt"><button class="txt acc" data-a="setOpen" data-k="">${ic.left}<span>${t('settings')}</span></button></header><h1 class="set-h1">${esc(t(pg[1]))}</h1><div class="set-page">${pages[setSub]}</div>`;
@@ -4995,7 +4984,7 @@ A.iconLink = async d => {
 function lookCard(k) {
   const L = LOOKS[k], dark = L.force ? L.force === 'dark' : document.documentElement.classList.contains('dark');
   const P = k === 'classic' ? (dark ? { '--bg': '#000', '--card': '#1c1c1e', '--label': '#fff' } : { '--bg': '#f2f2f7', '--card': '#fff', '--label': '#000' }) : (L[dark ? 'dark' : 'light'] || L.dark || L.light);
-  const ac = k === 'classic' ? S.settings.accent : L.acc[dark ? 1 : 0], on = Array.isArray(L.onacc) ? L.onacc[dark ? 1 : 0] : (L.onacc || '#fff');
+  const ac = k === 'classic' ? S.settings.accent : accOf(k, dark), on = Array.isArray(L.onacc) ? L.onacc[dark ? 1 : 0] : (L.onacc || '#fff');
   const r = k === 'classic' ? 10 : Math.min(L.lr, 12), rb = k === 'classic' ? 99 : Math.min(L.lb, 12);
   const lt = !dark && L.light, tr = L.tr && glassLv() ? L.tr[glassLv() - 1] : 100;
   return `<button class="lk${curLook() === k ? ' on' : ''}" data-a="setLook" data-k="${k}" style="--lkb:${P['--bg']};background:${P['--bg']};color:${P['--label']};font-family:${k === 'classic' ? 'inherit' : L.font.replace(/"/g, "'")}">
@@ -5006,7 +4995,10 @@ function lookCard(k) {
 const glassRow = () => { const can = !!LOOKS[curLook()].tr; return sec(t('glassSec')) + `<div class="group"><div class="frow col-f"><span>${t('glassSet')}</span><div class="seg tr-seg${can ? '' : ' dis'}">${[0, 1, 2].map(i => `<button class="${(can ? glassLv() : 0) === i ? 'on' : ''}" data-a="setGlass" data-k="${i}">${t('glass' + i)}</button>`).join('')}</div></div></div><p class="foot">${t(can ? 'glassFoot' : 'glassNo')}</p>`; };
 A.setGlass = d => { S.settings.glass = +d.k; save(); applyTheme(); haptic(); render(); if (sheets.length) refreshSheet(); };
 const lookSection = () => sec(t('lookSec')) + `<div class="lk-grid">${LOOK_ORDER.map(lookCard).join('')}</div>` +
-  (curLook() === 'classic' ? '' : `<div class="group top"><label class="frow"><span>${t('lookAccSet')}</span><input type="checkbox" switch class="switch" data-c="setLookAcc"${S.settings.lookAcc !== false ? ' checked' : ''}></label></div><p class="foot">${t('lookAccFoot')}</p>`) + `<p class="foot">${t('lookFoot')}</p>` + glassRow();
+  (curLook() === 'classic' ? '' : `<div class="group top"><label class="frow"><span>${t('lookAccSet')}</span><input type="checkbox" switch class="switch" data-c="setLookAcc"${S.settings.lookAcc !== false ? ' checked' : ''}></label>${curLook() === 'iris' && S.settings.lookAcc !== false ? `<div class="frow col-f"><span>${t('irisAcc')}</span><div class="ir-acc">${Object.entries(LOOKS.iris.accs).map(([k, c]) => `<button class="${irisAcc() === k ? 'on' : ''}" data-a="setIrisAcc" data-k="${k}"><i style="background:${c[document.documentElement.classList.contains('dark') ? 1 : 0]}"></i>${t('irisAcc_' + k)}</button>`).join('')}</div></div>` : ''}</div><p class="foot">${t('lookAccFoot')}</p>` + fadeRow()) + `<p class="foot">${t('lookFoot')}</p>` + glassRow();
+const fadeRow = () => sec(t('fadeSec')) + `<div class="group"><div class="frow col-f"><span>${t('fadeSet')}</span><div class="seg fd-seg">${[0, 1, 2].map(i => `<button class="${fadeLv() === i ? 'on' : ''}" data-a="setFade" data-k="${i}">${t('fade' + i)}</button>`).join('')}</div></div></div><p class="foot">${t('fadeFoot')}</p>`;
+A.setFade = d => { S.settings.fade = +d.k; save(); applyTheme(); haptic(); render(); if (sheets.length) refreshSheet(); };
+A.setIrisAcc = d => { S.settings.irisAcc = d.k; save(); applyTheme(); applyHalo(); haptic(); render(); if (sheets.length) refreshSheet(); };
 A.setLook = d => { S.settings.look = d.k; save(); applyTheme(); applyHalo(); haptic(); render(); if (sheets.length) refreshSheet(); };
 C.setLookAcc = (d, el) => { S.settings.lookAcc = el.checked; save(); applyTheme(); applyHalo(); haptic(); render(); };
 A.setTheme = d => { S.settings.theme = d.k; save(); applyTheme(); refreshSheet(); };
@@ -5363,7 +5355,7 @@ A.rxLog = () => {
   const r = rxGet(rx.id), k = rx.parts, r1 = v => Math.round(v * k * 10) / 10;
   const it = { name: rxName(r) + (k !== 1 ? ` (${t('rxPartsN', nf(k, 1))})` : ''), g: Math.round(r.g * k), kcal: r1(r.tot.kcal), p: r1(r.tot.p), c: r1(r.tot.c), f: r1(r.tot.f), fib: r1(r.tot.fib), rx: r.id };
   if (r.mi && r.items.every(x => MC.itemMicros(x))) it.mi = r.mi.map(v => Math.round(v * k * 1000) / 1000);
-  (S.nutri.log[nDay] ||= []).push(it); save(); closeAll(); render(); haptic(); toast(t('rxLogged'));
+  addLog([it], fs.meal && sheets.length > 1 ? fs.meal : r.t === 'bf' || r.t === 'snack' ? r.t : mealNow()); save(); closeAll(); render(); haptic(); toast(t('rxLogged'));
 };
 A.rxSave = () => {
   const r = rxGet(rx.id), k = rx.parts;
@@ -5517,10 +5509,10 @@ const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else 
 const canPush = () => canNotif() && 'PushManager' in window;
 const hm2m = x => { const [h, m] = String(x).split(':').map(Number); return h * 60 + m; };
 const m2hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-const PUSH_DEF = () => ({ on: false, session: { on: true, time: '18:00', days: null }, breakfast: { on: true, time: '08:00' }, lunch: { on: true, time: '12:30' }, snack: { on: false, time: '16:30' }, dinner: { on: true, time: '19:30' }, water: { on: false, from: '08:00', to: '21:00', n: 5 }, backup: { on: true, time: '18:00', day: 6 } });
+const PUSH_DEF = () => ({ on: false, session: { on: true, time: '18:00', days: null }, breakfast: { on: true, time: '08:00' }, lunch: { on: true, time: '12:30' }, snack: { on: false, time: '16:30' }, dinner: { on: true, time: '19:30' }, water: { on: false, from: '08:00', to: '21:00', n: 5 }, backup: { on: true, time: '18:00', day: 6 }, weigh: { on: true, time: '07:30' } });
 function pushS() {
   const d = PUSH_DEF(), s = S.settings.push || {}, o = { ...d, ...s };
-  ['session', 'breakfast', 'lunch', 'snack', 'dinner', 'water', 'backup'].forEach(k => { o[k] = { ...d[k], ...(s[k] || {}) }; });
+  ['session', 'breakfast', 'lunch', 'snack', 'dinner', 'water', 'backup', 'weigh'].forEach(k => { o[k] = { ...d[k], ...(s[k] || {}) }; });
   if (!o.session.days) o.session.days = [...(S.settings.remind?.days || [0, 2, 4])];
   if (!o.session.times || typeof o.session.times !== 'object') o.session.times = {};
   return o;
@@ -5545,6 +5537,7 @@ function pushReminders() {
   if (p.water.on) waterTimes(p.water).forEach(tm => r.push({ kind: 'water', time: tm, days: all, title: t('pushT_water'), body: t('pushB_water'), url: './?add=water' }));
   // v1.61 : sauvegarde, le jour choisi, seulement 14 jours après le dernier export (from) ; rien tant qu'il n'y a aucune séance
   if (p.backup.on && (S.lastBackup || S.workouts.length)) r.push({ kind: 'backup', time: p.backup.time, days: String(p.backup.day + 1), from: S.lastBackup ? dayKey(S.lastBackup + 14 * 864e5) : '', title: t('pushT_backup'), body: t('pushB_backup'), url: './?add=backup' });
+  if (p.weigh.on && wgDays().length && latestBw() > 0 && !curPause(true)) r.push({ kind: 'weigh', time: p.weigh.time, days: wgDays().map(i => i + 1).join(','), title: t('pushT_weigh'), body: t('pushB_weigh'), url: './?add=weigh' }); // v2.6
   return r;
 }
 const pushSub = () => pushActive() ? t('pushSubOn', pushReminders().length === 1 ? t('pushCount1') : t('pushCountN', pushReminders().length)) : t('pushSubOff');
@@ -5632,6 +5625,7 @@ function pushView() {
     if (p.session.on) h += `<div class="pad"><div class="rm-days">${RM_DAYS.map((_, i) => `<button class="rm-day${p.session.days.includes(i) ? ' on' : ''}" data-a="pushDay" data-i="${i}">${esc(dn(i))}</button>`).join('')}</div></div><div class="group">${p.session.days.map(i => `<label class="frow"><span>${esc(dl(i))}</span><input type="time" class="plain mono" value="${sessTime(p, i)}" data-c="pushDayTime" data-i="${i}"></label>`).join('')}</div>`;
     h += sec(t('pushMeals')) + `<div class="group">${PUSH_MEALS.map(k => `<label class="frow"><span>${t('push' + k[0].toUpperCase() + k.slice(1))}</span>${sw(k)}</label>${p[k].on ? tm(k, p[k].time) : ''}`).join('')}</div>`;
     h += sec(t('pushWater')) + `<div class="group"><label class="frow"><span>${t('pushWater')}</span>${sw('water')}</label>${p.water.on ? `<label class="frow"><span>${t('pushWaterFrom')}</span><input type="time" class="plain mono" value="${p.water.from}" data-c="pushWater" data-f="from"></label><label class="frow"><span>${t('pushWaterTo')}</span><input type="time" class="plain mono" value="${p.water.to}" data-c="pushWater" data-f="to"></label><label class="frow"><span>${t('pushWaterN')}</span><select class="plain" data-c="pushWater" data-f="n">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}"${+p.water.n === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}</div>`;
+    h += sec(t('wgTitle')) + `<div class="group"><label class="frow"><span>${t('wgNotif')}</span>${sw('weigh')}</label>${p.weigh.on ? tm('weigh', p.weigh.time) : ''}${row({ title: t('wgFreq'), sub: wgSub(), a: 'wgOpen', chev: true })}</div>`;
     h += sec(t('pushBackup')) + `<div class="group"><label class="frow"><span>${t('pushBackup')}</span>${sw('backup')}</label>${p.backup.on ? `<label class="frow"><span>${t('pushDayLab')}</span><select class="plain" data-c="pushBackupDay">${[0, 1, 2, 3, 4, 5, 6].map(i => `<option value="${i}"${p.backup.day === i ? ' selected' : ''}>${esc(dl(i))}</option>`).join('')}</select></label>${tm('backup', p.backup.time)}` : ''}</div><p class="foot">${t('pushBackupFoot')}</p>`;
     h += `<div class="pad top"><button class="btn-primary" data-a="pushTest">${ic.bell}<span>${t('pushTest')}</span></button></div>`;
   }
@@ -5673,6 +5667,7 @@ function pushGo(u) {
   if (!a) return;
   // v1.61 : iOS exige un toucher pour le partage, on ouvre donc Réglages → Données (bouton Exporter)
   if (a === 'backup') { closeAll(); tab = 'settings'; setSub = 'data'; window.scrollTo(0, 0); render(true); return; }
+  if (a === 'weigh') { progSeg = 'body'; questTab('progress', () => A.addBody()); return; } // v2.6
   nDay = dayKey(Date.now());
   if (a === 'water') questTab('nutrition'); else questTab('nutrition', () => A.addFood());
 }
@@ -5785,7 +5780,7 @@ function applyHalo() {
   // v1.53 : l'esthétique passe devant la saison (avant, en décembre, le halo de Noël masquait tout) et chaque onglet a ses couleurs
   const k = curSeason(), L = LOOKS[curLook()], T0 = HALO_TAB[tab] || HALO_TAB.workout;
   let a, b;
-  if (L.halos && lookAccOn()) [a, b] = L.halos[tab] || L.halo;
+  if (L.halos && lookAccOn()) [a, b] = curLook() === 'iris' && irisAcc() !== 'lav' ? ['var(--accent)', L.halo[1]] : L.halos[tab] || L.halo;
   else if (k) [a, b] = tab === 'workout' ? SEA_PAL[k] : [SEA_PAL[k][tab === 'nutrition' || tab === 'settings' ? 1 : 0], T0[0]];
   else [a, b] = T0;
   root.style.setProperty('--h1', a); root.style.setProperty('--h2', b);
@@ -6129,10 +6124,10 @@ A.stMet = d => { stM = d.k; haptic(); refreshSheet(); };
 function weekRings() {
   const tg = currentTargets(), ws = E.weekStart(keyToTs(nDay)), today = dayKey(Date.now());
   return `<div class="wr-row">${Array.from({ length: 7 }, (_, i) => {
-    const ts = ws + i * 864e5 + 3 * 36e5, k = dayKey(ts), log = S.nutri.log[k] || [], kc = sumLog(log).kcal, fut = k > today;
-    const p = tg && kc ? kc / tg.kcal : 0, cls = !log.length ? 'e' : !tg ? 'n' : p >= 0.9 && p <= 1.1 ? 'g' : p >= 0.75 && p <= 1.25 ? 'y' : 'r';
-    const r = 13, c = 2 * Math.PI * r;
-    return `<button class="wr${k === nDay ? ' on' : ''}${fut ? ' fut' : ''}" data-a="nDayGo" data-k="${k}"${fut ? ' disabled' : ''}><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="${r}" class="wr-bg"/><circle cx="16" cy="16" r="${r}" class="wr-fg ${cls}" stroke-dasharray="${f1(c * Math.min(1, p || (log.length ? 1 : 0)))} ${f1(c)}"/></svg><small>${esc(new Date(ts).toLocaleDateString(loc(), { weekday: 'narrow' }))}</small></button>`;
+    const ts = ws + i * 864e5 + 3 * 36e5, k = dayKey(ts), log = S.nutri.log[k] || [], tot = sumLog(log), fut = k > today, p = tg ? tot.kcal / tg.kcal : 0;
+    // v2.6 : macros et calories dans chaque rond (donut, ou 4 anneaux si c'est l'affichage choisi) ; coche = calories à ± 10 % de l'objectif
+    const good = tg && p >= 0.9 && p <= 1.1, g2 = tg || { kcal: tot.kcal || 1, p: tot.p || 1, c: tot.c || 1, f: tot.f || 1 };
+    return `<button class="wr${k === nDay ? ' on' : ''}${fut ? ' fut' : ''}" data-a="nDayGo" data-k="${k}"${fut ? ' disabled' : ''} aria-label="${esc(dStr(ts, { weekday: 'long' }))} : ${nf(tot.kcal, 0)} kcal"><span class="mv-w">${macRing(tot, g2, macViz() === 'rings' ? 'rings' : 'donut', true)}${good && macViz() !== 'rings' ? `<i>${ic.check}</i>` : ''}</span><small>${esc(new Date(ts).toLocaleDateString(loc(), { weekday: 'narrow' }))}</small></button>`;
   }).join('')}</div>`;
 }
 A.nDayGo = d => { if (d.k > dayKey(Date.now())) return; nDay = d.k; haptic(); render(); };
@@ -6568,8 +6563,7 @@ C.aiGUn = (d, el) => { const x = fs.ai?.items?.[+d.k]; if (x) applyQty(x, rowQty
 A.aiDel = d => { fs.ai.items.splice(+d.k, 1); refreshSheet(); };
 C.aiLab = (d, el) => { if (!fs.ai?.lab) return; const v = pn(el.value); fs.ai.lab[d.k] = v === '' ? null : v; };
 A.aiAdd = () => {
-  const log = (S.nutri.log[nDay] ||= []);
-  fs.ai.items.forEach(x => log.push(aiItem(x)));
+  addLog(fs.ai.items.map(aiItem));
   save(); closeSheet(); render(); haptic(); toast(t('aiAdded'));
 };
 const labFood = x => ({ name: { fr: x.name || '' }, u: x.serving, prod: 1 });
@@ -6578,7 +6572,7 @@ A.aiLabAdd = () => {
   const x = fs.ai.lab, n = +pn($('aiLabG')?.value) || 0, un = $('aiLabUn')?.value || 'g', g = un === 'g' ? n : E.qtyG(labFood(x), un, n);
   if ([x.kcal, x.p, x.c, x.f].some(v => v == null || v === '') || !g) { toast(t('enterValue')); return; }
   const k = g / 100, r = v => Math.round((+v || 0) * k * 10) / 10;
-  (S.nutri.log[nDay] ||= []).push({ name: x.brand ? `${x.name} (${x.brand})` : x.name, g, kcal: r(x.kcal), p: r(x.p), c: r(x.c), f: r(x.f), fib: r(x.fib), ai: 1 });
+  addLog([{ name: x.brand ? `${x.name} (${x.brand})` : x.name, g, kcal: r(x.kcal), p: r(x.p), c: r(x.c), f: r(x.f), fib: r(x.fib), ai: 1 }]);
   setUn(S.nutri.log[nDay].at(-1), un, n);
   save(); closeSheet(); render(); haptic(); toast(t('aiAdded'));
 };
@@ -6594,6 +6588,9 @@ function coachContext() {
   if (ws.length) lines.push('Last workouts: ' + ws.map(w => `${dayKey(w.start)} ${w.name}: ` + w.exercises.map(e => `${exById(e.exId).name.en} ${E.workSets(e).map(s => `${s.w}x${s.r}`).join(' ')}`).join('; ')).join(' || '));
   const rc = recovery().slice(0, 8);
   if (rc.length) lines.push('Estimated muscle recovery (rough estimate from sets done, not a measurement): ' + rc.map(x => `${x.m} ${x.pct}% (trained ${x.h} h ago, ready in ${x.wait} h)`).join(', ') + '.');
+  // v2.6 : sommeil, pas et cœur seulement si l'utilisateur l'a activé (Données Santé → « Les montrer au coach IA »)
+  const hx = S.health?.ai && hlDays(); if (hx) { const td = dayKey(Date.now()), av = k => HL.avg(hx, k, 7, td), l = [['steps', 'steps/day'], ['sleep', 'min of sleep/night'], ['hr', 'bpm resting heart rate'], ['hrv', 'ms HRV']].map(([k, u]) => { const v = av(k).v; return v > 0 ? `${Math.round(v)} ${u}` : ''; }).filter(Boolean); if (l.length) lines.push('Health data, 7-day averages: ' + l.join(', ') + '.'); }
+  const xs = Object.entries(S.exSet || {}); if (xs.length) lines.push('Rest / rep ranges the user chose personally (respect them): ' + xs.map(([id, x]) => `${exById(id)?.name?.en || id}${x.min != null ? ` ${x.min}-${x.max} reps` : ''}${x.rest != null ? ` rest ${x.rest}s` : ''}`).join(', ') + '.');
   return lines.join('\n');
 }
 // v1.43 : historique. S.aiChats = [{ id, ts, at, title, msgs }], S.aiCur = discussion affichée (null = nouvelle). Jamais exporté.
@@ -7112,7 +7109,7 @@ function weightTrendHtml(body) {
     const last7 = pts.filter(p => now - p.ts < 7 * 864e5), avg = (last7.length ? last7 : pts.slice(-3)).reduce((a, p) => a + +p.w, 0) / (last7.length || Math.min(3, pts.length));
     const pc = 100 * wk / avg, sign = wk > 0.05 ? '+' : wk < -0.05 ? '−' : '±';
     const goal = S.nutri.profile?.goal;
-    const hint = goal === 'lose' && wk > 0.1 ? t('trendHintLose') : goal === 'gain' && wk < -0.1 ? t('trendHintGain') : Math.abs(pc) > 1.2 ? t('trendHintFast') : '';
+    const hint = goal === 'lose' && wk > 0.1 ? t('trendHintLose') : goal === 'gain' && wk < -0.1 ? t('trendHintGain') : (goal === 'recomp' || goal === 'keep') && Math.abs(pc) > .35 ? t('trendHintKeep') : Math.abs(pc) > 1.2 ? t('trendHintFast') : '';
     h += `<div class="group top">${row({ title: t('trendTitle'), sub: t('trendSub', nf(avg, 1)) + (hint ? ' · ' + hint : ''), right: `<span class="mono ${Math.abs(wk) < 0.05 ? '' : 'acc'}">${sign}${kw(Math.abs(wk), 2)}/${t('trendWk')}</span>`, cls: 'wrap-sub' })}</div><p class="foot">${t('trendFoot')}</p>`;
   }
   const lb = [...body].reverse().find(b => bodyFat(b) != null);
@@ -7228,6 +7225,504 @@ A.rxAiGo = async () => {
   rxAi.busy = false; refreshSheet();
 };
 
+// ================= v2.6 : page « Ton profil » =================
+// Une seule page pour tout ce qui sert aux calculs, présentée comme la maquette : chaque changement est enregistré tout de suite.
+let pfD = null; // brouillon tant que le profil n'est pas complet (date de naissance, taille, poids)
+const pfKeep = () => { const o = S.nutri.profile || {}, x = {}; ['bf', 'steps'].forEach(k => { if (o[k]) x[k] = o[k]; }); return x; }; // gardés quand le calculateur ou le questionnaire refait le profil
+const pfCur = () => S.nutri.profile || pfD || (pfD = { sex: knownSex() || 'm', birth: '', height: null, weight: latestBw() || null, activity: 1.55, goal: 'keep', rate: null, goalPct: 0, prot: 'auto', fat: 'auto' });
+const pfFull = p => E.ageFromBirth(p.birth) != null && p.height >= 120 && p.weight >= 30;
+const pfSess = () => S.settings.wkGoal || (followedProgram() ? flameGoal() : null); // séances par semaine déclarées (ou celles du programme)
+const pfGoal = p => p.goal || (p.goalPct < 0 ? 'lose' : p.goalPct > 0 ? 'gain' : 'keep');
+function pfSave(o) {
+  const p = { ...pfCur(), ...o };
+  if (pfFull(p)) { S.nutri.profile = p; pfD = null; const r = E.macros(macroParams(p)); S.nutri.targets = { kcal: r.kcal, p: r.p, c: r.c, f: r.f, fib: r.fib }; } else if (S.nutri.profile) S.nutri.profile = p; else pfD = p;
+  save();
+}
+A.profileOpen = () => openSheet(profileView, { onClose: render, hub: true });
+const pxTile = (label, body, sub = '') => `<label class="px-t"><span class="px-l">${esc(label)}</span><span class="px-v">${body}</span>${sub ? `<small>${sub}</small>` : ''}</label>`;
+const pxIn = (f, v, u, ph = '–', mode = 'decimal') => `<input class="px-n" inputmode="${mode}" value="${v ?? ''}" placeholder="${ph}" data-in="pfW" data-c="pfNum" data-f="${f}" style="--w:${String(v || v === 0 ? v : ph).length}"><em>${u}</em>`;
+const pxChips = (list, a) => `<div class="px-chips">${list.map(([k, l, on]) => `<button class="chip${on ? ' on' : ''}" data-a="${a}" data-k="${k}">${esc(l)}</button>`).join('')}</div>`;
+const PF_STEPS = [4000, 6200, 8700, 11200, 14000];
+function profileView() {
+  const p = pfCur(), age = E.ageFromBirth(p.birth), full = pfFull(p), r = full ? E.macros(macroParams(p)) : null, g = pfGoal(p), lb = [...S.body].reverse().find(b => bodyFat(b) != null), est = lb && bodyFat(lb), sess = pfSess(), teen = age != null && age < 18;
+  let h = sheetHead(t('pfTitle'), '', doneBtn()) + '<div class="sheet-body px">';
+  const gaps = healthGaps(); if (gaps.length) h += gapCard(gaps, 'pf');
+  h += `<div class="px-g2">${pxTile(t('weight'), pxIn('weight', p.weight ? nw(p.weight) : '', uW()))}${pxTile(t('height'), pxIn('height', p.height || '', 'cm', '–', 'numeric'))}` +
+    `<label class="px-t"><span class="px-l">${t('pfAge')}</span><span class="px-v"><b class="px-n">${age ?? '–'}</b><em>${t('years')}</em></span><input class="px-birth mono" inputmode="numeric" autocomplete="bday" maxlength="10" placeholder="${t('birthPh')}" aria-label="${t('birthDate')}" value="${esc(isoToDmy(p.birth))}" data-in="birthIn" data-c="pfBirth"></label>` +
+    pxTile(t('pfFat'), pxIn('bf', p.bf ? nf(p.bf) : '', '%', est ? '≈ ' + nf(est, 0) : '–'), t(p.bf ? 'pfFatMe' : est ? 'pfFatEst' : 'pfFatOpt')) + '</div>';
+  h += `<div class="px-card"><span class="px-l">${t('pfSex')}</span>${pxChips([['m', t('male'), p.sex === 'm'], ['f', t('female'), p.sex === 'f']], 'pfSex')}</div>`;
+  h += `<div class="px-card"><span class="px-l">${t('pfSess')}</span><div class="px-nums">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button class="${n === sess ? 'on' : ''}" data-a="pfSess" data-k="${n}">${n}</button>`).join('')}</div></div>`;
+  h += `<div class="px-card"><span class="px-l">${t('pfSteps')}</span>${pxChips(PF_STEPS.map((s, i) => [s, t('pfSt' + i), p.steps > 0 && HL.stepLevel(p.steps) === i]), 'pfSteps')}<small>${p.activity ? t('pfAct', t('actN_' + String(p.activity).replace('.', '_')).toLowerCase(), nf(p.activity, 3)) : ''}</small></div>`;
+  h += `<div class="px-card"><span class="px-l">${t('pfLvl')}</span>${pxChips(['b', 'i', 'a'].map(k => [k, t('readLvl_' + k), readLvl() === k]), 'pfLvl')}${pxChips([['gym', L(GEAR.gym.name), (myGear() || []).includes('gym')], ['db', L(GEAR.db.name), myGear()?.includes('db') && !myGear().includes('gym')], ['body', t('pfBody'), !!myGear() && !myGear().some(k => k !== 'body')], ['more', t('pfGearMore'), false]], 'pfGear')}</div>`;
+  h += `<p class="px-h">${t('pfGoal')}</p><div class="px-opts">${[['gain', 'mzGain', 'pfGainSub', 'up2'], ['lose', 'mzLose', 'pfLoseSub', 'down2'], ['recomp', 'recomp', 'pfRecSub', 'swap'], ['keep', 'mzKeep', 'pfKeepSub', 'equal']].map(([k, n, s, i]) => `<button class="px-o${g === k ? ' on' : ''}" data-a="pfGoal" data-k="${k}" aria-pressed="${g === k}">${ic[i]}<span><b>${t(n)}</b><small>${t(s)}</small></span><i>${g === k ? ic.check : ''}</i></button>`).join('')}</div>`;
+  if (MZ_RATES[g]) h += `<div class="px-card"><span class="px-l">${t('pfRate')}</span>${pxChips(MZ_RATES[g].filter(x => !(teen && g === 'lose' && x[0] > 0.5)).map(x => [x[0], `${t(x[1])}${p.weight ? ' · ' + t('kgWeek', nf(p.weight * x[0] / 100, 2)) : ''}`, +p.rate === x[0]]), 'pfRate')}${teen && g === 'lose' ? `<small>${t('mzTeen')}</small>` : ''}</div>`;
+  if (r) h += `<div class="px-acc"><span class="px-l">${t('pfEst')}</span><p><b>${nf(r.kcal, 0)}</b><span>${t('pfCalc', nf(r.bmr, 0), nf(p.activity, 3), (r.kcal - r.tdee >= 0 ? '+ ' : '− ') + nf(Math.abs(r.kcal - r.tdee), 0))}</span></p><p class="mono">${t('protein')} ${r.p} g · ${t('carbs')} ${r.c} g · ${t('fat')} ${r.f} g</p></div>` + (g === 'recomp' ? `<p class="foot">${t('recompFoot')}</p>` : '') + planNotes(p, r, age);
+  else h += `<div class="px-acc off"><span class="px-l">${t('pfEst')}</span><p><b>–</b><span>${t('pfMiss')}</span></p></div>`;
+  h += `<div class="group top">${row({ title: `<span class="row-ic">${ic.heart}</span>${t('hlTitle')}`, sub: hlSub(), a: 'healthOpen', chev: true })}${row({ title: `<span class="row-ic">${ic.gauge}</span>${t('pfFine')}`, sub: t('pfFineSub'), a: 'pfFine', chev: true })}</div>`;
+  return h + `<p class="foot">${t('pfFoot')}</p></div>`;
+}
+const PF_LIM = { weight: [30, 250], height: [120, 230], bf: [3, 60] };
+C.pfNum = (d, el) => {
+  const v = d.f === 'weight' ? wIn(el.value) : pn(el.value), [a, b] = PF_LIM[d.f];
+  if (v === '' && d.f === 'bf') { const p = { ...pfCur() }; delete p.bf; if (S.nutri.profile) S.nutri.profile = p; else pfD = p; save(); } else if (!(v >= a && v <= b)) toast(t('pfBad')); else pfSave({ [d.f]: d.f === 'height' ? Math.round(v) : v });
+  refreshSheet();
+};
+I.pfW = (d, el) => el.style.setProperty('--w', Math.max(1, el.value.length));
+C.pfBirth = (d, el) => { const iso = el.value.trim() ? dmyToIso(el.value) : ''; if (iso == null) { toast(t('birthInvalid')); return; } if (iso) pfSave({ birth: iso }); refreshSheet(); };
+A.pfSex = d => { pfSave({ sex: d.k }); haptic(); refreshSheet(); };
+// Pas et séances donnent le niveau d'activité (mêmes repères que le calculateur)
+const pfAct = (steps, sess) => { const a = HL.actFrom(steps, sess); return a ? { activity: a } : {}; };
+A.pfSess = d => { S.settings.wkGoal = +d.k; (S.wkGoals = S.wkGoals || {})[E.weekStart(Date.now())] = flameGoal(); pfSave(pfAct(pfCur().steps, +d.k)); haptic(); refreshSheet(); };
+A.pfSteps = d => { pfSave({ steps: +d.k, ...pfAct(+d.k, pfSess()) }); haptic(); refreshSheet(); };
+A.pfLvl = d => { if (S.quizA) S.quizA.lvl = d.k; else S.reading = { ...S.reading, lvl: d.k }; save(); haptic(); refreshSheet(); };
+A.pfGear = d => { if (d.k === 'more') return A.gearOpen(); S.settings.gear = [d.k]; S.settings.gearAsked = true; save(); haptic(); refreshSheet(); };
+A.pfGoal = d => { const p = pfCur(); pfSave({ goal: d.k, goalPct: 0, rate: d.k === 'lose' ? (pfGoal(p) === 'lose' && p.rate) || 0.5 : d.k === 'gain' ? (pfGoal(p) === 'gain' && p.rate) || 0.25 : null, ...(d.k === pfGoal(p) ? {} : { goalKg: null }) }); haptic(); refreshSheet(); };
+A.pfRate = d => { pfSave({ rate: +d.k }); haptic(); refreshSheet(); };
+A.pfFine = () => A.openCalc({ form: 1, pre: pfCur() });
+
+// ================= v2.6 : données de l'app Santé =================
+// Pas de lecture en direct possible (HealthKit est fermé aux web apps) : fichier exporté par Santé, lu sur le téléphone (js/health.js), ou saisie à la main.
+// S.health = { days: { jour: {steps, kcal, basal, sleep, hr, hrv} }, h, fat, w: [{day, kg}], at, ign: {k: valeur refusée}, hush, ai }
+const hlS = () => S.health || (S.health = { days: {} });
+const hlDays = () => S.health?.days || {};
+const HL_K = [['steps', 'hlSteps', 'walk'], ['kcal', 'hlKcal', 'flame'], ['sleep', 'hlSleep', 'moon'], ['hr', 'hlHr', 'heart'], ['hrv', 'hlHrv', 'progress']];
+ic.walk = sv('<circle cx="13.2" cy="4.2" r="1.8"/><path d="M9 21l2.4-5.6M15.8 21l-1.6-4.4-3-3 .9-5.1M8 11.6l1.3-2.3 2.9-.8 2.2 2.6 2.6 1"/>');
+ic.mic = sv('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>');
+ic.lines = sv('<path d="M4 6.5h16M4 12h16M4 17.5h10"/>');
+ic.scale2 = sv('<rect x="3.5" y="4" width="17" height="16" rx="4"/><path d="M8 9.5a5.6 5.6 0 0 1 8 0l-2.2 2.3a2.6 2.6 0 0 0-3.6 0z"/>');
+const hm = m => `${Math.floor(m / 60)} h ${String(Math.round(m % 60)).padStart(2, '0')}`;
+const hlVal = (k, v) => k === 'sleep' ? hm(v) : nf(v, 0);
+const hlDay = (k, day) => { const x = hlDays()[day]; return x?.[k] || null; };
+function hlSub() { const n = healthGaps().length; return n ? `<span class="danger">${tn('hlGapN', n)}</span>` : S.health?.at ? t('hlAt', dStr(S.health.at, { day: 'numeric', month: 'long' })) : t('hlSub'); }
+// Ce qui est vraiment fait dans l'appli : pesées des 10 derniers jours, séances par semaine des 4 dernières semaines (rien pendant une pause)
+function realNow() {
+  const now = Date.now(), l = S.body.filter(b => +b.w > 0 && now - b.ts < 10 * 864e5), w = l.length ? l.reduce((a, b) => a + +b.w, 0) / l.length : null, pw = +S.nutri.profile?.weight || 0;
+  const old = S.workouts.some(x => now - x.start > 28 * 864e5), pz = curPause(false) || (S.pauses || []).some(p => (p.to ?? now) > now - 28 * 864e5);
+  return { w: w && (l.length > 1 || Math.abs(w - pw) >= 2) ? w : null, wn: l.length, sess: old && !pz ? S.workouts.filter(x => now - x.start < 28 * 864e5).length / 4 : null };
+}
+function healthGaps() {
+  const pr = S.nutri.profile; if (!pr || !pfFull(pr)) return [];
+  const pa = macroParams(pr), x = S.health || {};
+  return HL.compare({ pr, days: x.days || {}, h: x.h, fat: x.fat, real: realNow(), sess: S.settings.wkGoal || null, ign: x.ign || {}, today: dayKey(Date.now()), bmr: E.macros(pa).bmr });
+}
+// Objectif de calories avant / après correction
+function gapKcal(list) {
+  const pr = S.nutri.profile, k = p => E.macros(macroParams(p)).kcal, o = Object.assign({}, ...list.map(g => g.fix)); delete o.sess;
+  return [k(pr), k({ ...pr, ...o })];
+}
+const actNm = a => t('actN_' + String(a).replace('.', '_'));
+const gapVal = (g, v) => g.k === 'w' ? kw(v) : g.k === 'h' ? v + ' cm' : g.k === 'fat' ? nf(v) + ' %' : g.k === 'sess' ? t('hlPerWk', nf(v)) : v;
+const gapMine = g => g.k === 'act' ? (g.was ? t('hlStepsD', nf(g.was, 0)) : t('hlLevel', actNm(g.mine).toLowerCase())) : gapVal(g, g.mine);
+const gapReal = g => g.k === 'act' ? t('hlStepsD', nf(g.steps, 0)) : gapVal(g, g.real);
+const gapSig = l => l.map(g => g.k + Math.round(g.real * 10)).join();
+function gapCard(list, where) {
+  if (where !== 'pf' && S.health?.hush === gapSig(list)) return '';
+  const g = list[0], sub = t('hlGapLine', t('hlK_' + g.k).toLowerCase(), gapMine(g), gapReal(g)) + (list.length > 1 ? ' ' + tn('hlGapMore', list.length - 1) : '');
+  return where === 'pf' ? `<button class="px-gap" data-a="healthOpen">${ic.info}<span><b>${tn('hlGapN', list.length)}</b><small>${esc(sub)}</small></span>${ic.chev}</button>` : homeCard(ic.heart, tn('hlGapN', list.length), sub, t('see'), 'healthOpen', 'hlHush');
+}
+const gapHome = () => { const l = healthGaps(); return l.length ? gapCard(l, 'home') : ''; };
+A.hlHush = () => { hlS().hush = gapSig(healthGaps()); save(); render(); };
+A.healthOpen = () => openSheet(healthView, { onClose: render, hl: true, hub: true });
+let hlBusy = null; // import en cours : 0 à 1
+function healthView() {
+  const x = S.health || {}, gaps = healthGaps(), days = x.days || {}, today = dayKey(Date.now()), any = Object.keys(days).length;
+  let h = sheetHead(t('hlTitle'), '', doneBtn()) + '<div class="sheet-body px">';
+  if (gaps.length) {
+    const [a, b] = gapKcal(gaps);
+    h += `<p class="px-h">${t('hlGapH')}</p>` + gaps.map(g => `<div class="px-card hl-gap"><b>${t('hlK_' + g.k)}</b><div class="px-two"><span><small>${t('hlMine')}</small>${esc(gapMine(g))}</span><span class="n"><small>${t(['w', 'sess'].includes(g.k) ? 'hlSeenApp' : 'hlSeen')}</small>${esc(gapReal(g))}</span></div><small>${g.k === 'act' ? t(g.same ? 'hlActSame' : 'hlAct', actNm(g.mine).toLowerCase(), actNm(g.fix.activity ?? g.mine).toLowerCase(), g.n) + (g.tot ? ' ' + t('hlTot', nf(g.tot, 0)) : '') : g.k === 'w' ? tn('hlW', g.n || 1) : t('hlWhy_' + g.k)}</small><div class="px-btns"><button class="btn-primary sm" data-a="hlFix" data-k="${g.k}">${t('hlFix')}</button><button class="txt" data-a="hlKeep" data-k="${g.k}">${t('hlKeep')}</button></div></div>`).join('');
+    if (a !== b) h += `<div class="px-acc"><span class="px-l">${t('hlNewKcal')}</span><p><b>${nf(b, 0)}</b><span>${t('hlInstead', nf(a, 0))}</span></p></div>`;
+    if (gaps.length > 1) h += `<button class="btn-primary" data-a="hlFixAll">${ic.check}<span>${t('hlFixAll')}</span></button>`;
+  } else if (any && S.nutri.profile) h += `<div class="px-card hl-ok">${ic.check}<span>${t('hlAllOk')}</span></div>`;
+  if (any) {
+    h += `<p class="px-h">${t('hlAvgH')}</p><div class="px-g2">${HL_K.map(([k, l, i]) => { const m = HL.avg(days, k, 7, today); return `<div class="px-t">${ic[i]}<span class="px-v"><b>${m.v ? hlVal(k, m.v) : '–'}</b></span><small>${t(l)}</small></div>`; }).join('')}<button class="px-t add" data-a="hlAdd">${ic.plus}<small>${t('hlAddDay')}</small></button></div>`;
+  }
+  const nw2 = (x.w || []).filter(w => !S.body.some(b => +b.w > 0 && dayKey(b.ts) === w.day));
+  if (nw2.length) h += `<button class="btn-tinted" data-a="hlWeights">${ic.scale2}<span>${tn('hlAddW', nw2.length)}</span></button>`;
+  h += `<p class="px-h">${t('hlImpH')}</p><div class="px-card"><p>${t('hlHonest')}</p><ol class="hl-ol">${[1, 2, 3].map(i => `<li>${t('hlHow' + i)}</li>`).join('')}</ol>`;
+  h += hlBusy != null ? `<div class="mbar-track"><div class="mbar-fill kc" id="hlBar" style="width:${Math.round(hlBusy * 100)}%"></div></div><small id="hlPct">${t('hlReading', Math.round(hlBusy * 100))}</small>` : `<label class="btn-primary">${ic.upload}<span>${t('hlPick')}</span><input type="file" accept=".zip,.xml,application/zip,text/xml,application/xml" data-c="hlFile" hidden></label>`;
+  h += `</div>${any ? '' : `<button class="btn-tinted" data-a="hlAdd">${ic.edit}<span>${t('hlManual')}</span></button>`}<p class="foot">${t('hlPriv')}</p>`;
+  if (any) h += `<div class="group">${aiReady() ? `<label class="frow"><span>${t('hlAi')}</span><input type="checkbox" switch class="switch" data-c="hlAi"${x.ai ? ' checked' : ''}></label>` : ''}${row({ title: `<span class="danger">${t('hlErase')}</span>`, a: 'hlErase' })}</div>${aiReady() ? `<p class="foot">${t('hlAiFoot')}</p>` : ''}`;
+  return h + `<p class="foot">${t('hlFoot')}</p></div>`;
+}
+function hlApply(list) {
+  const o = Object.assign({}, ...list.map(g => g.fix)), was = S.nutri.profile && E.macros(macroParams(S.nutri.profile)).kcal;
+  if (o.sess) { S.settings.wkGoal = o.sess; (S.wkGoals = S.wkGoals || {})[E.weekStart(Date.now())] = flameGoal(); delete o.sess; if (o.activity == null && S.nutri.profile?.steps) Object.assign(o, pfAct(S.nutri.profile.steps, S.settings.wkGoal)); }
+  pfSave(o); if (S.health) delete S.health.hush; save(); haptic(); sheets.forEach((_, i) => refreshSheet(i));
+  const now = E.macros(macroParams(S.nutri.profile)).kcal; toast(now !== was ? t('hlFixedK', nf(was, 0), nf(now, 0)) : t('hlFixed'));
+}
+A.hlFix = d => hlApply(healthGaps().filter(g => g.k === d.k));
+A.hlFixAll = () => hlApply(healthGaps());
+A.hlKeep = d => { const g = healthGaps().find(x => x.k === d.k); if (!g) return; (hlS().ign ||= {})[g.k] = g.real; save(); haptic(); sheets.forEach((_, i) => refreshSheet(i)); };
+C.hlFile = async (d, el) => {
+  const f = el.files?.[0]; if (!f || hlBusy != null) return;
+  hlBusy = 0; refreshSheet();
+  try {
+    const r = await HL.read(f, { onProgress: p => { hlBusy = p; const b = $('hlBar'), s = $('hlPct'); if (b) b.style.width = Math.round(p * 100) + '%'; if (s) s.textContent = t('hlReading', Math.round(p * 100)); } }), x = hlS(), from = dayKey(Date.now() - 62 * 864e5);
+    Object.entries(r.days).forEach(([k, v]) => { x.days[k] = { ...x.days[k], ...v }; }); Object.keys(x.days).forEach(k => { if (k < from) delete x.days[k]; });
+    x.h = r.h || x.h || null; x.fat = r.fat || x.fat || null; x.w = r.weights; x.at = Date.now(); delete x.hush; save();
+    toast(tn('hlDone', Object.keys(r.days).length)); haptic();
+  } catch (e) { toast(t({ format: 'hlErrF', noxml: 'hlErrF', empty: 'hlErrE', old: 'hlErrO' }[e.message] || 'hlErrX')); }
+  hlBusy = null; const i = sheets.findLastIndex(s => s.hl); if (i >= 0) refreshSheet(i); else render();
+};
+A.hlWeights = () => { const l = (S.health.w || []).filter(w => !S.body.some(b => +b.w > 0 && dayKey(b.ts) === w.day)); l.forEach(w => S.body.push({ id: uid(), ts: keyToTs(w.day) + 8 * 36e5, w: w.kg, waist: '', chest: '', arm: '', thigh: '', neck: '', hips: '' })); S.body.sort((a, b) => a.ts - b.ts); save(); haptic(); toast(tn('hlWAdded', l.length)); refreshSheet(); };
+C.hlAi = (d, el) => { hlS().ai = el.checked; save(); haptic(); };
+A.hlErase = async () => { if (!await ask(t('hlErase'), t('hlEraseMsg'), [{ label: t('cancel'), value: 0, style: 'cancel' }, { label: t('delete'), value: 1, style: 'destructive' }])) return; delete S.health; save(); haptic(); refreshSheet(); };
+// Saisie à la main d'un jour
+let hlA = null;
+A.hlAdd = d => { hlA = { day: d?.day || dayKey(Date.now()), focus: d?.k || '' }; openSheet(hlAddView, { onClose: render, dirty: w => [...w.querySelectorAll('[data-hl]')].some(e => e.value !== e.defaultValue), after: w => { if (hlA?.focus) w.querySelector(`[data-hl="${hlA.focus}"]`)?.focus(); } }); };
+function hlAddView() {
+  const v = hlDays()[hlA.day] || {}, td = dayKey(Date.now()), yd = dayKey(Date.now() - 864e5), f = (k, l, u, val, mode = 'numeric') => `<label class="frow"><span>${t(l)}</span><span><input class="num mono" inputmode="${mode}" data-hl="${k}" value="${val ?? ''}" placeholder="–"> ${u}</span></label>`;
+  return sheetHead(t('hlAddDay'), cancelBtn(), `<button class="txt bold" data-a="hlAddSave">${t('save')}</button>`) + `<div class="sheet-body">${[yd, td].includes(hlA.day) ? `<div class="pad top"><div class="seg">${[[yd, t('yesterday')], [td, t('today')]].map(([k, l]) => `<button class="${hlA.day === k ? 'on' : ''}" data-a="hlAddDayGo" data-k="${k}">${l}</button>`).join('')}</div></div>` : `<p class="foot center">${esc(dStr(new Date(hlA.day + 'T12:00').getTime(), { weekday: 'long', day: 'numeric', month: 'long' }))}</p>`}
+    <div class="group top">${f('steps', 'hlSteps', t('hlStU'), v.steps)}${f('kcal', 'hlKcal', 'kcal', v.kcal)}</div>
+    <div class="group top"><label class="frow"><span>${t('hlSleep')}</span><span><input class="num mono hl-s" inputmode="numeric" data-hl="sleep" value="${v.sleep ? Math.floor(v.sleep / 60) : ''}" placeholder="–" aria-label="${t('hlHours')}"> h <input class="num mono hl-s" inputmode="numeric" data-hl="sleepM" value="${v.sleep ? v.sleep % 60 : ''}" placeholder="00" aria-label="min"> min</span></label></div><p class="foot">${t('hlSleepFoot')}</p>
+    <div class="group top">${f('hr', 'hlHr', 'bpm', v.hr)}${f('hrv', 'hlHrv', 'ms', v.hrv)}</div><p class="foot">${t('hlWhere')}</p></div>`;
+}
+A.hlAddDayGo = d => { hlA.day = d.k; hlA.focus = ''; haptic(); refreshSheet(); };
+const HL_LIM = { steps: [1, 100000], kcal: [1, 9000], sleep: [30, 1200], hr: [25, 150], hrv: [3, 300] };
+A.hlAddSave = () => {
+  const w = sheets.at(-1).wrap, g = k => +pn(w.querySelector(`[data-hl="${k}"]`).value) || 0, v = { steps: g('steps'), kcal: g('kcal'), sleep: g('sleep') * 60 + g('sleepM'), hr: g('hr'), hrv: g('hrv') }, x = hlS(), o = { ...x.days[hlA.day] };
+  for (const [k, n] of Object.entries(v)) { if (!n) { delete o[k]; continue; } const [a, b] = HL_LIM[k]; if (n < a || n > b) { toast(t('hlBad', t({ steps: 'hlSteps', kcal: 'hlKcal', sleep: 'hlSleep', hr: 'hlHr', hrv: 'hlHrv' }[k]))); return; } o[k] = Math.round(n); }
+  if (Object.keys(o).length) x.days[hlA.day] = o; else delete x.days[hlA.day];
+  save(); closeSheet(); haptic();
+};
+
+// ================= v2.6 : Nutrition (donut, ronds ou barres ; conseil du moment ; mesures du jour ; repas) =================
+const MV_MODES = ['donut', 'rings', 'bars'];
+const macViz = () => MV_MODES.includes(S.settings.macViz) ? S.settings.macViz : 'donut';
+const MK4 = { p: 4, c: 4, f: 9 };
+// Donut : le tour complet = l'objectif de calories ; chaque macro prend la place de ses calories. Ronds : un anneau par objectif.
+function macRing(tot, tg, mode, small) {
+  const S0 = small ? 40 : 160, sw = small ? (mode === 'rings' ? 3.1 : 6) : (mode === 'rings' ? 11 : 17), c0 = S0 / 2, seg = (r, a, len, col, cap) => { const C = 2 * Math.PI * r; return len > 0 ? `<circle cx="${c0}" cy="${c0}" r="${f1(r)}" stroke="${col}" stroke-width="${sw}" stroke-dasharray="${(len * C).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-a * C).toFixed(2)}"${cap ? ' stroke-linecap="round"' : ''}/>` : ''; };
+  let g = '';
+  if (mode === 'rings') {
+    const gap = small ? .7 : 4; let r = c0 - sw / 2 - (small ? .5 : 1);
+    for (const [k, col] of [['kcal', 'var(--m-kcal2)'], ['p', 'var(--m-p)'], ['c', 'var(--m-c)'], ['f', 'var(--m-f)']]) { g += `<circle cx="${c0}" cy="${c0}" r="${f1(r)}" stroke="${col}" stroke-opacity=".17" stroke-width="${sw}"/>` + seg(r, 0, Math.min(1, tg[k] ? tot[k] / tg[k] : 0), col, true); r -= sw + gap; }
+  } else {
+    const r = c0 - sw / 2 - (small ? .5 : 1), ks = ['p', 'f', 'c'], kc = ks.map(k => tot[k] * MK4[k]), sum = kc.reduce((a, b) => a + b, 0) || 1, fill = Math.min(1, tot.kcal / tg.kcal), n = kc.filter(x => x > 0).length, gp = n > 1 ? (small ? .02 : .008) : 0; let a = 0;
+    g += `<circle cx="${c0}" cy="${c0}" r="${f1(r)}" stroke="var(--ring-bg, var(--fill))" stroke-width="${sw}"/>`;
+    ks.forEach((k, i) => { const len = kc[i] / sum * fill; g += seg(r, a, len > 2 * gp ? len - gp : len / 2, `var(--m-${k})`); a += len; });
+  }
+  return `<svg class="mv-svg" viewBox="0 0 ${S0} ${S0}" aria-hidden="true">${g}</svg>`;
+}
+const mvIc = { donut: sv('<path d="M12 4a8 8 0 1 1-7.7 5.8"/><path d="M12 4a8 8 0 0 0-5.3 2"/>'), rings: sv('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.3"/>'), bars: sv('<path d="M4 7h16M4 12h11M4 17h14"/>') };
+function macCard(tot, tg) {
+  const mode = tg ? macViz() : 'bars', left = tg ? Math.round(tg.kcal - tot.kcal) : 0;
+  let h = tg ? `<div class="mv-pick" role="group" aria-label="${t('mvPick')}">${MV_MODES.map(k => `<button class="${k === mode ? 'on' : ''}" data-a="macViz" data-k="${k}" aria-label="${t('mv_' + k)}" aria-pressed="${k === mode}">${mvIc[k]}</button>`).join('')}</div>` : '';
+  if (mode === 'bars') {
+    h += `<div class="kcal-big"><span class="mono">${nf(tot.kcal, 0)}</span><small>${tg ? ` / ${nf(tg.kcal, 0)} kcal · ${left < 0 ? t('kcalOver', nf(-left, 0)) : t('kcalLeft', nf(left, 0))}` : ' kcal'}</small></div>`;
+    if (tg) h += `<div class="mbar kc-bar"><div class="mbar-track"><div class="mbar-fill" style="width:${Math.min(100, 100 * tot.kcal / tg.kcal)}%;background:var(--m-kcal)"></div></div></div>`;
+    return h + MACROS.map(([k, l, col]) => mbar(t(l), tot[k], tg?.[k], col)).join('');
+  }
+  const leg = [...(mode === 'rings' ? [['kcal', 'kcal', 'var(--m-kcal2)', '']] : []), ...MACROS.map(([k, l, c]) => [k, t(l), c, ' g'])];
+  h += `<div class="mv${mode === 'rings' ? ' mv-rg' : ''}"><div class="mv-ring">${macRing(tot, tg, mode)}<div class="mv-c"><b>${nf(Math.abs(left), 0)}</b><span>${t(left < 0 ? 'mvOver' : 'mvLeft')}</span></div></div><div class="mv-leg">${leg.map(([k, l, c, u]) => `<div><i style="background:${c}"></i><span>${k === 'kcal' ? 'Kcal' : l}</span><em><b>${nf(tot[k], 0)}</b>/${nf(tg[k], 0)}${u}</em></div>`).join('')}</div></div>`;
+  return h + `<p class="mv-eat">${mode === 'rings' ? `${nf(Math.abs(left), 0)} ${t(left < 0 ? 'mvOver' : 'mvLeft')} · ` : ''}${t('mvEaten', nf(tot.kcal, 0), nf(tg.kcal, 0))}</p>`;
+}
+A.macViz = d => { S.settings.macViz = d.k; save(); haptic(); render(); };
+
+// ---- Conseil du moment (calculé ici, sans IA) ----
+function nutTip(tot, tg, log) {
+  const today = dayKey(Date.now()); if (!tg || nDay !== today) return '';
+  const h = new Date().getHours(), lp = Math.round(tg.p - tot.p), lk = Math.round(tg.kcal - tot.kcal), eat = log.some(x => !x.sup), r5 = x => Math.max(5, Math.round(x / 5) * 5);
+  if (!eat && h < 11) return '';
+  const meals = h < 11 ? 3 : h < 15 ? 2.5 : h < 18 ? 1.5 : 1, exp = h < 11 ? .15 : h < 15 ? .35 : h < 18 ? .5 : h < 21 ? .65 : .9;
+  let a, b;
+  if (lk < -0.1 * tg.kcal) { a = t('tipOver', nf(-lk, 0)); b = t('tipOverB'); }
+  else if (lp <= 8 && Math.abs(lk) <= .1 * tg.kcal) { a = t('tipOk'); b = t('tipOkB'); }
+  else if (lp > 8 && lk < 250) { a = t('tipLean', lp); b = t('tipLeanB'); }
+  else if (lp > 15 && tot.p / tg.p < exp) { a = t('tipLate', lp); b = lp > 45 && meals <= 1.5 ? t('tipLate2', r5(lp * .65), r5(lp * .35)) : meals > 1.5 ? t('tipLateN', r5(lp / Math.ceil(meals))) : t('tipLate1', r5(lp)); }
+  else if (lp > 8) { a = t('tipFine'); b = t('tipLeft', lp, nf(lk, 0)); }
+  else { a = t('tipProt'); b = t('tipProtB', nf(Math.max(0, lk), 0)); }
+  const p = pushS(), di = (new Date().getDay() + 6) % 7, tm = pushActive() && p.session.on && (p.session.days || []).includes(di) ? sessTime(p, di) : null, done = S.workouts.some(w => dayKey(w.start) === today);
+  const c = done ? t('tipDone') : tm && +tm.slice(0, 2) > h ? t('tipSess', tm) : '';
+  return `<button class="nt-tip" data-a="tipGo"><span class="nt-ic">${ic.spark}</span><span><b>${esc(a)}</b> ${esc(b)}${c ? ` <i>${esc(c)}</i>` : ''}</span></button>`;
+}
+// ---- Pas, kcal actives, sommeil, FC du jour affiché ----
+function dayTiles() {
+  if (S.settings.hlTiles === false) return '';
+  const x = hlDays()[nDay] || {};
+  return `<div class="dt-row">${HL_K.slice(0, 4).map(([k, l, i]) => `<button data-a="hlAdd" data-k="${k}" data-day="${nDay}" aria-label="${t(l)}">${ic[i]}<b>${x[k] ? hlVal(k, x[k]) : `<i class="dt-0">${ic.plus}</i>`}</b><small>${t('dt_' + k)}</small></button>`).join('')}</div>`;
+}
+A.tipGo = () => A.recIdeas({});
+C.setHlTiles = (d, el) => { S.settings.hlTiles = el.checked; save(); haptic(); };
+
+// ---- Repas : petit-déjeuner, déjeuner, collation, dîner (x.m ; les jours d'avant la 2.6 n'en ont pas et restent en une liste) ----
+const MEALS = ['bf', 'lunch', 'snack', 'dinner'];
+const mealNow = () => { const h = new Date().getHours() + new Date().getMinutes() / 60; return h < 4 ? 'dinner' : h < 10.75 ? 'bf' : h < 14.75 ? 'lunch' : h < 18 ? 'snack' : 'dinner'; };
+const addLog = (items, m = fs.meal || mealNow()) => { (S.nutri.log[nDay] ||= []).push(...items.map(x => ({ ...x, m }))); };
+const mealSel = (cls = '') => `<select class="meal-sel ${cls}" data-c="fsMeal" aria-label="${t('mealQ')}">${fs.jr && !fs.meal ? `<option value="" selected>${t('meal_none')}</option>` : ''}${MEALS.map(k => `<option value="${k}"${(fs.meal || (fs.jr ? '' : mealNow())) === k ? ' selected' : ''}>${t('meal_' + k)}</option>`).join('')}</select>`;
+C.fsMeal = (d, el) => { fs.meal = el.value; haptic(); refreshSheet(); };
+const jrRow = (x, k) => row({ title: esc(foodName(x)), sub: `<span class="mono">${x.g ? qtyTxt(x) + ' · ' : ''}${macroTxt(x)}</span>`, right: `<span class="mono">${nf(x.kcal, 0)} kcal</span>`, a: 'foodMenu', data: { k } });
+function journalHtml(log) {
+  const l = log.map((x, k) => ({ x, k }));
+  if (!log.some(x => x.m)) return l.map(o => jrRow(o.x, o.k)).join('');
+  return [...MEALS, ''].map(m => { const g = l.filter(o => (MEALS.includes(o.x.m) ? o.x.m : '') === m); if (!g.length) return ''; const s = sumLog(g.map(o => o.x));
+    return `<button class="jr-h" data-a="mealMenu" data-m="${m}"><span>${t(m ? 'meal_' + m : 'meal_none')}</span><small>${t('abP')} ${nf(s.p, 0)} g</small><b class="mono">${nf(s.kcal, 0)} kcal</b>${ic.more}</button>` + g.map(o => jrRow(o.x, o.k)).join(''); }).join('');
+}
+A.mealMenu = async d => {
+  const its = (S.nutri.log[nDay] || []).filter(x => (MEALS.includes(x.m) ? x.m : '') === d.m && !x.sup), nm = t(d.m ? 'meal_' + d.m : 'meal_none');
+  const v = await menu(nm, [...(d.m ? [{ label: t('mealAdd'), value: 'add' }] : []), ...(its.length ? [{ label: t('mealSave'), value: 'save' }, { label: t('mealMove'), value: 'move' }] : [])]);
+  if (v === 'add') { A.addFood({ m: d.m }); return; }
+  if (v === 'move') { const m = await menu(t('mealMove'), MEALS.filter(k => k !== d.m).map(k => ({ label: t('meal_' + k), value: k }))); if (!m) return; its.forEach(x => { x.m = m; }); save(); render(); haptic(); return; }
+  if (v !== 'save') return;
+  const a = await askText(t('mealNameQ'), { value: its.length === 1 ? foodName(its[0]) : '', msg: its.map(foodName).slice(0, 4).join(', ') }); const name = (a?.v ?? a ?? '').toString().trim(); if (!name) return;
+  (S.nutri.meals ||= []).unshift({ id: uid(), name: name.slice(0, 60), items: its.map(({ m, ...x }) => JSON.parse(JSON.stringify(x))) }); save(); haptic(); toast(t('mealSaved'));
+};
+
+// ---- Récents, favoris, mes repas, recettes (page « Ajouter un repas ») ----
+const fqKey = x => x.ref ? 'ref:' + x.ref : x.code ? 'code:' + x.code : x.rec ? 'rec:' + x.rec : '';
+function fqRecent(max = 15) {
+  const out = new Map();
+  for (const d of Object.keys(S.nutri.log || {}).sort().reverse().slice(0, 45)) { const l = S.nutri.log[d] || []; for (let i = l.length - 1; i >= 0; i--) { const x = l[i], k = !x.sup && x.g > 0 && fqKey(x); if (k && !out.has(k)) out.set(k, x); } if (out.size >= 60) break; }
+  return max ? [...out].slice(0, max) : [...out];
+}
+// Ligne prête à ajouter pour une clé : la dernière quantité mangée, sinon une portion
+function fqItem(key, rec = new Map(fqRecent(0))) {
+  if (rec.has(key)) { const { m, ...x } = rec.get(key); return x; }
+  const [k, ...r] = key.split(':'), v = r.join(':');
+  if (k === 'ref') { const f = FOODS.find(y => y.name.fr === v); return f ? foodItem(f, f.u || 100) : null; }
+  if (k === 'code') { const p = S.nutri.scanned?.[v]; if (!p) return null; const g = p.serving || 100, q = y => Math.round((+y || 0) * g) / 100; return { name: prodLabel(p), code: v, g, kcal: q(p.kcal), p: q(p.p), c: q(p.c), f: q(p.f), fib: q(p.fib) }; }
+  const c = REC(v); if (!c) return null; const f = recFood(c), g = Math.round(recWeight(c) / Math.max(1, c.parts || 1)), q = y => Math.round(y * g / 10) / 10; return { name: c.name, rec: v, g, kcal: q(f.kcal), p: q(f.p), c: q(f.c), f: q(f.f), fib: q(f.fib), ...(f.mi ? { mi: f.mi.map(y => r3(y * g / 100)) } : {}) };
+}
+const fqRow = (key, x) => `<div class="row fqr"><button class="fq-m" data-a="fqOpen" data-k="${esc(key)}"><span class="row-title">${esc(foodName(x))}</span><span class="row-sub mono">${qtyTxt(x)} · ${nf(x.kcal, 0)} kcal · ${t('abP')} ${nf(x.p, 0)}</span></button><button class="fq-add" data-a="fqAdd" data-k="${esc(key)}" aria-label="${t('add')} ${esc(foodName(x))}">${ic.plus}</button></div>`;
+function fqHtml() {
+  const tb = fs.tab || 'recent', rec = new Map(fqRecent(0)), seg = `<div class="chips fq-tabs">${[['recent', ic.clock], ['fav', ic.star], ['meals', ic.nutrition], ['recipes', ic.book]].map(([k, i]) => `<button class="chip${k === tb ? ' on' : ''}" data-a="fqTab" data-k="${k}">${i}${t('fq_' + k)}</button>`).join('')}</div>`;
+  let l = '';
+  if (tb === 'recent') l = fqRecent().map(([k, x]) => fqRow(k, x)).join('');
+  else if (tb === 'fav') l = (S.nutri.fav || []).map(k => { const x = fqItem(k, rec); return x ? fqRow(k, x) : ''; }).join('');
+  else if (tb === 'meals') l = (S.nutri.meals || []).map(m => { const s = sumLog(m.items); return `<div class="row fqr"><button class="fq-m" data-a="fqMeal" data-id="${m.id}"><span class="row-title">${esc(m.name)}</span><span class="row-sub">${tn('fqN', m.items.length)} · ${nf(s.kcal, 0)} kcal · ${t('abP')} ${nf(s.p, 0)}</span></button><button class="fq-add" data-a="fqMealAdd" data-id="${m.id}" aria-label="${t('add')} ${esc(m.name)}">${ic.plus}</button></div>`; }).join('');
+  else l = (S.nutri.recipes || []).slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).map(r => { const f = recFood(r); return row({ title: esc(r.name), sub: t('per100', nf(f.kcal, 0), nf(f.p), nf(f.c), nf(f.f)) + ' · ' + t('recWeightShort', nf(recWeight(r), 0)), a: 'recPick', data: { id: r.id }, chev: true }); }).join('') +
+    row({ title: `<span class="acc">${t('recNew')}</span>`, a: 'recNew' }) + row({ title: `<span class="acc">${t('rxIdeas')}</span>`, a: 'recIdeas' });
+  return seg + `<div class="group">${l || `<div class="empty">${t('fqNo_' + tb)}</div>`}</div>`;
+}
+const fqAdded = (n, kc) => { save(); haptic(); toast(t('fqAdded', t('meal_' + (fs.meal || mealNow())), nf(kc, 0))); };
+A.fqTab = d => { fs.tab = d.k; haptic(); const l = $('flist'); if (l) l.innerHTML = foodList(); };
+A.fqAdd = (d, el) => { const x = fqItem(d.k); if (!x) return; addLog([x]); fqAdded(1, x.kcal); el?.classList.add('ok'); setTimeout(() => el?.classList.remove('ok'), 900); };
+A.fqOpen = d => {
+  const [k, ...r] = d.k.split(':'), v = r.join(':');
+  if (k === 'ref') { const i = FOODS.findIndex(f => f.name.fr === v); if (i < 0) return A.fqAdd(d); fs.sel = i; } else if (k === 'code') { if (!S.nutri.scanned?.[v]) return A.fqAdd(d); fs.prod = S.nutri.scanned[v]; } else { if (!REC(v)) return; fs.rec = v; }
+  haptic(); refreshSheet();
+};
+A.fqMealAdd = (d, el) => { const m = (S.nutri.meals || []).find(x => x.id === d.id); if (!m) return; addLog(JSON.parse(JSON.stringify(m.items))); fqAdded(m.items.length, sumLog(m.items).kcal); el?.classList.add('ok'); setTimeout(() => el?.classList.remove('ok'), 900); };
+A.fqMeal = async d => {
+  const m = (S.nutri.meals || []).find(x => x.id === d.id); if (!m) return;
+  const v = await menu(m.name + ' : ' + m.items.map(foodName).join(', '), [{ label: t('add'), value: 'add' }, { label: t('mealRen'), value: 'ren' }, { label: t('delete'), value: 'del', destructive: true }]);
+  if (v === 'add') return A.fqMealAdd(d);
+  if (v === 'ren') { const a = await askText(t('mealNameQ'), { value: m.name }), n = (a?.v ?? a ?? '').toString().trim(); if (n) { m.name = n.slice(0, 60); save(); refreshSheet(); } }
+  if (v === 'del') { S.nutri.meals = S.nutri.meals.filter(x => x !== m); save(); haptic(); refreshSheet(); }
+};
+const addWays = () => `<div class="aw">${[['scanOpen', ic.barcode, 'awScan', 'awScanS'], ['aiMenu', ic.cam, 'awPhoto', 'awPhotoS'], ['foodQuick', ic.lines, 'awText', 'awTextS'], ['foodDictate', ic.mic, 'awVoice', 'awVoiceS']].map(([a, i, l, s]) => `<button data-a="${a}"${a === 'aiMenu' ? ' class="hi"' : ''}>${i}<b>${t(l)}</b><small>${t(s)}</small></button>`).join('')}</div>`;
+
+// ---- Décrire ou dicter ----
+// Dicter : la reconnaissance vocale du navigateur n'existe pas dans une web app installée sur iPhone ; là, on passe par le micro du clavier (c'est Siri qui écrit)
+const SRec = window.SpeechRecognition || window.webkitSpeechRecognition, canSpeak = () => !!SRec && !navigator.standalone && !/iPhone|iPad/.test(navigator.userAgent);
+let dictR = null;
+A.foodDictate = () => { fs.quick = true; fs.dict = true; refreshSheet(); $('qText')?.focus(); if (canSpeak()) A.dictGo(); }; // focus tout de suite : iOS n'ouvre le clavier que pendant le toucher
+const dictB = on => { const b = $('dictB'); if (b) { b.classList.toggle('on', on); b.lastChild.textContent = t(on ? 'dictOn' : 'dictGo'); } };
+A.dictGo = () => {
+  if (dictR) { dictR.stop(); return; }
+  const r = new SRec(), el = () => $('qText'), base = el()?.value.trim() ? el().value.trim() + ', ' : ''; dictR = r; r.lang = loc(); r.interimResults = true; r.continuous = true;
+  r.onresult = e => { let s = ''; for (const x of e.results) s += x[0].transcript; if (el()) { el().value = base + s; fs.text = el().value; } };
+  r.onend = () => { dictR = null; dictB(false); }; r.onerror = e => { if (e.error !== 'aborted' && e.error !== 'no-speech') toast(t('dictErr')); };
+  try { r.start(); dictB(true); haptic(); } catch (e) { dictR = null; }
+};
+A.quickAi = async () => { const s = ($('qText')?.value || fs.text || '').trim(); if (!s) { toast(t('enterValue')); return; } fs.text = s; if (!(await aiNeed())) return; dictR?.stop(); fs.quick = false; fs.ai = aiNew('text'); fs.ai.text = s; refreshSheet(); A.aiTextGo(); };
+
+// ---- Fiche aliment ----
+// Iode et sélénium à exactement 10 µg / 100 g : la table Ciqual dit seulement « moins de 20 », jamais mis en avant
+const lowLim = (k, m, r) => (k === 'i' || k === 'se') && r.g > 0 && Math.abs(100 * m[MC.MK.indexOf(k)] / r.g - 10) < .06;
+const favKey = () => fs.jr ? fqKey(fs.jr.it) : fs.rec ? 'rec:' + fs.rec : fs.prod ? 'code:' + fs.prod.code : fs.sel != null ? 'ref:' + FOODS[fs.sel].name.fr : '';
+A.foodFav = () => { const k = favKey(), l = (S.nutri.fav ||= []), i = l.indexOf(k); if (!k) return; if (i < 0) l.unshift(k); else l.splice(i, 1); save(); haptic(); document.querySelector('.fi-fav')?.classList.toggle('on', i < 0); toast(t(i < 0 ? 'favOn' : 'favOff')); };
+// Aliment du journal → valeurs pour 100 g, pour rouvrir sa fiche
+const jrFood = it => { const k = 100 / it.g; return { ...itemFood(it), name: { fr: foodName(it), en: foodName(it), it: foodName(it) }, kcal: it.kcal * k, p: it.p * k, c: it.c * k, f: it.f * k, fib: (it.fib || 0) * k, mi: it.mi ? it.mi.map(v => v * k) : undefined }; };
+function foodLive(r) {
+  const tg = currentTargets(), day = sumLog((S.nutri.log[nDay] || []).filter((x, i) => !(fs.jr && i === fs.jr.k))), pc = (v, k) => tg?.[k] ? Math.round(100 * v / tg[k]) : 0;
+  let h = `<div class="px-card fi-kc"><div class="fi-top"><p><b class="px-n">${nf(r.kcal, 0)}</b><em>kcal</em></p>${tg ? `<span class="px-l">${t('fiDay', nf(100 * r.kcal / tg.kcal, 0))}</span>` : ''}</div>`;
+  h += MACROS.filter(m => m[0] !== 'fib').map(([k, l, col]) => `<div class="fi-b"><div><span>${t(l)}</span><span class="mono"><b>${nf(r[k])} g</b>${tg ? ` · ${pc(r[k], k)} %` : ''}</span></div>${tg ? `<div class="mbar-track two"><i style="width:${Math.min(100, pc(day[k], k))}%;background:${col};opacity:.32"></i><i style="width:${Math.min(Math.max(0, 100 - Math.min(100, pc(day[k], k))), pc(r[k], k))}%;background:${col}"></i></div>` : ''}</div>`).join('') + (tg && day.kcal ? `<small>${t('fiPale')}</small>` : '') + '</div>';
+  const m = MC.itemMicros(r), na = fs.prod?.na != null ? fs.prod.na * r.g / 100 : m ? m[MC.MK.indexOf('na')] : null, ns = fs.prod?.ns;
+  h += `<div class="px-card fi-3"><span><b>${nf(r.fib || 0)} g</b><small>${t('fiber')}</small></span><span><b>${na == null ? '–' : nf(na * 2.5 / 1000, 2) + ' g'}</b><small>${t('fiSalt')}</small></span>${ns ? `<span><b>${esc(ns.toUpperCase())}</b><small>Nutri-Score</small></span>` : `<span><b>${nf(r.g ? 100 * r.kcal / r.g : 0, 0)}</b><small>${t('fiPer100')}</small></span>`}</div>`;
+  if (m) {
+    const v = MC.dayMicros([{ ...r, mi: m }]).v, nd = microNeed().v, l = MC.NUTR.filter(n => !n.max && nd[n.k] > 0).map(n => ({ n, q: lowLim(n.k, m, r) ? 0 : v[n.k] / nd[n.k] })).sort((a, b) => b.q - a.q), show = fs.mall ? l : l.filter(x => x.q >= .05).slice(0, 5);
+    h += `<div class="px-card fi-mi"><span class="px-l">${t('fiMicro')}</span>${show.length ? show.map(x => microRow(x.n, v[x.n.k], nd[x.n.k])).join('') : `<small>${t('fiMicro0')}</small>`}<button class="txt" data-a="fiAll">${t(fs.mall ? 'fiLess' : 'fiAll', l.length)}</button></div>`;
+  } else h += `<p class="foot">${t('fiMicroNo')}</p>`;
+  return h;
+}
+A.fiAll = () => { fs.mall = !fs.mall; haptic(); I.foodGrams(); };
+function foodPage() {
+  const f = curFood(), x = fs.prod, rc = fs.rec && REC(fs.rec), j = fs.jr?.it, por = []; // portions proposées : 1 biscuit / 1 portion, paquet entier, 100 g ; recette : entière, moitié, tiers, quart
+  if (rc) { const W = recWeight(rc); por.push([t('recWhole', nf(W, 0)), W], ['½ · ' + nf(W / 2, 0) + ' g', W / 2], ['⅓ · ' + nf(W / 3, 0) + ' g', W / 3], ['¼ · ' + nf(W / 4, 0) + ' g', W / 4]); }
+  if (f.u) por.push([x ? t('portion1', nf(f.u)) : t('unit1', nf(f.u)), f.u]);
+  if (x?.pack && x.pack !== f.u) por.push([t('portionPack', nf(x.pack)), x.pack]);
+  por.push(['100 g', 100]); if (!rc) [150, 200].forEach(g => { if (por.length < 4 && !por.some(p => p[1] === g)) por.push([g + ' g', g]); });
+  const g0 = j ? j.g : rc ? Math.round(recWeight(rc) / Math.max(1, rc.parts || 1)) : f.u || 100, last = j ? null : S.nutri.un?.[unKey()];
+  const un0 = j ? j.un || 'g' : last && E.unitsFor(f).some(u => u[0] === last.un) ? last.un : 'g', v0 = j ? (j.un ? j.q : j.g) : un0 === 'g' ? g0 : last.q, k = favKey();
+  const src = x ? t(x.src === 'me' ? 'prodSourceMine' : 'prodSource', x.code) : rc ? t('recDetailFoot', rc.items.length, nf(recWeight(rc), 0)) : j?.ai ? t('fiSrcAi') : f.cq ? t('fiSrcCq') : '';
+  let h = `<div class="sheet-body px fi"><div class="fi-h"><h2 class="px-h">${esc(x ? x.name : rc ? rc.name : L(f.name))}${x?.brand ? `<small>${esc(x.brand)}</small>` : ''}</h2>${k ? `<button class="fi-fav${(S.nutri.fav || []).includes(k) ? ' on' : ''}" data-a="foodFav" aria-label="${t('favBtn')}">${ic.star}</button>` : ''}</div>`;
+  h += `<div class="px-card"><div class="fi-top"><span class="px-l">${t('fiPor')}</span><span class="qg fi-q"><input class="px-n" id="fGrams" inputmode="decimal" value="${nf(v0)}" data-in="foodGrams" aria-label="${t('quantity')}"><select id="fUnit" data-c="fUnit" data-g="${g0}" aria-label="${t('unit')}">${unitOpts(f, un0)}</select></span></div>
+    <div class="px-chips un-chips"${un0 === 'g' ? ' hidden' : ''}>${[0.5, 1, 2, 3, 4].map(n => `<button class="chip" data-a="foodCount" data-n="${n}">${n === 0.5 ? '½' : n}</button>`).join('')}</div>
+    <div class="px-chips g-chips"${un0 === 'g' ? '' : ' hidden'}>${por.map(([l, g]) => `<button class="chip" data-a="foodPortion" data-g="${g}">${esc(l)}</button>`).join('')}</div>
+    <input type="range" class="fi-sl" id="fSl" data-in="foodSl" aria-label="${t('quantity')}"></div>`;
+  h += `<p class="sr" id="fRes" aria-live="polite"></p><div id="fLive" class="px-in"></div>`;
+  if (src) h += `<p class="foot">${esc(src)}</p>`;
+  h += `<div class="fi-go">${j ? `<button class="btn-primary" data-a="jrSave">${ic.check}<span>${t('save')}</span></button>` : `<button class="btn-primary" data-a="foodAdd">${ic.plus}<span>${t('fiAdd_' + (fs.meal || mealNow()))}</span></button>`}</div>`;
+  h += `<div class="group"><label class="frow"><span>${t('mealQ')}</span>${mealSel('plain')}</label>${x && !j ? row({ title: `<span class="acc">${t('prodEdit')}</span>`, a: 'prodEdit' }) : ''}${rc && !j ? row({ title: `<span class="acc">${t('recEdit')}</span>`, a: 'recEdit', data: { id: rc.id } }) : ''}${j ? row({ title: `<span class="acc">${t('fmDup')}</span>`, a: 'jrDup' }) + row({ title: `<span class="danger">${t('delete')}</span>`, a: 'jrDel' }) : ''}</div>`;
+  if (!x && !rc && !j) h += `<div class="pad"><button class="txt acc ban-btn" data-a="banFood">${banOf(f) ? t('banIs', t(BAN_TAG[banOf(f)])) : t('banAsk')}</button></div>`;
+  setTimeout(() => { I.foodGrams(); }, 30);
+  return h + '</div>';
+}
+I.foodGrams = (d, el) => {
+  if (!$('fGrams')) return; const r = foodCalc(), e = $('fRes'), g = curUn() === 'g', n = +pn($('fGrams').value) || 0, sl = $('fSl'), lv = $('fLive');
+  if (e) e.textContent = `${r.un ? nf(r.g, 0) + ' g · ' : ''}${nf(r.kcal, 0)} kcal · ${macroTxt(r, ' g')}`;
+  $('fGrams').style.setProperty('--w', Math.max(1, $('fGrams').value.length));
+  if (lv) lv.innerHTML = (r.un ? `<p class="fi-eq">≈ ${nf(r.g, 0)} g</p>` : '') + foodLive(r);
+  if (sl && el !== sl) { const mx = g ? Math.max(300, Math.ceil((+$('fUnit').dataset.g || 100) * 2.5 / 50) * 50) : Math.max(6, n); sl.max = mx; sl.min = g ? 5 : .5; sl.step = g ? 5 : .5; sl.value = Math.min(mx, n); }
+  if (sl) sl.style.setProperty('--p', 100 * (sl.value - sl.min) / (sl.max - sl.min) + '%');
+  document.querySelectorAll('.fi .chip[data-g]').forEach(c => c.classList.toggle('on', g && Math.abs(c.dataset.g - n) < .05)); document.querySelectorAll('.fi .chip[data-n]').forEach(c => c.classList.toggle('on', !g && +c.dataset.n === n));
+};
+I.foodSl = (d, el) => { $('fGrams').value = nf(+el.value); I.foodGrams(d, el); };
+// Ligne du journal rouverte
+function jrOpen(k) { const it = (S.nutri.log[nDay] || [])[k]; A.addFood({ m: it.m || '', jr: { k, it, f: jrFood(it) } }); }
+A.jrSave = () => { const r = foodCalc(); if (!r.g) { toast(t('enterValue')); return; } ['kcal', 'p', 'c', 'f', 'fib'].forEach(k => { r[k] = Math.round(r[k] * 10) / 10; }); const { k, it } = fs.jr; if (fs.mealSet || it.m) r.m = fs.meal || it.m; if (!r.m) delete r.m; S.nutri.log[nDay][k] = r; save(); closeSheet(); render(); haptic(); };
+A.jrDup = () => { const { k, it } = fs.jr; S.nutri.log[nDay].splice(k + 1, 0, JSON.parse(JSON.stringify(it))); save(); closeSheet(); render(); haptic(); };
+A.jrDel = () => { S.nutri.log[nDay].splice(fs.jr.k, 1); if (!S.nutri.log[nDay].length) delete S.nutri.log[nDay]; save(); closeSheet(); render(); haptic(); };
+
+ic.minus ||= sv('<path d="M5 12h14"/>');
+// ================= v2.6 : signaux pris en compte sur la séance =================
+// Rien n'est envoyé ni deviné : chaque signal vient de données saisies ou importées, et n'apparaît que s'il existe.
+let sigOpen = false;
+const weekFood = () => { // moyenne des jours complets (au moins la moitié de l'objectif noté) des 7 derniers jours, aujourd'hui exclu
+  const tg = currentTargets(), l = []; if (!tg) return null;
+  for (let i = 1; i <= 7; i++) { const k = dayKey(Date.now() - i * 864e5), s = sumLog(S.nutri.log[k] || []); if (s.kcal >= tg.kcal / 2) l.push(s); }
+  return l.length < 3 ? null : { n: l.length, kcal: l.reduce((a, x) => a + x.kcal, 0) / l.length, p: l.reduce((a, x) => a + x.p, 0) / l.length, tg };
+};
+function signals(w) {
+  const td = dayKey(Date.now()), D = hlDays(), out = [], add = (k, icn, l, v, st, tip) => out.push({ k, icn, l: t(l), v, st, tip });
+  const ms = new Set((w?.exercises || []).filter(x => x.exId).flatMap(x => exById(x.exId).primaryMuscles.filter(m => E.coefOf(exById(x.exId), m) === 1)));
+  if (ms.size) {
+    const x = recovery().filter(y => ms.has(y.m) && y.wait).sort((a, b) => a.pct - b.pct)[0];
+    if (x) add('mus', ic.progress, 'sgMus', `${L(MUSCLES[x.m])} ${x.pct} %`, x.pct < 40 ? 'low' : 'mid', t('sgMusT', L(MUSCLES[x.m]), x.wait)); else if (S.workouts.length) add('mus', ic.progress, 'sgMus', t('sgMusOk'), 'ok', '');
+  }
+  const sl = D[td]?.sleep; if (sl) { const st = HL.sleepState(sl); add('sleep', ic.moon, 'hlSleep', hm(sl), st, st === 'ok' ? '' : t('sgSleepT')); }
+  for (const [k, icn, l] of [['hr', ic.heart, 'hlHr'], ['hrv', ic.progress, 'hlHrv']]) { const x = HL.vsMe(D, k, td); if (x?.st) add(k, icn, l, `${nf(x.v, 0)} ${k === 'hr' ? 'bpm' : 'ms'} (${x.diff > 0 ? '+' : x.diff < 0 ? '−' : '±'}${Math.abs(x.diff)})`, x.st, x.st === 'ok' ? '' : t('sgHrT')); }
+  const f = S.settings.form !== false && formToday(); if (f) { const lv = formLvl(f.v); add('form', ic.spark, 'formTitle', `${f.v} / 100`, lv === 'good' ? 'ok' : lv, lv === 'good' ? '' : t('formTip_' + lv)); }
+  const wf = weekFood(); if (wf) {
+    const d = wf.kcal / wf.tg.kcal - 1, bw = latestBw(), g = bw ? wf.p / bw : 0;
+    add('kcal', ic.flame, 'sgKcal', `${d > 0 ? '+' : d < 0 ? '−' : ''}${nf(Math.abs(d * 100), 0)} %`, d < -.25 ? 'low' : d < -.12 ? 'mid' : 'ok', d < -.12 ? t('sgKcalT', nf(wf.tg.kcal - wf.kcal, 0)) : '');
+    if (g) add('prot', ic.nutrition, 'protein', `${nf(g)} g/kg`, g < 1.2 ? 'low' : g < 1.6 ? 'mid' : 'ok', g < 1.6 ? t('sgProtT') : '');
+  }
+  return out;
+}
+// Le conseil suit les signaux du jour (muscles, sommeil, cœur, forme) ; l'alimentation de la semaine ne change pas la séance à elle seule
+function sigAdvice(l) {
+  const by = Object.fromEntries(l.map(x => [x.k, x.st])), day = l.filter(x => ['sleep', 'hr', 'hrv', 'form'].includes(x.k)), low = day.filter(x => x.st === 'low').length, mid = day.filter(x => x.st === 'mid').length;
+  if (low >= 2 || by.form === 'low' || (low && by.mus === 'low')) return 'light';
+  if (by.sleep === 'low') return 'sleep';
+  if (by.mus === 'low') return 'mus';
+  if (low || mid >= 2) return 'easy';
+  if (by.kcal === 'low') return 'kcal';
+  return day.length ? 'go' : by.mus === 'mid' ? 'easy' : 'base';
+}
+function sigCard(w) {
+  if (S.settings.sig === false || !w.exercises.length) return '';
+  const l = signals(w); if (!l.length) return '';
+  const a = sigAdvice(l), cut = w.exercises.some(x => x.cut), can = w.exercises.some(x => cutSet(x) >= 0), need = !l.some(x => ['sleep', 'hr', 'hrv'].includes(x.k));
+  let h = `<section class="sig${sigOpen ? ' on' : ''}"><button class="sig-h" data-a="sigTog" aria-expanded="${sigOpen}"><span class="px-l">${t('sigTitle')}</span><b>${t('sigA_' + a)}</b><span class="sig-d">${l.map(x => `<i class="${x.st}">${x.icn}</i>`).join('')}<em>${ic.chev}</em></span></button>`;
+  if (sigOpen) {
+    h += `<div class="sig-l">${l.map(x => `<div><i class="${x.st}"></i><span>${esc(x.l)}${x.tip ? `<small>${esc(x.tip)}</small>` : ''}</span><b class="mono">${esc(x.v)}</b></div>`).join('')}</div>`;
+    h += `<p class="sig-p">${t('sigP_' + a)}</p>`;
+    if (need) h += `<button class="txt acc" data-a="hlAdd" data-k="sleep">${ic.plus}<span>${t('sigAdd')}</span></button>`;
+  }
+  if (cut) h += `<button class="sig-b" data-a="sigFull">${ic.undo || ic.left}<span>${t('sigFull')}</span></button>`;
+  else if (a === 'light' && can) h += `<button class="sig-b" data-a="sigLight"><span>${t('sigLight')}</span></button>`;
+  return h + '</section>';
+}
+const cutSet = x => { const n = x.sets.filter(s => s.type !== 'w').length; return n > 2 ? x.sets.map(s => s.type !== 'w' && !s.done).lastIndexOf(true) : -1; };
+A.sigTog = () => { sigOpen = !sigOpen; haptic(); render(); };
+A.sigLight = () => { S.active.exercises.forEach((x, a) => { x.sets.forEach((_, b) => syncRow(a, b)); const k = cutSet(x); if (k >= 0) { x.cut = x.sets[k]; x.sets.splice(k, 1); } }); save(); haptic(); render(); toast(t('sigCut')); };
+A.sigFull = () => { S.active.exercises.forEach((x, a) => { x.sets.forEach((_, b) => syncRow(a, b)); if (x.cut) { x.sets.push(x.cut); delete x.cut; } }); save(); haptic(); render(); };
+C.setSig = (d, el) => { S.settings.sig = el.checked; save(); haptic(); };
+
+// ================= v2.6 : pesée (rappels, méthode, courbe) =================
+// S.settings.weigh = { days: [0 = lundi … 6] } ; de base 3 matins par semaine. Le poids bouge d'un jour à l'autre (eau, sel, repas) : seule la moyenne parle.
+const WG_SETS = { 7: [0, 1, 2, 3, 4, 5, 6], 3: [0, 2, 4], 1: [2], 0: [] };
+const wgDays = () => Array.isArray(S.settings.weigh?.days) ? S.settings.weigh.days : WG_SETS[3];
+const wgToday = () => S.body.some(b => +b.w > 0 && dayKey(b.ts) === dayKey(Date.now()));
+const wgDue = () => { const n = new Date(), h = n.getHours(); return wgDays().includes((n.getDay() + 6) % 7) && h >= 4 && h < 13 && !wgToday() && S.wgSkip !== dayKey(n.getTime()) && (latestBw() > 0) && !curPause(true); };
+const wgSub = () => { const n = wgDays().length; return n ? tn('wgN', n) : t('wgNever'); };
+function wgHome() {
+  if (!wgDue()) return '';
+  return `<div class="pad"><div class="sug home wg"><span class="sug-ic">${ic.scale2}</span><span class="sug-txt"><b>${t('wgQ')}</b><span>${t('wgQs')}</span></span><span class="wg-in"><input class="mono" id="wgIn" inputmode="decimal" enterkeyhint="done" placeholder="${esc(nw(latestBw(), 1))}" aria-label="${t('weight')} (${uW()})"><em>${uW()}</em><button class="fq-add" data-a="wgSave" aria-label="${t('save')}">${ic.check}</button></span><button class="sug-x" data-a="wgSkip" aria-label="${t('ignore')}">${ic.x}</button></div></div>`;
+}
+function wgAdd(v) {
+  if (!(v > 20 && v < 400)) { toast(t('enterValue')); return false; }
+  S.body.push({ id: uid(), ts: Date.now(), w: v, waist: '', chest: '', arm: '', thigh: '', neck: '', hips: '' }); save(); haptic(); wgDone();
+  const a = wgAvg(S.body.filter(b => +b.w > 0).sort((x, y) => x.ts - y.ts)).at(-1); toast(t('wgOk', nf(a.y, 1))); return true;
+}
+A.wgSave = () => { if (wgAdd(wIn($('wgIn')?.value || ''))) render(); };
+A.wgSkip = () => { S.wgSkip = dayKey(Date.now()); save(); render(); };
+const wgDone = () => { const ep = lsGet(PUSH_EP); if (pushActive() && ep) pushPost('/done', { endpoint: ep, kind: 'weigh', day: dayKey(Date.now()) }).catch(() => {}); };
+A.wgOpen = () => openSheet(wgView, { onClose: render });
+function wgView() {
+  const dn = i => new Date(2024, 0, 1 + i).toLocaleDateString(loc(), { weekday: 'short' }).replace('.', ''), d = wgDays(), p = pushS(), act = pushActive(), cur = Object.keys(WG_SETS).find(k => WG_SETS[k].length === d.length);
+  let h = sheetHead(t('wgTitle'), '', doneBtn()) + `<div class="sheet-body px"><h2 class="px-h">${t('wgHow')}</h2><div class="px-card wg-how"><ol>${['wgS1', 'wgS2', 'wgS3'].map(k => `<li>${t(k)}</li>`).join('')}</ol></div><p class="foot">${t('wgWhy')}</p>`;
+  h += `<h2 class="px-h">${t('wgFreq')}</h2><div class="px-card"><div class="px-chips">${[['3', 'wgF3'], ['7', 'wgF7'], ['1', 'wgF1'], ['0', 'wgF0']].map(([k, l]) => `<button class="chip${cur === k ? ' on' : ''}" data-a="wgFreq" data-k="${k}">${t(l)}</button>`).join('')}</div>${d.length ? `<div class="rm-days">${RM_DAYS.map((_, i) => `<button class="rm-day${d.includes(i) ? ' on' : ''}" data-a="wgDay" data-i="${i}">${esc(dn(i))}</button>`).join('')}</div>` : ''}</div>`;
+  h += `<p class="foot">${t(d.length >= 3 ? 'wgFoot3' : d.length ? 'wgFoot1' : 'wgFoot0')}</p>`;
+  if (d.length) h += `<div class="group">${act ? `<label class="frow"><span>${t('wgNotif')}</span><input type="checkbox" switch class="switch" data-c="pushOn" data-k="weigh"${p.weigh.on ? ' checked' : ''}></label>${p.weigh.on ? `<label class="frow"><span>${t('pushAt')}</span><input type="time" class="plain mono" value="${p.weigh.time}" data-c="pushTime" data-k="weigh"></label>` : ''}` : row({ title: t('wgNotif'), sub: t('wgNotifSub'), a: 'pushOpen', chev: true })}</div>`;
+  return h + `<p class="foot">${t('wgSrc')}</p></div>`;
+}
+const wgSet = days => { S.settings.weigh = { days: [...new Set(days)].sort() }; save(); haptic(); pushSyncSoon(); refreshSheet(); };
+A.wgFreq = d => wgSet(WG_SETS[d.k]);
+A.wgDay = d => { const l = wgDays(), i = +d.i; wgSet(l.includes(i) ? l.filter(x => x !== i) : [...l, i]); };
+// Courbe : moyenne des 7 jours qui précèdent chaque pesée, pesées brutes en petits points
+const wgAvg = l => l.map(b => { const k = l.filter(x => x.ts <= b.ts && b.ts - x.ts < 7 * 864e5); return { x: b.ts, y: k.reduce((a, x) => a + +x.w, 0) / k.length, n: k.length }; });
+let wgR = 90;
+A.wgR = d => { wgR = +d.k; haptic(); render(); };
+function wgCard(body) {
+  const all = body.filter(b => +b.w > 0); if (!all.length) return `<div class="group chart"><div class="chart-empty">${t('noBody')}</div></div>`;
+  const now = Date.now(), from = wgR ? now - wgR * 864e5 : 0, av = wgAvg(all), last = av.at(-1); let l = all.filter(b => b.ts >= from), a = av.filter(p => p.x >= from); if (l.length < 2) { l = all.slice(-6); a = av.slice(-6); }
+  const old = a[0], d = last.y - old.y, span = last.x - old.x, pr = S.nutri.profile, aim = (pr?.goal === 'lose' || pr?.goal === 'gain') && +pr.rate > 0 ? (pr.goal === 'lose' ? -1 : 1) * last.y * pr.rate / 100 : pr?.goal === 'keep' || pr?.goal === 'recomp' ? 0 : null, sg = v => v > .05 ? '+' : v < -.05 ? '−' : '±';
+  let h = `<div class="group chart wgc"><div class="wgc-h"><div><b class="px-n">${nw(last.y, 1)}</b> <em>${uW()}</em><small>${t(last.n > 1 ? 'wgAvgL' : 'wgOneL')}</small></div>${span > 6 * 864e5 ? `<div><b class="mono">${sg(d)}${kw(Math.abs(d), 1)}</b><small>${tn('wgSince', Math.max(1, Math.round(span / 6048e5)))}</small></div>` : ''}</div>`;
+  if (l.length < 2) return h + `<div class="chart-empty">${t('needTwo')}</div></div>`;
+  const W = 340, H = 168, pl = 34, r = 10, pt = 12, pb = 24, ys = [...l.map(b => +b.w), ...a.map(p => p.y)], x0 = Math.min(l[0].ts, a[0].x), x1 = Math.max(l.at(-1).ts, x0 + 1), lo = Math.min(...ys), hi = Math.max(...ys), pd = Math.max(.4, (hi - lo) * .18), y0 = lo - pd, y1 = hi + pd;
+  const X = x => pl + (x - x0) / (x1 - x0) * (W - pl - r), Y = y => pt + (1 - (y - y0) / (y1 - y0)) * (H - pt - pb), pts = a.map(p => [X(p.x), Y(p.y)]);
+  const dd = pts.map((p, i) => { if (!i) return `M${f1(p[0])} ${f1(p[1])}`; const q = pts[i - 1], m = (q[0] + p[0]) / 2; return `C${f1(m)} ${f1(q[1])} ${f1(m)} ${f1(p[1])} ${f1(p[0])} ${f1(p[1])}`; }).join(' '), g = 'wg' + uid(), mid = (lo + hi) / 2;
+  h += `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('trendTitle')}"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.34"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs>
+  ${(hi - lo < .3 ? [mid] : [lo, mid, hi]).map(v => `<line x1="${pl}" x2="${W - r}" y1="${f1(Y(v))}" y2="${f1(Y(v))}" class="axis" stroke-dasharray="2 4"/><text x="${pl - 6}" y="${f1(Y(v) + 3.5)}" text-anchor="end">${nw(v, 1)}</text>`).join('')}
+  <path d="${dd} L${f1(pts.at(-1)[0])} ${H - pb} L${f1(pts[0][0])} ${H - pb} Z" fill="url(#${g})" stroke="none"/>${l.map(b => `<circle cx="${f1(X(b.ts))}" cy="${f1(Y(+b.w))}" r="2.2" class="wg-raw"/>`).join('')}<path d="${dd}" style="stroke:var(--accent)" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="${f1(pts.at(-1)[0])}" cy="${f1(pts.at(-1)[1])}" r="4.5" style="fill:var(--accent)" stroke="var(--card)" stroke-width="2"/>
+  <text x="${pl}" y="${H - 6}">${dStr(x0)}</text><text x="${W - r}" y="${H - 6}" text-anchor="end">${dStr(l.at(-1).ts)}</text></svg>`;
+  h += `<div class="wgc-f"><div class="seg sm">${[[30, 'wg1m'], [90, 'wg3m'], [365, 'wg1y'], [0, 'wgAll']].map(([k, x]) => `<button class="${wgR === k ? 'on' : ''}" data-a="wgR" data-k="${k}">${t(x)}</button>`).join('')}</div></div><p class="wgc-n"><i></i>${t('wgLeg1')}<i class="r"></i>${t('wgLeg2')}${aim != null ? ` · ${aim ? t('wgAim', (aim > 0 ? '+' : '−') + kw(Math.abs(aim), 2)) : t('wgAim0')}` : ''}</p></div>`;
+  return h;
+}
+
+// ================= v2.6 : repos et répétitions à son choix, exercice par exercice =================
+// S.exSet[id] = { rest?, min?, max? } : vaut partout (programmes et séances libres). Les réglages du programme restent dessous, intacts : « Revenir au conseil » les remet.
+const xSet = id => (S.exSet && S.exSet[id]) || {};
+const xHas = id => { const x = xSet(id); return x.rest != null || x.min != null; };
+const xOver = (id, o) => { const x = xSet(id); return { ...o, ...(x.rest != null && { rest: x.rest }), ...(x.min != null && { min: x.min, max: x.max }) }; };
+const xTag = (id, act = true) => xHas(id) ? `<${act ? 'button' : 'span'} class="x-tag"${act ? ` data-a="xOpen" data-id="${id}"` : ''}>${ic.edit}<span>${t('xMine')}</span></${act ? 'button' : 'span'}>` : '';
+const progItem = id => { for (const p of activePrograms()) for (const d of p.days) for (const it of d.items) if (it.exId === id || it.altSet?.[id]) return it.exId === id ? it : altCfg(it, id); return null; };
+// Ce que l'appli mettrait sans choix personnel : le programme s'il en parle, sinon le conseil de l'exercice
+const xBase = id => { const it = progItem(id), r = defRange(exById(id)), o = { exId: id, min: it?.min ?? r.min, max: it?.max ?? r.max, rest: it?.rest ?? null }; return { ...o, rest: restOf(o), prog: !!it && (it.min !== r.min || it.max !== r.max || it.rest != null) }; };
+const xNow = id => { const b = xBase(id), x = xSet(id); return { min: x.min ?? b.min, max: x.max ?? b.max, rest: x.rest ?? b.rest }; };
+const xRng = (id, a, b) => `${a === b ? a : a + '–' + b}${exById(id).timed ? ' s' : ''}`;
+const xRow = id => { const n = xNow(id); return `<div class="group top">${row({ title: `<span class="row-ic">${ic.edit}</span><span class="acc">${t('xTitle')}</span>`, sub: `<span class="mono">${mmss(n.rest)} · ${xRng(id, n.min, n.max)} ${exById(id).timed ? '' : t('reps').toLowerCase()}</span>`, right: xTag(id, false), a: 'xOpen', data: { id }, chev: true })}</div>`; };
+A.xOpen = d => { const id = d.id; openSheet(() => xView(id), { onClose: () => { if (sheets.length) refreshSheet(); render(); } }); };
+function xView(id) {
+  const e = exById(id), b = xBase(id), x = xSet(id), n = xNow(id), stp = (f, v, l) => `<div class="x-st"><button data-a="xStep" data-id="${id}" data-f="${f}" data-d="-1" aria-label="${l} −">${ic.minus}</button><b class="px-n">${v}</b><button data-a="xStep" data-id="${id}" data-f="${f}" data-d="1" aria-label="${l} +">${ic.plus}</button></div>`;
+  const ft = (k, on, adv) => `<div class="x-f">${on ? `<span class="x-tag">${ic.edit}<span>${t('xMine')}</span></span><button class="txt acc" data-a="xBack" data-id="${id}" data-k="${k}">${t('xBack', adv)}</button>` : `<small>${t(b.prog ? 'xProg' : 'xAdv')}</small>`}</div>`;
+  return sheetHead(t('xTitle'), '', doneBtn()) + `<div class="sheet-body px"><h2 class="px-h">${esc(exName(id))}</h2>
+    <div class="px-card"><span class="px-l">${t('xRest')}</span>${stp('rest', mmss(n.rest), t('rest'))}${ft('rest', x.rest != null, mmss(b.rest))}</div>
+    <div class="px-card"><span class="px-l">${t(e.timed ? 'cmpSecs' : 'reps')}</span><div class="x-2"><div><small>${t('xMin')}</small>${stp('min', n.min, t('xMin'))}</div><div><small>${t('xMax')}</small>${stp('max', n.max, t('xMax'))}</div></div>${ft('reps', x.min != null, xRng(id, b.min, b.max))}</div>
+    <p class="foot">${t('xFoot')}</p></div>`;
+}
+const xPut = (id, o) => { const x = { ...xSet(id), ...o }; for (const k in x) if (x[k] == null) delete x[k]; (S.exSet ||= {}); if (Object.keys(x).length) S.exSet[id] = x; else delete S.exSet[id]; (S.active?.exercises || []).filter(a => a.exId === id).forEach(a => { a.o ||= { rest: a.rest, min: a.min, max: a.max }; Object.assign(a, { ...a.o, ...xOver(id, a.o) }); }); save(); };
+A.xStep = d => {
+  const { id, f } = d, n = xNow(id), s = +d.d, tm = exById(id).timed, k = tm ? 5 : 1, cl = (v, a, b) => Math.max(a, Math.min(b, v)); haptic();
+  if (f === 'rest') xPut(id, { rest: cl((Math.round(n.rest / 15) + s) * 15, 15, 600) });
+  else { let { min, max } = n; if (f === 'min') { min = cl(min + s * k, 1, tm ? 600 : 100); max = Math.max(min, max); } else { max = cl(max + s * k, 1, tm ? 600 : 100); min = Math.min(min, max); } xPut(id, { min, max }); }
+  refreshSheet();
+};
+A.xBack = d => { xPut(d.id, d.k === 'rest' ? { rest: null } : { min: null, max: null }); haptic(); toast(t('xBacked')); refreshSheet(); };
+
 applyTheme();
 applySeason();
 render();
@@ -7303,7 +7798,7 @@ let sh = null; // { tab, open, step, a, anim }
 const shS = () => S.nutri.shk || {};
 function shIn() { // tout ce que l'appli sait déjà de la personne
   const pr = S.nutri.profile || {}, su = S.suppA || {}, tg = currentTargets(), q = shS().q || {}, age = E.ageFromBirth(pr.birth), b = bilanData();
-  const goal = pr.goal || (pr.goalPct < 0 ? 'lose' : pr.goalPct > 0 ? 'gain' : (su.goals || []).includes('fat') ? 'lose' : 'keep');
+  const goal = pr.goal || (pr.goalPct < 0 ? 'lose' : pr.goalPct > 0 ? 'gain' : (su.goals || []).includes('fat') ? 'lose' : 'keep').replace('recomp', 'keep');
   return { ...q, minor: isMinor(), age, kg: +pr.weight || +S.body.at(-1)?.weight || null, goal, kcal: tg?.kcal, p: tg?.p, diet: su.diet, lactose: su.lactose === true, ban: S.nutri.ban || {}, caf: su.caf, health: su.health || [],
     protOk: su.prot === 'yes' && !!S.suppA && (su.goals || []).some(k => ['muscle', 'force', 'fat'].includes(k)), crea: !isMinor() && ((S.nutri.mySupps || []).some(x => (x.id || x) === 'creatine') || !!S.suppA && suppAdvice(su).yes.some(x => x.id === 'creatine')),
     low: b.ready ? b.low.map(x => x.n?.k || x.k) : [], fl: shS().fl, powder: shS().powder ?? null, off: shS().off || [] };
@@ -7386,7 +7881,7 @@ A.shLog = () => {
   const r = shBuild(), pow = r.items.find(x => x.id === 'prot' && !MC.itemMicros(x)), rest = r.items.filter(x => x !== pow), tot = sumLog(rest), r1 = v => Math.round(v * 10) / 10;
   const it = { name: t('shName', t('shf_' + r.fl.id).toLowerCase()), g: Math.round(rest.reduce((s, x) => s + x.g, 0)), kcal: r1(tot.kcal), p: r1(tot.p), c: r1(tot.c), f: r1(tot.f), fib: r1(tot.fib) };
   if (rest.every(x => MC.itemMicros(x))) it.mi = MC.sumMicros(rest.map(MC.itemMicros)).map(v => Math.round(v * 1000) / 1000);
-  const log = (S.nutri.log[nDay] ||= []); log.push(it); if (pow) { const { id, ...x } = pow; log.push(x); }
+  const m = { bf: 'bf', snack: 'snack' }[shS().q?.when] || mealNow(); addLog([it], m); if (pow) { const { id, ...x } = pow; addLog([x], m); }
   save(); closeAll(); render(); haptic(); toast(t('shLogged'));
 };
 A.shSave = () => { const r = shBuild(); (S.nutri.recipes ||= []).push({ id: uid(), name: t('shName', t('shf_' + r.fl.id).toLowerCase()), items: r.items.map(({ id, ...x }) => x), cooked: '', parts: '' }); save(); haptic(); toast(t('rxSaved')); };

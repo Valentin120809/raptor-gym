@@ -196,8 +196,7 @@ try:
         s = st(); ok(len(s['nutri']['log']['2026-12-12']) == 4 and '3033490004743' in s['nutri']['scanned'], 'produit ajouté et gardé dans « Produits scannés »')
         # Journal : modifier la quantité, reprendre les repas d'un autre jour
         pg.locator('#main [data-a="foodMenu"][data-k="0"]').click(); pg.wait_for_timeout(300)
-        pg.locator('.menu-wrap button', has_text='Modifier la quantité').click(); pg.wait_for_timeout(300)
-        pg.locator('.alert-in').fill('350'); pg.locator('.alert-btns [data-k="1"]').click(); pg.wait_for_timeout(300)
+        top().locator('#fGrams').fill('350'); top().locator('[data-a="jrSave"]').click(); pg.wait_for_timeout(500)  # v2.6 : la fiche de l'aliment
         it0 = st()['nutri']['log']['2026-12-12'][0]; ok(it0['g'] == 350 and it0['kcal'] == 520, 'quantité modifiée : 175 → 350 g, kcal recalculées')
         pg.locator('[data-a="nMove"][data-k="-1"]').click(); pg.wait_for_timeout(300)
         pg.locator('[data-a="copyDay"]').click(); pg.wait_for_timeout(300)

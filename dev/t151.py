@@ -49,9 +49,9 @@ try:
                 tap('#main [data-a="setOpen"][data-k=""]')
             # ---- Esthétiques ----
             tap('#main [data-a="setOpen"][data-k="look"]')
-            ok(pg.locator('#main .lk').count() == 14, f'{lang} : 14 esthétiques proposées')
+            ok(pg.locator('#main .lk').count() == 15, f'{lang} : 15 esthétiques proposées')
             ok(pg.locator('#main [data-c="setLookAcc"]').count() == 0, f'{lang} : pas d’interrupteur d’accent en Classique')
-            exp = {'beast': ('#E5202E', True), 'clean': ('#E27D96', False), 'neon': ('#00E5FF', True), 'jurassic': ('#B6F23A', True), 'mono': ('#0B0B0B', False), 'retro': ('#FFD60A', True)}
+            exp = {'iris': ('#6F51D6', False), 'beast': ('#E5202E', True), 'clean': ('#E27D96', False), 'neon': ('#00E5FF', True), 'jurassic': ('#B6F23A', True), 'mono': ('#0B0B0B', False), 'retro': ('#FFD60A', True)}
             for k, (acc, forced) in exp.items():
                 tap(f'#main .lk[data-k="{k}"]')
                 ok(root_attr('dataset.look') == k and st()['settings']['look'] == k, f'{lang} : {k} appliquée et enregistrée')

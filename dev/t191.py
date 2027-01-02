@@ -28,9 +28,9 @@ try:
             tap('[data-a="foodAdd"]'); x = log()[-1]; ok((x['g'], x['un'], x['q']) == (28, 'tbsp', 2), f'{w} : enregistré {x["g"]} g')
             ok('2 c. à soupe · 28 g' in pg.inner_text('#main'), f'{w} : journal')
             # Modifier la quantité
-            tap('[data-a="foodMenu"]'); pg.get_by_text('Modifier la quantité').click(); pg.wait_for_timeout(400)
-            ok(pg.input_value('.alert-in') == '2' and pg.input_value('.alert-un') == 'tbsp', f'{w} : unité gardée')
-            pg.select_option('.alert-un', 'tsp'); pg.fill('.alert-in', '3'); pg.screenshot(path=f'/tmp/t191-edit-{w}.png'); pg.locator('.alert-btns [data-k="1"]').click(); pg.wait_for_timeout(400)
+            pg.locator('[data-a="foodMenu"]').last.click(); pg.wait_for_timeout(500)
+            ok(pg.input_value('#fGrams') == '2' and pg.input_value('#fUnit') == 'tbsp', f'{w} : unité gardée')
+            pg.select_option('#fUnit', 'tsp'); pg.fill('#fGrams', '3'); pg.screenshot(path=f'/tmp/t191-edit-{w}.png'); tap('[data-a="jrSave"]'); pg.wait_for_timeout(400)
             x = log()[-1]; ok((x['g'], x['un'], x['q']) == (14, 'tsp', 3) and abs(x['kcal'] - 95) < 2, f'{w} : 3 c. à café → {x["g"]} g, {x["kcal"]} kcal')
             # Unité retenue pour cet aliment
             tap('[data-a="addFood"]'); pg.fill('[data-in="foodSearch"]', 'mayonnaise'); pg.wait_for_timeout(400)
@@ -45,7 +45,7 @@ try:
             pg.screenshot(path=f'/tmp/t191-quick-{w}.png')
             tap('[data-a="quickAdd"]'); ok([(x.get('un'), x['g']) for x in log()[-3:]] == [('tbsp', 14), ('tsp', 14), ('bowl', 200)], f'{w} : {[(x.get("un"), x["g"]) for x in log()[-3:]]}')
             # Recette
-            tap('[data-a="addFood"]'); tap('[data-a="recNew"]'); pg.fill('#rcText', '2 cuillères à soupe de mayonnaise'); tap('[data-a="recParse"]')
+            tap('[data-a="addFood"]'); tap('[data-a="fqTab"][data-k="recipes"]'); tap('[data-a="recNew"]'); pg.fill('#rcText', '2 cuillères à soupe de mayonnaise'); tap('[data-a="recParse"]')
             ok(pg.locator('.rec-sheet .qrow select').input_value() == 'tbsp', f'{w} : recette en cuillères')
             pg.locator('.rec-sheet .qrow input').fill('3'); pg.locator('.rec-sheet .qrow input').press('Tab'); pg.wait_for_timeout(400)
             ok('286 kcal' in pg.locator('.rec-sheet .qrow').inner_text(), f"{w} : 3 c. à soupe = {pg.locator('.rec-sheet .qrow').inner_text()!r}")

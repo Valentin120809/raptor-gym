@@ -4,7 +4,7 @@ import json, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 srv = subprocess.Popen(['python3', '-m', 'http.server', '8930'], cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1.5)
-LOOKS = ['classic', 'beast', 'gymbro', 'gymgirl', 'clean', 'goth', 'neon', 'jurassic', 'mono', 'retro', 'cosmos', 'zen', 'glace', 'luxe']; SOLID = {'classic', 'mono', 'retro'}; bad = []; errs = []
+LOOKS = ['classic', 'iris', 'beast', 'gymbro', 'gymgirl', 'clean', 'goth', 'neon', 'jurassic', 'mono', 'retro', 'cosmos', 'zen', 'glace', 'luxe']; SOLID = {'classic', 'mono', 'retro'}; bad = []; errs = []
 def ok(c, m):
     print(('OK  ' if c else 'ÉCHEC ') + m)
     if not c: bad.append(m)

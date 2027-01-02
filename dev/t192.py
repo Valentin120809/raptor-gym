@@ -28,7 +28,7 @@ try:
             pg.locator('[data-tab="nutrition"]').first.click(); pg.wait_for_timeout(400)
             pg.locator('[data-a="addFood"]').first.click(); pg.wait_for_timeout(500)
             return pg
-        pg = page('openrouter'); rows = lambda: pg.locator('#flist [data-a="scanOpen"], #flist [data-a="foodQuick"], #flist [data-a="foodManual"], #flist [data-a="recNew"], #flist [data-a="aiMenu"]').count()
+        pg = page('openrouter'); rows = lambda: pg.locator('#flist [data-a="scanOpen"], #flist [data-a="foodQuick"], #flist [data-a="foodManual"], #flist [data-a="foodDictate"], #flist [data-a="aiMenu"]').count()
         ok(rows() == 5, 'champ vide : les 5 façons d’ajouter')
         for q in ('mayo', 'jsizo'):
             pg.fill('[data-in="foodSearch"]', q); pg.wait_for_timeout(300)

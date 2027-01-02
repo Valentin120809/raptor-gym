@@ -86,6 +86,8 @@ export function fromOff(p, code) {
   return {
     code, name, brand, kcal: r1(kcal), p: r1(v.p), c: r1(v.c), f: r1(v.f), fib: r1(v.fib),
     serving: serving > 0 && serving < 1000 ? r1(serving) : null, pack: pack > 0 && pack <= 5000 ? r1(pack) : null,
+    ...(num(n.sodium_100g) != null && { na: Math.round(num(n.sodium_100g) * 1000) }), // mg pour 100 g (v2.6)
+    ...(/^[a-e]$/i.test(p.nutriscore_grade || '') && { ns: p.nutriscore_grade.toLowerCase() }),
     src: 'off',
   };
 }
@@ -94,7 +96,7 @@ export const complete = x => !!x && [x.kcal, x.p, x.c, x.f].every(v => v != null
 // Renvoie { status: 'ok' | 'missing' | 'offline' | 'error', product }
 export async function lookup(code) {
   if (navigator.onLine === false) return { status: 'offline' };
-  const fields = 'product_name,product_name_fr,product_name_en,generic_name_fr,brands,nutriments,serving_quantity,product_quantity';
+  const fields = 'product_name,product_name_fr,product_name_en,generic_name_fr,brands,nutriments,serving_quantity,product_quantity,nutriscore_grade';
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 12000);
   try {
     const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${fields}`, { signal: ctl.signal, credentials: 'omit' });

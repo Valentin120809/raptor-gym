@@ -31,7 +31,8 @@ try:
             # ---- Aliments ----
             tap('[data-tab="nutrition"]'); tap('#main [data-a="addFood"]', 700)
             n0 = pg.locator('#flist [data-a="foodPick"]').count()
-            ok(400 < n0 < 600, f'{lang} : liste sans recherche = seulement la liste de base ({n0} lignes)')
+            ok(n0 == 0 and pg.locator('#flist .cat-chips .chip').count() > 5, f'{lang} : sans recherche, les catégories (v2.6)')
+            tap('#flist .cat-chips .chip'); n0 = pg.locator('#flist [data-a="foodPick"]').count(); ok(5 < n0 < 600, f'{lang} : catégorie = la liste de base ({n0} lignes)'); tap('#fcats .chip')
             ok(pg.locator('#flist .foot', has_text='Ciqual').count() >= 1, f'{lang} : phrase qui annonce les aliments Ciqual')
             q = {'fr': 'riz thaï', 'en': 'thai rice', 'it': 'thai rice'}[lang]
             pg.locator('[data-in="foodSearch"]').fill(q); pg.wait_for_timeout(500)
@@ -79,7 +80,7 @@ try:
             ok([x.replace('\n', '') for x in pos] == ['A1/2', 'A2/2'], f'{lang} : étiquettes {pos}')
             ok('ss-first' in cards.nth(0).get_attribute('class') and 'ss-last' in cards.nth(1).get_attribute('class') and 'ss' not in cards.nth(2).get_attribute('class').split(), f'{lang} : classes de liaison')
             ok(pg.evaluate("getComputedStyle(document.querySelector('.ex-card.ss-first'), '::after').content") != 'none', f'{lang} : liaison dessinée entre les cartes')
-            for k in ['classic', 'beast', 'gymbro', 'gymgirl', 'clean', 'goth', 'neon', 'jurassic', 'mono', 'retro', 'cosmos', 'zen', 'glace', 'luxe']:
+            for k in ['classic', 'iris', 'beast', 'gymbro', 'gymgirl', 'clean', 'goth', 'neon', 'jurassic', 'mono', 'retro', 'cosmos', 'zen', 'glace', 'luxe']:
                 pg.evaluate(f"(() => {{ const s = JSON.parse(localStorage.getItem('raptorgym.v1')); s.settings.look = '{k}'; localStorage.setItem('raptorgym.v1', JSON.stringify(s)); }})()")
                 pg.reload(); pg.wait_for_timeout(1300); tap('[data-tab="workout"]')
                 if pg.locator('#main .ex-card').count() == 0: tap('#main [data-a="wkResume"]', 600)
@@ -90,7 +91,7 @@ try:
             pg.reload(); pg.wait_for_timeout(1300)
             # ---- Nouvelles esthétiques ----
             tap('[data-tab="settings"]'); tap('#main [data-a="setOpen"][data-k="look"]')
-            ok(pg.locator('#main .lk').count() == 14, f'{lang} : 14 esthétiques')
+            ok(pg.locator('#main .lk').count() == 15, f'{lang} : 15 esthétiques')
             exp = {'cosmos': ('#9D8CFF', True), 'zen': (None, False), 'glace': (None, False), 'luxe': ('#D4AF37', True)}
             for k, (acc, forced) in exp.items():
                 tap(f'#main .lk[data-k="{k}"]')

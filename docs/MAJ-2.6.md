@@ -1,0 +1,17 @@
+# 2.6 (2 janv. 2027), cache v115 — maquette « Test » (« Pulse ») transposée dans l'appli
+
+Demande de Valentin : reprendre dans Raptor Gym ce qu'il aime dans la maquette « Test ».
+
+- **Esthétique Iris** (`LOOKS.iris`) : Instrument Serif, Geist, Geist Mono ; accents lavande, citron vert, menthe (`settings.irisAcc`, `A.setIrisAcc` ; l'orange de la maquette est exclu). Décor `img/look/iris(-l).webp`, scène `iris` de `dev/looks/scenes2d.js`.
+- **Fondu de l'image de fond** : `settings.fade` 0 / 1 / 2 (1 de base), `data-fade` sur `<html>`, Réglages → Apparence, toutes les esthétiques.
+- **Ton profil** (`A.profileOpen`, `profileView`, en haut des Réglages) et **objectif recomposition** : `goal: 'recomp'` = calories de maintien, protéines 2 g/kg (`E.autoProt`), Barakat 2020.
+- **Données Santé** (`js/health.js`, pur ; `A.healthOpen`, `S.health = { days, h, fat, w, at, ign, hush, ai }`) : une web app ne peut pas lire Santé. Donc export de Santé (zip ou xml, lu sur le téléphone, rien n'est envoyé) ou saisie à la main. `healthGaps()` compare au profil (poids, taille, masse grasse, activité, séances) : carte sur l'Accueil, « Corriger » / « Garder ma valeur » / « Tout corriger », calories avant → après. Contrôle : `dev/healthcheck.mjs`.
+- **Nutrition** : `macCard` en donut, ronds ou barres (`settings.macViz`) ; ronds de la semaine complets (`macRing(…, true)`, coche = calories à ± 10 %) ; conseil du moment (`nutTip`) ; pas, kcal actives, sommeil, FC (`dayTiles`, `settings.hlTiles`) ; repas de la journée (`x.m` = bf / lunch / snack / dinner), « Mes repas » (`S.nutri.meals`), favoris (`S.nutri.fav`).
+- **Ajouter un aliment** : Scanner, Photo, Décrire, Dicter (`addWays`) ; récents, favoris, repas et recettes ajoutés en un toucher. Dicter : la reconnaissance vocale n'existe pas dans les apps d'écran d'accueil iOS, on passe par le micro du clavier.
+- **Fiche aliment** (`foodPage`, `foodLive`) : jauges des macros (partie pâle = déjà mangé), fibres, sel, Nutri-Score des produits scannés, micronutriments ; s'ouvre aussi depuis le journal (`jrOpen`) à la place du menu. Iode et sélénium à exactement 10 µg / 100 g = « moins de 20 » dans Ciqual : jamais mis en avant (`lowLim`).
+- **Signaux pris en compte** (`signals`, `sigAdvice`, `sigCard`, `settings.sig`) : en haut de la séance. Muscles, sommeil, FC et VFC comparées à soi, forme, calories et protéines de la semaine. Plusieurs signaux bas : bouton « Retirer une série par exercice » (`x.cut`, réversible).
+- **Pesée** : `settings.weigh.days` (3 matins de base), carte du matin sur l'Accueil (`wgHome`), courbe en moyenne sur 7 jours (`wgCard`), notification `weigh` (Worker : `KINDS`, `DONE_KINDS`, 24 rappels au plus).
+- **Repos et répétitions à soi** : `S.exSet[id] = { rest, min, max }`, vaut partout ; `xOver(id, réglage)` à utiliser pour tout affichage ou calcul ; étiquette « Ton choix » (`xTag`) et « Revenir au conseil » (`A.xBack`). Le réglage du programme reste intact dessous (`x.o` dans la séance en cours).
+- **Check-up** : éditeur de programme illisible sur 320 px (répétitions écrasées), étiquettes et légendes aux petites tailles, repos hors liste affiché « Auto ».
+- Sources : Turicchi 2020 (poids dans la semaine), Craven 2022 (manque de sommeil et force), Morton 2018 et Barakat 2020 (protéines, recomposition).
+- Test `dev/t260.py`. Pas testé sur un vrai iPhone (export Santé réel, micro du clavier, notification de pesée).

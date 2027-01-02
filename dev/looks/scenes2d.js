@@ -181,4 +181,29 @@ export const S2 = {
     const fan = (X, Y, R, a0, a1, n) => { x.save(); x.shadowColor = 'rgba(0,0,0,.8)'; x.shadowBlur = 8; x.shadowOffsetY = 4; x.strokeStyle = gold([X - R, Y - R], [X + R, Y + R * .4]); for (const [q, w] of [[1, 5], [.955, 1.6], [.74, 3.4], [.70, 1.4], [.46, 3], [.2, 3.4]]) { x.lineWidth = w; x.beginPath(); x.arc(X, Y, R * q, a0, a1); x.stroke(); } for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; x.lineWidth = i % 2 ? 1.4 : 3; const r0 = i % 2 ? .46 : .2, r1 = i % 2 ? .955 : 1; x.beginPath(); x.moveTo(X + Math.cos(a) * R * r0, Y + Math.sin(a) * R * r0); x.lineTo(X + Math.cos(a) * R * r1, Y + Math.sin(a) * R * r1); x.stroke(); } x.fillStyle = gold([X - R, Y - R], [X + R, Y]); for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * (i + .5) / n; x.beginPath(); x.arc(X + Math.cos(a) * R * .85, Y + Math.sin(a) * R * .85, R * .018, 0, 7); x.fill(); } x.restore(); };
     glow(x, 780, 120, 620, 'rgba(212,175,55,.16)'); fan(780, 96, 430, Math.PI * .5, Math.PI, 12); glow(x, 390, 1690, 640, 'rgba(212,175,55,.14)'); fan(390, 1600, 330, Math.PI, Math.PI * 2, 18); fan(0, 1600, 200, -Math.PI / 2, 0, 8); fan(780, 1600, 200, Math.PI, Math.PI * 1.5, 8); return k;
   },
+  // Iris (2.6) : grande fleur en gros plan, pétales de verre dépoli superposés, lavande sur encre (sombre) ou sur papier crème (clair)
+  iris(dark) {
+    const [k, x] = cv(), r = seed(41), CX = 560, CY = 1010;
+    x.fillStyle = dark ? lin(x, 0, H, [[0, '#0e0d10'], [1, '#100e14']]) : lin(x, 0, H, [[0, '#f7f5f1'], [1, '#f3eff4']]); x.fillRect(0, 0, W, H);
+    glow(x, CX, CY, 1100, dark ? 'rgba(120,96,220,.30)' : 'rgba(185,164,255,.5)');
+    const P = dark ? [['#15121f', '#4b3d86', '#cdbcff'], ['#17141f', '#5b4b9c', '#e3d8ff'], ['#14111c', '#3c3270', '#b39dff']] : [['#faf7ff', '#dccfff', '#b39bf8'], ['#ffffff', '#e8dfff', '#c3b0ff'], ['#f8f4ff', '#d4c6ff', '#aa92f2']];
+    // un pétale : pointe au cœur, large et arrondi au bout, dégradé d'un bord à l'autre, liseré de lumière, nervures
+    const petal = (ang, L, B, c, bend) => {
+      x.save(); x.translate(CX, CY); x.rotate(ang);
+      const path = new Path2D(); path.moveTo(0, 0); path.bezierCurveTo(-B * .75, -L * .22, -B * 1.05 + bend, -L * .86, bend * .9, -L); path.bezierCurveTo(B * 1.05 + bend, -L * .9, B * .7, -L * .25, 0, 0);
+      x.save(); x.shadowColor = dark ? 'rgba(0,0,0,.75)' : 'rgba(96,70,180,.28)'; x.shadowBlur = 70; x.shadowOffsetX = -18; x.shadowOffsetY = 24;
+      const g = x.createLinearGradient(-B, -L * .5, B, -L * .62); g.addColorStop(0, c[0]); g.addColorStop(.58, c[1]); g.addColorStop(.93, c[2]); g.addColorStop(1, c[2]); x.fillStyle = g; x.globalAlpha = dark ? .93 : .9; x.fill(path); x.restore();
+      x.save(); x.clip(path);
+      const s = x.createLinearGradient(0, 0, 0, -L); s.addColorStop(0, dark ? 'rgba(8,6,14,.85)' : 'rgba(122,92,210,.38)'); s.addColorStop(.42, dark ? 'rgba(0,0,0,0)' : 'rgba(210,194,255,0)'); s.addColorStop(1, dark ? 'rgba(255,250,255,.10)' : 'rgba(255,255,255,.5)'); x.fillStyle = s; x.fillRect(-B * 2, -L * 1.1, B * 4, L * 1.2);
+      for (let i = -9; i <= 9; i++) { const q = i / 9; x.strokeStyle = dark ? `rgba(236,228,255,${.05 + .04 * (q > 0)})` : `rgba(120,92,214,${.07})`; x.lineWidth = 1.4; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(q * B * .5, -L * .3, q * B * .86 + bend * .6, -L * .72, q * B * .52 + bend, -L * 1.02); x.stroke(); }
+      x.restore();
+      x.save(); x.shadowColor = dark ? 'rgba(206,190,255,.8)' : 'rgba(255,255,255,1)'; x.shadowBlur = 16; x.strokeStyle = dark ? 'rgba(236,228,255,.38)' : 'rgba(255,255,255,.95)'; x.lineWidth = 2; x.stroke(path); x.restore(); x.restore();
+    };
+    const A = [[-2.5, 900, 330, 0, 40], [2.35, 900, 340, 2, -40], [-1.72, 820, 300, 1, 30], [1.5, 760, 300, 0, -30], [-1.02, 980, 320, 2, 60], [.86, 900, 320, 1, -40], [3.05, 860, 330, 1, 20], [-.42, 1100, 330, 0, 50], [.24, 1060, 320, 2, -40]];
+    A.forEach(([a, L, B, c, b]) => petal(a, L, B, P[c], b));
+    [[-2.1, 430, 150, 1, 30], [1.9, 430, 150, 0, -30], [-.8, 470, 160, 2, 30], [.62, 460, 150, 1, -24], [-.08, 500, 150, 0, 10]].forEach(([a, L, B, c, b]) => petal(a, L, B, P[c], b));
+    glow(x, CX, CY, 210, dark ? 'rgba(244,236,255,.34)' : 'rgba(255,255,255,.9)'); glow(x, CX, CY, 90, dark ? 'rgba(212,240,110,.5)' : 'rgba(214,236,110,.75)');
+    for (let i = 0; i < 46; i++) { const a = r() * 7, R = 10 + r() * 74; glow(x, CX + Math.cos(a) * R, CY + Math.sin(a) * R, 4 + r() * 7, dark ? 'rgba(226,246,150,.95)' : 'rgba(176,206,60,.85)', .35 + r() * .6); }
+    return k;
+  },
 };

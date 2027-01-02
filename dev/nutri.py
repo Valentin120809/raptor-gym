@@ -64,7 +64,7 @@ try:
         top().locator('.sheet-head [data-a="closeSheet"]').click(); pg.wait_for_timeout(500)
         # ---- Recette ----
         pg.locator('[data-a="addFood"]').first.click(); pg.wait_for_timeout(500)
-        top().locator('[data-a="recNew"]').click(); pg.wait_for_timeout(500)
+        top().locator('[data-a="fqTab"][data-k="recipes"]').click(); pg.wait_for_timeout(200); top().locator('[data-a="recNew"]').click(); pg.wait_for_timeout(500)
         top().locator('[data-in="recName"]').fill('Chili maison')
         top().locator('#rcText').fill('500 g steak haché 5 %, 400 g haricots rouges, 400 g riz blanc cuit, 300 g tomate')
         top().locator('[data-a="recParse"]').click(); pg.wait_for_timeout(500)
@@ -81,7 +81,7 @@ try:
         gv = top().locator('#fGrams').input_value(); ok(gv == '300', f'portion par défaut = 1/5 de 1 500 g ({gv})')
         top().locator('[data-a="foodPortion"]').nth(3).click(); pg.wait_for_timeout(200)  # ¼
         pg.screenshot(path='/tmp/nu_portion.png')
-        top().locator('.sheet-head [data-a="foodAdd"]').click(); pg.wait_for_timeout(600)
+        top().locator('[data-a="foodAdd"]').click(); pg.wait_for_timeout(600)
         today = datetime.now().strftime('%Y-%m-%d'); last = st()['nutri']['log'][today][-1]
         ok(last.get('rec') and last['g'] == 375 and len(last.get('mi', [])) == 24, f"journal : 375 g de recette avec 24 micronutriments ({last.get('g')}, {len(last.get('mi', []))})")
         # ---- Fast-food ----

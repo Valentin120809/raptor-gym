@@ -73,7 +73,7 @@ try:
         # ---- 1 000 g et plus (affiché « 1 200 »)
         def s4():
             rec = {'id': 'r1', 'name': 'Chili', 'cooked': 1200, 'parts': None, 'ts': 1, 'items': [{'name': 'Riz blanc cuit', 'ref': 'Riz blanc cuit', 'g': 1200, 'kcal': 1560, 'p': 30, 'c': 330, 'f': 3, 'fib': 5}]}
-            pg = page(state(nutri={'log': {}, 'recipes': [rec]})); tap(pg, '.tabbar [data-tab="nutrition"]', 400); tap(pg, '#main [data-a="addFood"]', 500); tap(pg, '[data-a="recPick"]', 500); tap(pg, '[data-a="foodAdd"]', 500)
+            pg = page(state(nutri={'log': {}, 'recipes': [rec]})); tap(pg, '.tabbar [data-tab="nutrition"]', 400); tap(pg, '#main [data-a="addFood"]', 500); tap(pg, '[data-a="fqTab"][data-k="recipes"]', 300); tap(pg, '[data-a="recPick"]', 500); tap(pg, '[data-a="foodAdd"]', 500)
             l = list(get(pg)['nutri']['log'].values()); g = l[0][0]['g'] if l else None; ok(g == 1200, f'recette entière de 1 200 g ajoutée en entier ({g} g)')
         step('grammes', s4)
         # ---- Passage de minuit, appli laissée ouverte

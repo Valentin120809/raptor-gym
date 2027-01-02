@@ -38,7 +38,7 @@ try:
         shot('1b_sex')
         nxt()
         # écran « Ton style » (1.82)
-        ok('Ton style' in top().inner_text() and top().locator('[data-a="setLook"]').count() == 14, 'écran 2 = style (14 esthétiques)')
+        ok('Ton style' in top().inner_text() and top().locator('[data-a="setLook"]').count() == 15, 'écran 2 = style (15 esthétiques)')
         top().locator('[data-a="setTheme"][data-k="dark"]').click(); pg.wait_for_timeout(300)
         top().locator('[data-a="setAccent"]').nth(2).click(); pg.wait_for_timeout(300)
         ok(st(pg)['settings']['theme'] == 'dark' and st(pg)['settings']['accent'] != '#0A84FF', 'thème et couleur enregistrés')
